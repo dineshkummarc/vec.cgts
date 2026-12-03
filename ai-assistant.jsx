@@ -223,6 +223,23 @@ function aiCompact(v, depth = 0) {
   return v;
 }
 
+/* ความคล้ายแบบ trigram ตัวอักษร — ภาษาไทยไม่เว้นวรรคและสะกดคลาดเคลื่อนบ่อย (เช่น กระทะ/กะทะ) */
+function aiGrams(s) {
+  const t = String(s || '').toLowerCase().replace(/[\s"'“”‘’.,!?()\[\]{}:;\-–—/]+/g, '');
+  const g = new Set(); for (let i = 0; i + 3 <= t.length; i++) g.add(t.slice(i, i + 3)); return g;
+}
+function aiFuzzyScore(qGrams, text) {
+  if (!qGrams.size) return 0;
+  const tg = aiGrams(text); let n = 0; qGrams.forEach(x => { if (tg.has(x)) n++; });
+  return n;
+}
+// เรียงเรื่องตามความคล้ายกับข้อความ (ใช้เมื่อค้นแบบตรงตัวไม่เจอ / เตรียมบริบทให้โมเดลที่เรียกเครื่องมือไม่เก่ง)
+function aiFuzzyCases(cases, q, limit = 5, minScore = 3) {
+  const qg = aiGrams(q);
+  return (cases || []).map(c => ({ c, s: aiFuzzyScore(qg, [c.subject, c.id, c.agency, c.orig_doc_no, c.reg].join(' ')) }))
+    .filter(x => x.s >= minScore).sort((a, b) => b.s - a.s).slice(0, limit).map(x => x.c);
+}
+
 async function aiRunTool(name, a, env) {
   const offName = (offs, id) => { const o = (offs || []).find(x => String(x.id) === String(id)); return o ? o.name : (id || null); };
   const getCases = async () => (env.cache.cases = env.cache.cases || await api.getCases());
@@ -237,6 +254,10 @@ async function aiRunTool(name, a, env) {
       let rows = cs.filter(c => (!a.status || c.status === a.status) && (!a.overdue_only || c.sla === 'r') &&
         (!kw || [c.id, c.subject, c.agency, c.orig_doc_no, c.reg, c.cat, c.assigned_group, c.channel].some(x => String(x || '').toLowerCase().includes(kw))));
       const lim = Math.min(Math.max(parseInt(a.limit) || 15, 1), 40);
+      if (kw && !rows.length) {   // ไม่พบแบบตรงตัว → ค้นแบบคล้าย (สะกดต่าง/ไม่เว้นวรรค)
+        const fz = aiFuzzyCases(cs.filter(c => (!a.status || c.status === a.status) && (!a.overdue_only || c.sla === 'r')), kw, lim);
+        if (fz.length) return { total_visible: cs.length, matched: fz.length, note: 'ไม่พบคำค้นแบบตรงตัว — แสดงเรื่องที่ชื่อใกล้เคียง', cases: fz.map(c => brief(c, offs)) };
+      }
       return { total_visible: cs.length, matched: rows.length, cases: rows.slice(0, lim).map(c => brief(c, offs)) };
     }
     case 'get_case': {
@@ -306,7 +327,38 @@ async function aiRunTool(name, a, env) {
 /* ================================================================
    หน้าต่างแชต (ปุ่มลอย)
    ================================================================ */
-function AiChatWidget({ user, pages, currentView, onNavigate, onOpenCase }) {
+/* ข้อมูลอ้างอิงที่แนบไปกับคำถาม (ดึงผ่าน API ตามสิทธิ์ผู้ใช้) — ให้โมเดลที่ไม่รองรับ/ไม่ค่อยเรียกเครื่องมือยังตอบจากข้อมูลจริงได้ */
+async function aiGrounding(q, currentCaseId) {
+  const out = {};
+  const [cs, offs] = await Promise.all([api.getCases().catch(() => []), api.getOfficers().catch(() => [])]);
+  const offName = id => { const o = (offs || []).find(x => String(x.id) === String(id)); return o ? o.name : (id || undefined); };
+  const brief = c => ({ id: c.id, subject: c.subject, status: (STATUS[c.status] || {}).label || c.status, group: c.assigned_group || undefined,
+    co_groups: (c.co_groups || []).length ? c.co_groups : undefined, received: c.received, due: c.due || undefined,
+    sla: AI_SLA_TH[c.sla] || undefined, assignee: c.assignee ? offName(c.assignee) : 'ยังไม่มอบหมาย',
+    lawyer: c.lawyer ? offName(c.lawyer) : undefined, channel: c.channel || undefined });
+  if (currentCaseId) {
+    try {
+      const c = await api.getCase(currentCaseId);
+      const cur = brief({ ...c, assignee: c.assignee || c.assignee_id, received: c.received || c.received_date, due: c.due || c.due_date });
+      cur.priority = c.priority; cur.agency = c.agency || undefined; cur.group_recv_no = c.group_recv_no || undefined;
+      cur.lawyer_sent = !!c.lawyer_sent_at;
+      if (c.detail) cur.detail = String(c.detail).slice(0, 1200);
+      cur.steps = (c.steps || []).map(s => `${s.label || s.step_key}: ${s.ev_status === 'done' ? 'เสร็จแล้ว' : s.ev_status === 'active' ? 'กำลังดำเนินการ' : 'ยังไม่เริ่ม'}`);
+      try {
+        const memos = await api.getCaseMemos(currentCaseId);
+        const list = Array.isArray(memos) ? memos : (memos.items || memos.memos || []);
+        cur.memos = list.slice(-8).map(m => aiCompact({ step: m.kind, by: m.actor_name, at: m.when, text: String(m.text || '').slice(0, 400), recv_no: m.extra || undefined }));
+      } catch (e) {}
+      out.current_case = cur;
+    } catch (e) {}
+  }
+  const rel = aiFuzzyCases(cs.filter(c => c.id !== currentCaseId), q, 5).map(brief);
+  if (rel.length) out.related_cases = rel;
+  out.visible_total = cs.length;
+  return out;
+}
+
+function AiChatWidget({ user, pages, currentView, currentCaseId, onNavigate, onOpenCase }) {
   const providers = useAiProviders();
   const [sel, setSel] = useAiSelection(providers);
   const storeKey = 'cgts_ai_chat_' + (user && user.id);
@@ -341,10 +393,12 @@ function AiChatWidget({ user, pages, currentView, onNavigate, onOpenCase }) {
     const env = { cache: {}, pages, navigate: onNavigate, openCase: onOpenCase,
       confirm: (t) => new Promise(res => setConfirmReq({ text: t, res })) };
     try {
+      setStatus('กำลังค้นข้อมูลที่เกี่ยวข้อง…');
+      const grounding = await aiGrounding(q, currentCaseId).catch(() => ({}));
       for (let round = 0; round < 6; round++) {
         setStatus('กำลังคิด…');
         const form = aiFormStore.active();
-        const ctx = { pages: (pages || []).map(p => ({ v: p.v, l: p.l })), current_view: currentView || '',
+        const ctx = { pages: (pages || []).map(p => ({ v: p.v, l: p.l })), current_view: currentView || '', grounding,
           form: form ? { ...aiFormPayload(form), values: form.values, context: typeof form.context === 'string' ? form.context : undefined } : undefined };
         const wire = convo.filter(m => !m.ui).slice(-30).map(m => m.role === 'tool'
           ? { role: 'tool', tool_call_id: m.tool_call_id, content: m.content }
