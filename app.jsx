@@ -442,8 +442,13 @@ const ADMIN_TAB_GROUPS = [
     {v:"lookup",       ic:"filter",   l:"รายการอ้างอิง"},
   ]},
   {key:"settings", ic:"settings",    l:"ตั้งค่าระบบ", tabs:[
-    {v:"system",       ic:"settings", l:"ทั่วไป"},
-    {v:"sla",          ic:"clock",    l:"กำหนดเวลา (SLA)"},
+    {v:"system",          ic:"home",        l:"ทั่วไป"},
+    {v:"system-security", ic:"shieldCheck", l:"ความปลอดภัย"},
+    {v:"system-upload",   ic:"upload",      l:"ไฟล์อัปโหลด"},
+    {v:"system-case",     ic:"hash",        l:"รหัสสำนวน / เลขรับ"},
+    {v:"sla",             ic:"clock",       l:"กำหนดเวลา (SLA)"},
+    {v:"system-database", ic:"database",    l:"ฐานข้อมูล"},
+    {v:"ai-settings",     ic:"sparkle",     l:"ผู้ช่วย AI"},
   ]},
   {key:"data",     ic:"shieldCheck", l:"ข้อมูลและความปลอดภัย", tabs:[
     {v:"backup",       ic:"download",    l:"สำรองข้อมูล"},
@@ -1177,7 +1182,8 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
     backup:"สำรองข้อมูล",
     calendar:"ปฏิทินการดำเนินงาน",
     circulars:"หนังสือเวียน",
-    "ai-settings":"ตั้งค่า AI",
+    "ai-settings":"ตั้งค่าระบบ · ผู้ช่วย AI", system:"ตั้งค่าระบบ", "system-security":"ตั้งค่าระบบ · ความปลอดภัย",
+    "system-upload":"ตั้งค่าระบบ · ไฟล์อัปโหลด", "system-case":"ตั้งค่าระบบ · รหัสสำนวน / เลขรับ", "system-database":"ตั้งค่าระบบ · ฐานข้อมูล",
     "agencies":"หน่วยงานที่ส่งเรื่อง", "ext-agencies":"หน่วยงานภายนอก (ส่งรายงาน)",
     "audit-log":"บันทึกการใช้งาน (Audit log)",
   }[view] || "";
@@ -1260,8 +1266,8 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
     content = <TodoPage/>;
   } else if (view === "sla" && (role === "admin" || isDirLegal(role) || role === "head_secretary")) {
     content = <SlaSettingsPage currentUser={user}/>;
-  } else if (view === "system" && role === "admin") {
-    content = <SystemSettingsPage/>;
+  } else if ((view === "system" || view.startsWith("system-")) && role === "admin") {
+    content = <SystemSettingsPage key={view} tab={view === "system" ? "general" : view.slice(7)}/>;
   } else if (view === "ai-settings" && role === "admin") {
     content = <AiSettingsPage/>;
   } else if (view === "testdata" && role === "admin") {

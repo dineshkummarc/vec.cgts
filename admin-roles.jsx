@@ -259,7 +259,8 @@ const SETTINGS_TABS = [
   { id: 'ai',       label: 'ผู้ช่วย AI',          icon: 'sparkle' },
 ];
 
-function SystemSettingsPage() {
+/* tab: ส่วนที่จะแสดง — ส่งมาจากแท็บหลักของเมนู "ตั้งค่าระบบ" (แท็บชั้นเดียว ไม่มีแท็บซ้อนในหน้า) */
+function SystemSettingsPage({ tab: fixedTab }) {
   const [settings, setSettings] = React.useState(null);
   const [prefix,   setPrefix]   = React.useState('');
   const [nextSeq,  setNextSeq]  = React.useState('');
@@ -269,8 +270,8 @@ function SystemSettingsPage() {
   const [preview,  setPreview]  = React.useState('');
   const [saving,   setSaving]   = React.useState(false);
   const [msg,      setMsg]      = React.useState('');
-  const [tab,      setTab]      = React.useState(() => { try { return localStorage.getItem('settings_tab') || 'general'; } catch (_) { return 'general'; } });
-  const pickTab = (t) => { setTab(t); setMsg(''); try { localStorage.setItem('settings_tab', t); } catch (_) {} };
+  const tab = SETTINGS_TABS.some(t => t.id === fixedTab) ? fixedTab : 'general';
+  const tabInfo = SETTINGS_TABS.find(t => t.id === tab);
 
   const loadPreview = () => api.getNextCaseId().then(r=>setPreview(r.next_case_id||'')).catch(()=>{});
 
@@ -313,14 +314,7 @@ function SystemSettingsPage() {
 
   return (
     <div className="fade-in">
-      <PageHead title="ตั้งค่าระบบ" sub="การตั้งค่าทั่วไปสำหรับผู้ดูแลระบบ"/>
-      <div className="tabs" style={{marginBottom:18,maxWidth:820,flexWrap:'wrap'}}>
-        {SETTINGS_TABS.map(t => (
-          <button key={t.id} className={'tab' + (tab === t.id ? ' active' : '')} onClick={() => pickTab(t.id)}>
-            <span className="vcenter" style={{gap:7}}><Icon name={t.icon} style={{width:15,height:15}}/>{t.label}</span>
-          </button>
-        ))}
-      </div>
+      <PageHead title={"ตั้งค่าระบบ — " + tabInfo.label} sub="การตั้งค่าสำหรับผู้ดูแลระบบ"/>
       {tab === 'ai' ? <div style={{maxWidth:980}}><AiSettingsPage embedded/></div>
        : tab === 'database' ? <div style={{maxWidth:720}}><SchemaMigrationCard/></div> : (
       <div className="card card-pad" style={{maxWidth:720}}>
