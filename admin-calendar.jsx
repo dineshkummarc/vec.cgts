@@ -319,6 +319,7 @@ function CalendarPage({ officers, currentUser }) {
     const d = new Date(); d.setDate(d.getDate()-d.getDay()); return d;
   });
   const [data, setData]       = useState({events:[],due_dates:[]});
+  const loadedOnce = React.useRef(false);   // skeleton เฉพาะครั้งแรก — โหลดซ้ำ (รีเฟรช/บันทึก) คงข้อมูลเดิมไว้
   const [loading, setLoading] = useState(true);
   const [modal, setModal]     = useState(null); // {type:'add'|'edit', ev?, date?}
   const [filterOid, setFilterOid] = useState(''); // '' = ทั้งหมด
@@ -340,6 +341,7 @@ function CalendarPage({ officers, currentUser }) {
   const load = (y=year, m=month, oid=filterOid) => {
     setLoading(true);
     api.getCalendar(y, m, oid).then(d=>{
+      loadedOnce.current = true;
       // รวม due_dates เข้า events array
       const dueDateEvs = (d.due_dates||[]).map(dd=>({
         ...dd, _type:'due_date', title: dd.subject,
@@ -463,7 +465,7 @@ function CalendarPage({ officers, currentUser }) {
 
       {/* calendar grid */}
       <div className="card" style={{overflow:'hidden'}}>
-        {loading ? <div style={{padding:60,textAlign:'center'}}><LoadingSpinner/></div> : (
+        {loading && !loadedOnce.current ? <SkeletonRows rows={6}/> : (
           viewMode==='month' ? (
             <MonthView year={year} month={month} allEvents={allEvents}
               onDayClick={onDayClick} onEventClick={onEventClick}/>

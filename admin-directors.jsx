@@ -71,7 +71,7 @@ function DiskUsageCard({ wide = false }) {
           <Icon name="refresh" style={{width:14,height:14}}/> {busy ? 'กำลังโหลด…' : 'รีเฟรช'}</button>
       </div>
       {err && <div className="notice notice-warn" style={{margin:0}}><Icon name="alert"/><div>{err}</div></div>}
-      {!d && !err && <div className="faint sm">กำลังโหลด…</div>}
+      {!d && !err && <div className="disk-wide"><Skel w={140} h={140} r={70}/><div><Skel h={8} style={{marginBottom:10}}/><Skel w="60%" h={10}/></div></div>}
       {d && <div className={wide ? 'disk-wide' : ''}>
         <Donut total={d.total} center={pct + '%'} label="ใช้งานแล้ว" fmt={fmtBytes} segments={[
           {l:'ไฟล์แนบของระบบ', v:d.uploads, c:'var(--maroon)'},

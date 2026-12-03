@@ -94,7 +94,7 @@ function SlaSettingsPage({ currentUser }) {
         </div>
       </div>
 
-      {loading ? <LoadingSpinner/> : trackList.map(track => {
+      {loading ? <SkeletonCard lines={6}/> : trackList.map(track => {
         const rows = settings.filter(s => s.track === track);
         if (!rows.length) return null;
         return (
@@ -273,7 +273,7 @@ function SlaStepsSection({ canEdit, fmtUpdated }) {
       {flash  && <div className="notice notice-ok"  style={{marginBottom:12}}><Icon name="checkCircle"/><div>{flash}</div></div>}
 
       <div className="card">
-        {loading ? <div style={{padding:24}}><LoadingSpinner/></div> : (
+        {loading ? <SkeletonRows rows={6}/> : (
           <div className="table-wrap">
             <table className="tbl">
               <thead>

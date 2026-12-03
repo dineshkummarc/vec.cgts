@@ -72,7 +72,7 @@ function DrillDownModal({ title, params, onClose, onOpenCase }) {
 
         {/* body */}
         <div style={{flex:1,overflowY:'auto'}}>
-          {loading && <div style={{padding:32,textAlign:'center'}}><LoadingSpinner/></div>}
+          {loading && <SkeletonRows rows={5}/>}
           {error   && <div className="notice notice-danger" style={{margin:16}}>{error}</div>}
           {!loading && !error && (
             filtered.length === 0
@@ -382,7 +382,7 @@ function ExecDashboard({ currentUser, onOpenCase }) {
       .finally(() => setLoading(false));
   }, [refresh]);
 
-  if (loading) return <LoadingSpinner/>;
+  if (loading && !data) return <PageSkeleton/>;   // รีเฟรชขณะมีข้อมูลแล้ว → คงหน้าเดิมไว้
   if (error)   return <div className="notice notice-danger" style={{margin:24}}>{error}</div>;
   if (!data)   return null;
 

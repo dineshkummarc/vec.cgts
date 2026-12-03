@@ -68,7 +68,7 @@ function LookupSection({ cat, label, icon, desc }) {
       <div style={{padding:'6px 16px 10px',fontSize:12,color:'var(--ink-3)'}}>{desc}</div>
 
       {loading
-        ? <div style={{padding:'16px',color:'var(--ink-3)',fontSize:13}}>กำลังโหลด…</div>
+        ? <SkeletonRows rows={4}/>
         : (
         <ul style={{margin:0,padding:0,listStyle:'none'}}>
           {items.length === 0 && (

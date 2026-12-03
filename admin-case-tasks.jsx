@@ -332,7 +332,7 @@ function CaseTasksTab({ caseId, caseAssignee, officers, currentUser, role }) {
   };
   useEffect(load, [caseId]);
 
-  if (loading) return <div style={{padding:40,textAlign:'center'}}><LoadingSpinner/></div>;
+  if (loading) return <SkeletonRows rows={4} pad={0}/>;
 
   const tasks = data?.tasks || [];
   const proposals = data?.proposals || [];

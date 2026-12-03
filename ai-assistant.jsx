@@ -749,7 +749,7 @@ function AiSettingsPage({ embedded }) {
         ข้อความสนทนาและข้อมูลที่ผู้ช่วยอ่านจะถูกส่งไปยังผู้ให้บริการที่เลือก — ควรเลือกผู้ให้บริการที่สอดคล้องกับนโยบายคุ้มครองข้อมูลส่วนบุคคล (PDPA) ของหน่วยงาน
       </div></div>
       {err && <div className="notice notice-err" style={{marginBottom:12}}><Icon name="alert"/><div>{err}</div></div>}
-      {list === null ? <LoadingSpinner/> : list.length === 0 ? (
+      {list === null ? <SkeletonRows rows={3}/> : list.length === 0 ? (
         <div className="card card-pad" style={{textAlign:'center',padding:40}}>
           <Icon name="sparkle" style={{width:34,height:34,color:'var(--maroon)',margin:'0 auto 10px'}}/>
           <div style={{fontWeight:600}}>ยังไม่มีการเชื่อมต่อ AI</div>

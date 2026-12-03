@@ -647,7 +647,7 @@ function UserSecurityAdminModal({ user, onChanged, onClose }) {
         <div className="modal-b" style={{display:'flex',flexDirection:'column',gap:18}}>
           {err && <div className="notice notice-err"><Icon name="alert"/><div>{err}</div></div>}
           {msg && <div className="notice notice-ok"><Icon name="checkCircle"/><div>{msg}</div></div>}
-          {!st && !err && <LoadingSpinner/>}
+          {!st && !err && <SkeletonRows rows={4}/>}
           {st && <>
             <section>
               <div className="vcenter between" style={{marginBottom:8}}>
@@ -923,8 +923,8 @@ function UserManagementPage({ currentUser, officers, roleLabels }) {
 
       {/* ตารางผู้ใช้ที่ใช้งานได้ */}
       <div className="card">
-        {loading
-          ? <div style={{padding:40,textAlign:'center'}}><LoadingSpinner/></div>
+        {loading && !users.length
+          ? <SkeletonRows rows={7} avatar/>
           : <UsersTable rows={activeUsers} emptyText="ไม่พบผู้ใช้"/>}
       </div>
 

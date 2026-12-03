@@ -362,6 +362,65 @@ function ClassIcon({ c, full }) {
   return <IconTip ic="lock" tone={m.c === "badge-warn" ? "warn" : "danger"} label={"ชั้นความลับ: " + m.l} desc="เข้าถึงได้เฉพาะผู้เกี่ยวข้อง"/>;
 }
 
+/* ---------------- Skeleton (โครงหน้าระหว่างโหลด) ----------------
+   ใช้แทนตัวหมุนเมื่อโหลดทั้งหน้า/ทั้งส่วน — LoadingSpinner ใช้เฉพาะในปุ่ม/จุดเล็ก ๆ */
+function Skel({ w = "100%", h = 12, r = 6, style }) {
+  return <span className="skel" style={{ width: w, height: h, borderRadius: r, ...style }}></span>;
+}
+/** แถวรายการ (ตาราง/ลิสต์) */
+function SkeletonRows({ rows = 5, avatar = false, pad = 16 }) {
+  const ws = ["72%", "58%", "84%", "64%", "76%", "52%", "68%", "80%"];
+  return (
+    <div className="skel-wrap" aria-busy="true" aria-label="กำลังโหลด" style={{ padding: pad }}>
+      {Array.from({ length: rows }).map((_, i) => (
+        <div key={i} className="skel-row">
+          {avatar && <Skel w={32} h={32} r={50}/>}
+          <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 7 }}>
+            <Skel w={ws[i % ws.length]} h={12}/>
+            <Skel w={ws[(i + 3) % ws.length].replace(/\d+/, n => Math.round(n * .55))} h={9}/>
+          </div>
+          <Skel w={64} h={22} r={11}/>
+        </div>
+      ))}
+    </div>
+  );
+}
+/** การ์ดข้อความหลายบรรทัด */
+function SkeletonCard({ lines = 4, title = true }) {
+  return (
+    <div className="card card-pad skel-wrap" aria-busy="true" aria-label="กำลังโหลด">
+      {title && <Skel w="38%" h={16} style={{ marginBottom: 16 }}/>}
+      {Array.from({ length: lines }).map((_, i) => <Skel key={i} w={i === lines - 1 ? "60%" : "100%"} h={11} style={{ marginBottom: 10 }}/>)}
+    </div>
+  );
+}
+/** ทั้งหน้า: หัวเรื่อง + การ์ดสถิติ (ถ้ามี) + ตาราง */
+function PageSkeleton({ stats = true, rows = 6 }) {
+  return (
+    <div className="skel-wrap fade-in" aria-busy="true" aria-label="กำลังโหลดหน้า">
+      <div style={{ marginBottom: 24 }}>
+        <Skel w={280} h={24} r={8} style={{ maxWidth: "60%", marginBottom: 10 }}/>
+        <Skel w={420} h={12} style={{ maxWidth: "80%" }}/>
+      </div>
+      {stats && (
+        <div className="grid skel-stats" style={{ gridTemplateColumns: "repeat(4,minmax(0,1fr))", marginBottom: 22 }}>
+          {[0, 1, 2, 3].map(i => (
+            <div key={i} className="card card-pad">
+              <div className="between" style={{ marginBottom: 14 }}><Skel w="55%" h={11}/><Skel w={30} h={30} r={9}/></div>
+              <Skel w="40%" h={26} r={7} style={{ marginBottom: 10 }}/>
+              <Skel w="65%" h={10}/>
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="card">
+        <div className="card-h"><Skel w={180} h={14}/><Skel w={90} h={28} r={9}/></div>
+        <SkeletonRows rows={rows}/>
+      </div>
+    </div>
+  );
+}
+
 function LoadingSpinner() {
   return (
     <div style={{display:"flex",alignItems:"center",justifyContent:"center",padding:48,gap:12,color:"var(--ink-3)"}}>
@@ -407,6 +466,6 @@ Object.assign(window, {
   DIR_LEGAL_ROLES, isDirLegal,
   React, useState, useEffect, useRef, useMemo, useCallback, createContext, useContext,
   Icon, P, STATUS, STEPS, TRACKS, CHANNELS, CLASS,
-  api, apiFetch, officerById, thDate, StatusBadge, SLAText, PriBadge, IconTip, ClassIcon, SLA_META, LoadingSpinner, avatarUrl,
+  api, apiFetch, officerById, thDate, StatusBadge, SLAText, PriBadge, IconTip, Skel, SkeletonRows, SkeletonCard, PageSkeleton, ClassIcon, SLA_META, LoadingSpinner, avatarUrl,
   DEFAULT_ROLE_LABELS, ROLE_ORDER, roleLabel,
 });

@@ -166,7 +166,7 @@ function SchemaMigrationCard() {
       </div>
 
       {err && <div className="notice notice-err" style={{marginBottom:12}}><Icon name="alert"/><div>{err}</div></div>}
-      {!st && !err && <LoadingSpinner/>}
+      {!st && !err && <SkeletonRows rows={4}/>}
 
       {st && <>
         <table className="tbl" style={{marginBottom:12}}><tbody>
@@ -310,7 +310,7 @@ function SystemSettingsPage({ tab: fixedTab }) {
     setSaving(false);
   };
 
-  if (!settings) return <LoadingSpinner/>;
+  if (!settings) return <div style={{maxWidth:720}}><SkeletonCard lines={6}/></div>;
 
   return (
     <div className="fade-in">
@@ -745,7 +745,7 @@ function BackupPage({ currentUser, onChanged }) {
           {canAll ? 'บันทึกว่าใครสั่งสำรองข้อมูลเมื่อใด และขอบเขตใด' : 'ประวัติการสำรองข้อมูลของคุณ'}
         </div>
         {log === null
-          ? <LoadingSpinner/>
+          ? <SkeletonRows rows={4}/>
           : log.length === 0
             ? <div className="faint sm" style={{padding:'12px 0'}}>ยังไม่มีประวัติการสำรองข้อมูล</div>
             : <div style={{overflowX:'auto'}}>

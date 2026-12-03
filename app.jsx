@@ -188,7 +188,7 @@ function AccountSecurityModal({ user, onClose }) {
           {err && <div className="notice notice-err"><Icon name="alert"/><div>{err}</div></div>}
           {msg && <div className="notice notice-ok"><Icon name="checkCircle"/><div>{msg}</div></div>}
           {impersonating && <div className="notice notice-warn"><Icon name="alert"/><div>กำลังสวมสิทธิ์ — ดูได้อย่างเดียว ไม่สามารถเปลี่ยนการตั้งค่าความปลอดภัยของบัญชีนี้</div></div>}
-          {!st && !err && <LoadingSpinner/>}
+          {!st && !err && <SkeletonRows rows={4}/>}
 
           {st && <>
             {/* ---- 2FA ---- */}
@@ -619,7 +619,7 @@ function DelegateModal({ roleLabels, onClose }) {
             — การดำเนินการทุกครั้งบันทึกในชื่อของผู้ทำหน้าที่แทน
           </div></div>
 
-          {!data ? <div className="faint sm">กำลังโหลด…</div> : <>
+          {!data ? <SkeletonRows rows={3} pad={0}/> : <>
             <div className="field">
               <label>ผู้ทำหน้าที่แทนปัจจุบัน</label>
               {cur
@@ -1156,6 +1156,10 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
     circularsUnread: circUnread,
   };
   const nav    = navFor(role, counts, user);
+  /* รีเฟรชหน้า (F5 / สลับบทบาท) → คงหน้าจอโหลดแบบโลโก้ต่อจนข้อมูลชุดแรกพร้อม แทน skeleton
+     (เข้าสู่ระบบใหม่จากฟอร์ม → แสดง skeleton ตามปกติ) */
+  const [bootHold] = useState(() => !!window.__INITIAL_USER__ && !window.__CGTS_BOOTED__);
+  useEffect(() => { if (!loading) window.__CGTS_BOOTED__ = true; }, [loading]);
   /* แท็บล่าสุดของแต่ละกลุ่มเมนู Admin — กลับมาที่กลุ่มเดิมจะเปิดแท็บที่ดูค้างไว้ */
   const lastTabRef = React.useRef({});
   const tabGroup = tabGroupOf(role, counts, view);
@@ -1190,7 +1194,7 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
 
   let content;
   if (loading) {
-    content = <LoadingSpinner/>;
+    content = bootHold ? null : <PageSkeleton/>;
   } else if (view === "case-detail") {
     content = <CaseDetail key={sel} cid={sel} cases={cases} officers={officers} back={()=>setView(detailFrom || (isDirLegal(role) ? "proposals" : "cases"))} updateCase={updateCase} role={role}
       currentUser={user} onCaseDeleted={id=>setCases(cs=>cs.filter(c=>c.id!==id))} onRefresh={refreshCases} onOpenCase={openCase}/>;
@@ -1330,6 +1334,14 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
 
   return (
     <div className="admin">
+      {loading && bootHold && (
+        /* หน้าจอโลโก้แบบเดียวกับตอนเปิดระบบ (CSS #app-boot อยู่ใน index.php) — ต่อเนื่องจนข้อมูลชุดแรกพร้อม */
+        <div id="app-boot" style={{position:"fixed",inset:0,zIndex:9000,background:"var(--bg)",animation:"none"}}>
+          <div className="boot-mark"><span className="boot-ring"></span><img src="assets/ovec-logo.svg" alt=""/></div>
+          <div className="boot-text">กำลังโหลดระบบ…</div>
+          <div className="boot-bar"><span></span></div>
+        </div>
+      )}
       {switchingRole && (
         <div className="role-switch-overlay">
           <div className="role-switch-card">
@@ -1469,7 +1481,7 @@ function CircularsPage({ user, openId, onOpened, onChanged, openCase }) {
         <span className="faint sm">ผู้ใช้ในระบบ {data?.recipients ?? '—'} คน</span>
       </div>
       <div className="card">
-        {!data && !err && <div className="card-pad"><LoadingSpinner/></div>}
+        {!data && !err && <SkeletonRows rows={6}/>}
         {data && items.length === 0 && <div className="card-pad faint" style={{textAlign:"center"}}>{onlyUnread ? "อ่านครบทุกฉบับแล้ว" : kw ? "ไม่พบหนังสือที่ตรงกับคำค้น" : "ยังไม่มีหนังสือเวียน"}</div>}
         {items.map(c => (
           <div key={c.id} onClick={() => open(c.id)} className="vcenter between"
@@ -2056,7 +2068,7 @@ function TodoPage() {
         ))}
       </div>
 
-      {loading ? <LoadingSpinner/> : filtered.length === 0 ? (
+      {loading ? <SkeletonRows rows={5}/> : filtered.length === 0 ? (
         <div className="card card-pad" style={{textAlign:"center",color:"var(--ink-3)",padding:"40px 24px"}}>
           <Icon name="checkCircle" style={{width:36,height:36,marginBottom:10,opacity:.35}}/>
           <div className="sm">{filter==='done' ? 'ยังไม่มีรายการที่เสร็จแล้ว' : filter==='pending' ? 'ไม่มีรายการที่รอดำเนินการ' : 'ยังไม่มีรายการ'}</div>

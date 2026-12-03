@@ -699,7 +699,7 @@ function TrackStatus({ go, preset }) {
         </div>
       </div>
 
-      {loading && <LoadingSpinner/>}
+      {loading && <SkeletonCard lines={5}/>}
       {searched && result &&
         <div className="card card-pad fade-in" style={{marginTop:20}}>
           <div className="between" style={{flexWrap:"wrap",gap:12}}>

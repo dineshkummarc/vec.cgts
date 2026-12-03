@@ -234,7 +234,7 @@ function GroupsPage({ currentUser }) {
     } catch(e) { alert(e.message); }
   }
 
-  if (loading) return <LoadingSpinner/>;
+  if (loading) return <PageSkeleton stats={false}/>;
 
   const usedRoles = detail ? (detail.roles||[]) : [];
   const availableRoles = ROLE_ORDER.filter(r => r !== 'admin' && !usedRoles.includes(r));
@@ -293,7 +293,7 @@ function GroupsPage({ currentUser }) {
 
         {selId && (
           <div style={{display:"flex",flexDirection:"column",gap:14}}>
-            {loadingDetail && <LoadingSpinner/>}
+            {loadingDetail && <SkeletonRows rows={4} avatar/>}
             {!loadingDetail && detail && (
               <>
                 {/* บทบาทของกลุ่ม */}
@@ -480,7 +480,7 @@ function MyGroupPage({ currentUser }) {
     setSaving(s => ({...s, [member.id]: false}));
   };
 
-  if (loading) return <LoadingSpinner/>;
+  if (loading) return <PageSkeleton stats={false}/>;
   if (!detail) return (
     <div className="card card-pad fade-in">
       <div className="faint" style={{textAlign:"center",padding:32}}>ไม่พบข้อมูลกลุ่ม</div>

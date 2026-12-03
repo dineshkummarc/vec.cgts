@@ -564,7 +564,7 @@ function OfficerManagePage({ roleLabels }) {
       </div>
 
       {loading
-        ? <div className="muted" style={{padding:32,textAlign:'center'}}>กำลังโหลด…</div>
+        ? <SkeletonRows rows={6} avatar/>
         : (
         <div className="card">
           <div className="table-wrap">

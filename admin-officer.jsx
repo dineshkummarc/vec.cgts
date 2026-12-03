@@ -846,7 +846,7 @@ function MyCaseHistoryPage({ openCase }) {
           <input className="input" style={{flex:'1 1 220px',maxWidth:320,marginLeft:'auto'}} placeholder="ค้นหารหัส หัวข้อ หน่วยงาน เลขหนังสือ…" value={q} onChange={e => setQ(e.target.value)}/>
         </div>
         {err && <div className="card-pad"><div className="notice notice-err" style={{margin:0}}><Icon name="alert"/><div>{err}</div></div></div>}
-        {rows === null ? <LoadingSpinner/> : (
+        {rows === null ? <SkeletonRows rows={6}/> : (
           <div className="table-wrap">
             <table className="tbl">
               <thead><tr><th>เรื่อง</th><th>สถานะปัจจุบัน</th><th>ความเกี่ยวข้องของท่าน</th><th>ล่าสุด</th></tr></thead>
@@ -1076,7 +1076,7 @@ function CaseMemosTab({ caseId, refresh }) {
     : (k==='ข้อสั่งการ ผอ.สำนัก' || k==='ข้อสั่งการ ผอ.กลุ่ม') ? 'var(--ok)' : 'var(--maroon)';
 
   if (err) return <div className="notice notice-danger"><Icon name="alert"/><div>{err}</div></div>;
-  if (!memos) return <LoadingSpinner/>;
+  if (!memos) return <SkeletonRows rows={3} pad={0}/>;
   if (memos.length === 0) return <div className="muted sm" style={{padding:16,textAlign:'center'}}>ยังไม่มีการเกษียน</div>;
 
   return (
@@ -1735,7 +1735,7 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
     }
   }, [cid]);
 
-  if (loading) return <LoadingSpinner/>;
+  if (loading) return <PageSkeleton stats={false} rows={5}/>;
   if (!c) return null;
   const o = officerById(officers, c.assignee);
   const canAssign = role==="officer" || isDirLegal(role) || role==="dir_admin" || role==="admin";
@@ -3373,7 +3373,7 @@ function ForwardToGroupModal({ c, close, onDone }) {
           <div style={{padding:'24px'}}><div className="notice notice-danger"><Icon name="alert"/><div>{loadErr}</div></div>
             <button className="btn btn-ghost btn-block" style={{marginTop:14}} onClick={close}>ปิด</button></div>
         ) : !preview ? (
-          <div style={{padding:'40px',textAlign:'center'}}><LoadingSpinner/></div>
+          <SkeletonRows rows={5}/>
         ) : (
           <form onSubmit={submit} style={{display:'flex',flexDirection:'column',flex:1,minHeight:0,overflow:'hidden'}}>
             <div style={{padding:'16px 20px',display:'flex',flexDirection:'column',gap:14,overflowY:'auto',flex:1}}>
