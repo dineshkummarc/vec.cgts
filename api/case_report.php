@@ -520,6 +520,7 @@ if ($action === 'hs_reopen') {
     $last->execute([$prefix . '%', strlen($prefix) + 4]);   // ไม่นับเรื่องย่อย (<เลข>-2)
     $lastId = $last->fetchColumn();
     $newId  = $prefix . str_pad($lastId ? ((int)substr($lastId, strlen($prefix), 4) + 1) : 1, 4, '0', STR_PAD_LEFT);
+    if (is_test_case_id($caseId)) $newId = next_test_case_id($db);   // เรื่องทดสอบ → เลขทดสอบ (ไม่กินเลขจริง)
 
     // track_token ใหม่ (ถ้าคอลัมน์มี)
     $newToken = null;

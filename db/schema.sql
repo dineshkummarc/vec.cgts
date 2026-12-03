@@ -347,9 +347,10 @@ CREATE TABLE IF NOT EXISTS group_receipts (
   case_id    VARCHAR(20)  DEFAULT NULL,
   note       TEXT         DEFAULT NULL,
   created_by INT          DEFAULT NULL,
+  is_test    TINYINT(1)   NOT NULL DEFAULT 0,   -- 1 = เลขรับของสำนวนทดสอบ (ลำดับแยก ลงท้าย -TEST)
   created_at TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
-  UNIQUE KEY uq_group_year_seq (group_id, year, seq),
+  UNIQUE KEY uq_group_year_test_seq (group_id, year, is_test, seq),
   KEY idx_gr_case (case_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 

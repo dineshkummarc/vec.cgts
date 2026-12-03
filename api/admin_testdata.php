@@ -5,7 +5,9 @@
    POST { action:'bulk_delete',    ids[], password }        — ลบหลายเรื่อง + ทุกอย่างที่เกี่ยวข้อง
    POST { action:'reset_main_seq', next_seq, password }     — ตั้งเลขทะเบียนหลักเรื่องถัดไป
    POST { action:'reset_group_seq', group_id, next_seq, password } — ตั้งเลขรับกลุ่มถัดไป
-   ทุก action ที่เขียนข้อมูลต้องยืนยันรหัสผ่าน admin
+   ทุก action ที่เขียนข้อมูลต้องยืนยันรหัสผ่าน admin — ยกเว้นการลบ "สำนวนทดสอบ" (เลขลงท้าย -TEST)
+   GET  ?action=test_info                    — รายการสำนวนทดสอบ (ใช้โดยผู้ช่วย AI / หน้าจัดการข้อมูลทดสอบ)
+   POST { action:'purge_test' }              — ลบสำนวนทดสอบทั้งหมด + ข้อมูลที่เกี่ยวข้อง (ไม่แตะข้อมูลจริง)
    ============================================================ */
 require_once __DIR__ . '/_common.php';
 
@@ -36,6 +38,22 @@ function mainSeqInfo(PDO $db): array {
     return ['prefix' => $prefix, 'max_seq' => $maxSeq, 'next_override' => $override !== false && $override !== null ? (int)$override : null];
 }
 
+/** สำนวนทดสอบทั้งหมด (เลขมี -TEST) */
+function testCases(PDO $db): array {
+    $s = $db->prepare("SELECT id, subject, status, received_date FROM cases WHERE id LIKE ? ORDER BY id");
+    $s->execute(['%' . CGTS_TEST_SUFFIX . '%']);
+    return $s->fetchAll(PDO::FETCH_ASSOC);
+}
+
+/* ── GET ?action=test_info ─────────────────────────────────── */
+if ($_SERVER['REQUEST_METHOD'] === 'GET' && ($_GET['action'] ?? '') === 'test_info') {
+    $rows = testCases($db);
+    $gr = 0;
+    try { $gr = (int)$db->query("SELECT COUNT(*) FROM group_receipts WHERE is_test = 1")->fetchColumn(); } catch (Throwable) {}
+    json_out(['suffix' => CGTS_TEST_SUFFIX, 'count' => count($rows), 'cases' => $rows, 'group_receipts' => $gr,
+              'next_id' => next_test_case_id($db)]);
+}
+
 /* ── GET ?action=seq_info ─────────────────────────────────── */
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     if (($_GET['action'] ?? '') !== 'seq_info') err('Method not allowed', 405);
@@ -43,7 +61,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     $groups = [];
     try {
         foreach ($db->query("SELECT id, name, recv_prefix FROM `groups` ORDER BY name")->fetchAll() as $g) {
-            $m = $db->prepare("SELECT COALESCE(MAX(seq),0) FROM group_receipts WHERE group_id = ? AND year = ?");
+            $m = $db->prepare("SELECT COALESCE(MAX(seq),0) FROM group_receipts WHERE group_id = ? AND year = ? AND is_test = 0");
             $m->execute([(int)$g['id'], $year]);
             $maxSeq = (int)$m->fetchColumn();
             $ov = $db->prepare("SELECT `value` FROM app_settings WHERE `key` = ?");
@@ -63,6 +81,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') err('Method not allowed', 405);
 $body   = json_decode(file_get_contents('php://input'), true) ?? [];
 $action = $body['action'] ?? '';
+
+/* ── ลบสำนวนทดสอบทั้งหมด (ไม่ต้องใช้รหัสผ่าน — ลบได้เฉพาะเลข -TEST เท่านั้น) ── */
+if ($action === 'purge_test') {
+    $deleted = []; $failed = [];
+    // ลบเรื่องย่อย (ยาวกว่า) ก่อนเรื่องหลัก
+    $ids = array_column(testCases($db), 'id');
+    usort($ids, fn($a, $b) => strlen($b) <=> strlen($a));
+    foreach ($ids as $cid) {
+        if (!is_test_case_id($cid)) continue;
+        try { delete_case_cascade($db, $cid); $deleted[] = $cid; }
+        catch (Throwable $e) { $failed[] = ['id' => $cid, 'error' => $e->getMessage()]; }
+    }
+    $gr = 0;
+    try { $gr = $db->exec("DELETE FROM group_receipts WHERE is_test = 1"); } catch (Throwable) {}
+    audit('testdata_purge', null, 'ลบสำนวนทดสอบ ' . count($deleted) . ' เรื่อง' . ($failed ? ' (ล้มเหลว ' . count($failed) . ')' : ''));
+    json_out(['ok' => !$failed, 'deleted' => $deleted, 'failed' => $failed, 'group_receipts_deleted' => (int)$gr]);
+}
+
 verifyAdminPassword($db, (int)$auth['id'], (string)($body['password'] ?? ''));
 
 /* ── ลบหลายเรื่อง + ทุกอย่างที่เกี่ยวข้อง ─────────────────── */
@@ -71,7 +107,6 @@ if ($action === 'bulk_delete') {
     if (!$ids) err('กรุณาเลือกเรื่องที่ต้องการลบ', 422);
     if (count($ids) > 200) err('ลบได้ครั้งละไม่เกิน 200 เรื่อง', 422);
 
-    $uploadDir = __DIR__ . '/../uploads/';
     $deleted = []; $notFound = []; $failed = [];
 
     foreach ($ids as $cid) {
@@ -79,37 +114,11 @@ if ($action === 'bulk_delete') {
         $ck->execute([$cid]);
         if (!$ck->fetchColumn()) { $notFound[] = $cid; continue; }
 
-        if ($db->inTransaction()) $db->rollBack();
-        $db->beginTransaction();
         try {
-            // ลบไฟล์จริงบนดิสก์ (คลังสำนวน + ไฟล์แนบ event)
-            $fs = $db->prepare("SELECT stored_name FROM case_files WHERE case_id = ?");
-            $fs->execute([$cid]);
-            foreach ($fs->fetchAll(PDO::FETCH_COLUMN) as $sn) {
-                if ($sn && is_file($uploadDir . $sn)) @unlink($uploadDir . $sn);
-            }
-            try { // case_events.attachment_path อาจยังไม่ได้ migrate
-                $ea = $db->prepare("SELECT attachment_path FROM case_events WHERE case_id = ? AND attachment_path IS NOT NULL");
-                $ea->execute([$cid]);
-                foreach ($ea->fetchAll(PDO::FETCH_COLUMN) as $ap) {
-                    if ($ap && is_file($uploadDir . $ap)) @unlink($uploadDir . $ap);
-                }
-            } catch (Throwable) {}
-
-            // ล้างการอ้างอิงเรื่องสืบเนื่อง (กัน FK/ค้างอ้างอิง)
-            try { $db->prepare("UPDATE cases SET origin_case_id = NULL WHERE origin_case_id = ?")->execute([$cid]); } catch (Throwable) {}
-            // ลบแถวในทุกตารางที่เกี่ยวข้อง (ตารางที่อาจไม่มี → ข้าม)
-            foreach (['case_files','case_events','case_task_proposals','notifications',
-                      'notification_log','group_receipts','case_tasks','calendar_events'] as $tbl) {
-                try { $db->prepare("DELETE FROM `$tbl` WHERE case_id = ?")->execute([$cid]); }
-                catch (Throwable) {}
-            }
-            $db->prepare("DELETE FROM cases WHERE id = ?")->execute([$cid]);
-            $db->commit();
+            delete_case_cascade($db, $cid);
             $deleted[] = $cid;
             audit('testdata_delete_case', $cid, 'ลบข้อมูลทดสอบ (bulk)');
         } catch (Throwable $e) {
-            if ($db->inTransaction()) $db->rollBack();
             $failed[] = ['id' => $cid, 'error' => $e->getMessage()];
         }
     }
@@ -143,7 +152,7 @@ if ($action === 'reset_group_seq') {
     if (!$grp) err('ไม่พบกลุ่ม', 404);
 
     $year = date('Y') + 543;
-    $m = $db->prepare("SELECT COALESCE(MAX(seq),0) FROM group_receipts WHERE group_id = ? AND year = ?");
+    $m = $db->prepare("SELECT COALESCE(MAX(seq),0) FROM group_receipts WHERE group_id = ? AND year = ? AND is_test = 0");
     $m->execute([$gid, $year]);
     $maxSeq = (int)$m->fetchColumn();
     if ($maxSeq >= $next) {

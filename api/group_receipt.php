@@ -17,7 +17,8 @@ if ($method === 'GET' && ($_GET['action'] ?? '') === 'preview') {
     if (!$caseId) err('ต้องระบุ case_id');
     $grp  = groupForCase($db, $caseId);
     $year = (int)date('Y') + 543;
-    $seq  = nextGroupSeq($db, (int)$grp['id'], $year);
+    $test = is_test_case_id($caseId);
+    $seq  = nextGroupSeq($db, (int)$grp['id'], $year, $test);
     json_out([
         'group_id'    => (int)$grp['id'],
         'group_name'  => $grp['name'],
@@ -25,7 +26,7 @@ if ($method === 'GET' && ($_GET['action'] ?? '') === 'preview') {
         'prefix'      => $grp['recv_prefix'],
         'year'        => $year,
         'next_seq'    => $seq,
-        'recv_no'     => fmtRecvNo($grp['recv_prefix'], $year, $seq),
+        'recv_no'     => fmtRecvNo($grp['recv_prefix'], $year, $seq, $test),
         'has_prefix'  => !empty($grp['recv_prefix']),
     ]);
 }

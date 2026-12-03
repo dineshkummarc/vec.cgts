@@ -227,6 +227,8 @@ const api = {
   restoreBackup:    (file, overwrite) => { const fd = new FormData(); fd.append('file', file); fd.append('overwrite', overwrite ? '1' : '0'); return apiFetch('/api/restore.php', { method:'POST', body: fd }); },
   getTestDataInfo:  ()           => apiFetch('/api/admin_testdata.php?action=seq_info'),
   testDataAction:   (data)       => apiFetch('/api/admin_testdata.php', { method:'POST', body: JSON.stringify(data) }),
+  getTestCases:     ()           => apiFetch('/api/admin_testdata.php?action=test_info'),
+  purgeTestData:    ()           => apiFetch('/api/admin_testdata.php', { method:'POST', body: JSON.stringify({ action:'purge_test' }) }),
   getRoleLabels:     ()         => apiFetch('/api/role_labels.php'),
   saveRoleLabel:     (data)     => apiFetch('/api/role_labels.php', { method:'POST', body: JSON.stringify(data) }),
   getLookups:        (cat)      => apiFetch('/api/lookup.php?cat=' + encodeURIComponent(cat)),

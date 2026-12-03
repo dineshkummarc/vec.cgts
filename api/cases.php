@@ -793,8 +793,12 @@ if ($method === 'POST') {
     $track = $track !== '' ? $track : null;
     $cat   = $cat   !== '' ? $cat   : null;
 
+    // สำนวนทดสอบ (admin เท่านั้น — ใช้โดยผู้ช่วย AI): เลขลงท้าย -TEST ไม่นับปนกับเลขจริง + ชื่อมี "(ทดสอบ)"
+    $isTest = $isStaff && !empty($body['is_test']) && ($_SESSION['role'] ?? '') === 'admin';
+    if ($isTest && mb_strpos($subject, '(ทดสอบ)') === false) $subject = '(ทดสอบ) ' . $subject;
+
     $thYear = date('Y') + 543;
-    $newId  = nextCaseId($db);
+    $newId  = $isTest ? next_test_case_id($db) : nextCaseId($db);
     $trackToken = generateTrackToken($db); // null ถ้ายังไม่ได้ migrate
     $channel = $isStaff ? ($body['channel'] ?? 'หนังสือราชการ') : ('เว็บไซต์ (' . (($body['identity'] ?? '') === 'anon' ? 'ไม่ประสงค์ออกนาม' : 'ยืนยันตัวตน') . ')');
     $anon    = (($body['identity'] ?? '') === 'anon') ? 1 : 0;

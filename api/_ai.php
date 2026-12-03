@@ -299,6 +299,21 @@ function ai_tool_defs(string $role, array $ctx): array {
     if (in_array($role, ['dir_legal','dir_legal2','dir_legal3', 'dir_admin', 'admin'], true)) {
         $tools[] = ai_tool('list_pending_proposals', 'ข้อเสนอมอบหมายเรื่องที่รอผู้อำนวยการพิจารณา');
     }
+    if ($role === 'admin') {
+        /* ข้อมูลทดสอบ — สำนวนทดสอบมีเลขลงท้าย -TEST และชื่อมี "(ทดสอบ)" ไม่นับเลขปนกับข้อมูลจริง */
+        $tools[] = ai_tool('create_test_cases', 'สร้างสำนวนจำลองเพื่อทดสอบระบบ (เฉพาะผู้ดูแลระบบ) ครั้งละไม่เกิน 20 เรื่อง — ระบบออกเลขทดสอบลงท้าย -TEST และเติม "(ทดสอบ)" ในชื่อเรื่องให้เอง ระบบจะถามยืนยันจากผู้ใช้ก่อนสร้าง',
+            ['cases' => ['type' => 'array', 'description' => 'รายการสำนวนจำลอง (สมมติข้อมูลให้สมจริงแต่ห้ามใช้ชื่อบุคคลจริง)', 'items' => ['type' => 'object', 'properties' => [
+                'subject'  => $s('ชื่อเรื่อง'),
+                'track'    => $s('สายงาน', ['enum' => ['discipline', 'legal', 'general']]),
+                'cat'      => $s('หมวดงาน (ไม่บังคับ)'),
+                'priority' => $s('ชั้นความเร็ว', ['enum' => ['ปกติ', 'ด่วน', 'ด่วนมาก', 'ด่วนที่สุด']]),
+                'agency'   => $s('หน่วยงานที่ส่งเรื่อง (ไม่บังคับ)'),
+                'detail'   => $s('รายละเอียดเรื่อง (ไม่บังคับ)'),
+                'status'   => $s('สถานะเริ่มต้น (ไม่บังคับ ค่าเริ่มต้น received)', ['enum' => ['received','screening','case','assigned','investigating','reporting','closed']]),
+            ], 'required' => ['subject', 'track']]]], ['cases']);
+        $tools[] = ai_tool('list_test_data', 'ดูสำนวนทดสอบทั้งหมดที่มีในระบบ (เลข -TEST) และเลขทดสอบถัดไป');
+        $tools[] = ai_tool('delete_all_test_data', 'ลบสำนวนทดสอบทั้งหมด (เลข -TEST) พร้อมไฟล์ เหตุการณ์ การแจ้งเตือน และเลขรับกลุ่มของเรื่องทดสอบ — ไม่แตะข้อมูลจริง ระบบจะถามยืนยันจากผู้ใช้ก่อนลบ');
+    }
     $pages = array_values(array_filter(array_map(fn($p) => is_array($p) ? (string)($p['v'] ?? '') : '', (array)($ctx['pages'] ?? []))));
     if ($pages) {
         $labels = implode(', ', array_map(fn($p) => ($p['v'] ?? '') . '=' . ($p['l'] ?? ''), array_filter((array)$ctx['pages'], 'is_array')));

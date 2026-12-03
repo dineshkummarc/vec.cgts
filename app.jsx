@@ -1401,7 +1401,7 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
         </div>
       </main>
 
-      <AiChatWidget user={user} pages={nav.filter(n => n.v)} currentView={sectionTitle} currentCaseId={view === "case-detail" ? sel : null} onNavigate={setView} onOpenCase={openCase}/>
+      <AiChatWidget user={user} pages={nav.filter(n => n.v)} currentView={sectionTitle} currentCaseId={view === "case-detail" ? sel : null} onNavigate={setView} onOpenCase={openCase} onDataChanged={refreshCases}/>
       {showSecurity && <AccountSecurityModal user={user} onClose={()=>setShowSecurity(false)}/>}
       {showDelegate && <DelegateModal roleLabels={roleLabels} onClose={()=>setShowDelegate(false)}/>}
       {showProfile && (

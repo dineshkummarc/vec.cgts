@@ -306,6 +306,41 @@ async function aiRunTool(name, a, env) {
       env.navigate(a.page); return { ok: true };
     }
     case 'list_pending_proposals': return aiCompact(await api.getAssignProposals());
+    case 'list_test_data': {
+      const r = await api.getTestCases();
+      return { count: r.count, next_id: r.next_id, group_receipts: r.group_receipts,
+        cases: (r.cases || []).slice(0, 50).map(c => ({ id: c.id, subject: c.subject, status: (STATUS[c.status] || {}).label || c.status })) };
+    }
+    case 'create_test_cases': {
+      const list = (Array.isArray(a.cases) ? a.cases : []).filter(c => c && String(c.subject || '').trim()).slice(0, 20);
+      if (!list.length) return { error: 'ต้องระบุรายการสำนวนอย่างน้อย 1 เรื่อง' };
+      const tag = s => String(s).includes('(ทดสอบ)') ? String(s).trim() : '(ทดสอบ) ' + String(s).trim();
+      const ok = await env.confirm(`สร้างสำนวนทดสอบ ${list.length} เรื่อง (เลขลงท้าย -TEST)\n` + list.map(c => '• ' + tag(c.subject)).join('\n'));
+      if (!ok) return { cancelled: true, message: 'ผู้ใช้ยกเลิก' };
+      const created = [], failed = [];
+      for (const c of list) {
+        const track = ['discipline', 'legal', 'general'].includes(c.track) ? c.track : 'discipline';
+        try {
+          const r = await api.createCase({ is_test: true, subject: tag(c.subject), track,
+            cat: c.cat || (TRACKS[track]?.cats || [])[0] || '', priority: c.priority || 'ปกติ',
+            agency: c.agency || '', detail: c.detail || '', channel: 'หนังสือราชการ' });
+          const id = r.id || r.case_id || (r.case && r.case.id);
+          if (id && c.status && c.status !== 'received') await api.updateCase(id, { status: c.status }).catch(() => {});
+          created.push(id || '(ไม่ทราบเลข)');
+        } catch (e) { failed.push({ subject: c.subject, error: e.message }); }
+      }
+      env.cache.cases = null; env.dataChanged && env.dataChanged();
+      return { created, failed, note: 'สำนวนทดสอบมีเลขลงท้าย -TEST — ลบทั้งหมดได้ด้วย delete_all_test_data' };
+    }
+    case 'delete_all_test_data': {
+      const info = await api.getTestCases();
+      if (!info.count && !info.group_receipts) return { ok: true, deleted: 0, message: 'ไม่มีข้อมูลทดสอบในระบบ' };
+      const ok = await env.confirm(`ลบสำนวนทดสอบทั้งหมด ${info.count} เรื่อง (เลข -TEST) พร้อมไฟล์ ไทม์ไลน์ การแจ้งเตือน และเลขรับกลุ่มของเรื่องทดสอบ\nข้อมูลจริงจะไม่ถูกแตะต้อง — ลบแล้วกู้คืนไม่ได้`);
+      if (!ok) return { cancelled: true, message: 'ผู้ใช้ยกเลิก' };
+      const r = await api.purgeTestData();
+      env.cache.cases = null; env.dataChanged && env.dataChanged();
+      return { deleted: (r.deleted || []).length, failed: r.failed || [], group_receipts_deleted: r.group_receipts_deleted };
+    }
     case 'fill_form': {
       const spec = aiFormStore.active();
       if (!spec) return { error: 'ไม่มีแบบฟอร์มที่เปิดอยู่' };
@@ -368,7 +403,7 @@ async function aiGrounding(q, currentCaseId) {
   return out;
 }
 
-function AiChatWidget({ user, pages, currentView, currentCaseId, onNavigate, onOpenCase }) {
+function AiChatWidget({ user, pages, currentView, currentCaseId, onNavigate, onOpenCase, onDataChanged }) {
   const providers = useAiProviders();
   const [sel, setSel] = useAiSelection(providers);
   const storeKey = 'cgts_ai_chat_' + (user && user.id);
@@ -403,7 +438,7 @@ function AiChatWidget({ user, pages, currentView, currentCaseId, onNavigate, onO
     setText(''); setErr(''); setBusy(true);
     let convo = [...msgs, { role: 'user', content: q }];
     setMsgs(convo);
-    const env = { cache: {}, pages, navigate: onNavigate, openCase: onOpenCase,
+    const env = { cache: {}, pages, navigate: onNavigate, openCase: onOpenCase, dataChanged: onDataChanged,
       confirm: (t) => new Promise(res => setConfirmReq({ text: t, res })) };
     try {
       setStatus('กำลังค้นข้อมูลที่เกี่ยวข้อง…');

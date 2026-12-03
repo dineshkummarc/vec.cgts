@@ -22,10 +22,17 @@ function groupForCase(PDO $db, string $caseId): array {
     return $grp;
 }
 
-function nextGroupSeq(PDO $db, int $groupId, int $year): int {
-    $s = $db->prepare("SELECT COALESCE(MAX(seq),0)+1 FROM group_receipts WHERE group_id = ? AND year = ?");
-    $s->execute([$groupId, $year]);
+/** ลำดับเลขรับถัดไปของกลุ่ม — เรื่องทดสอบ ($test) ใช้ลำดับแยก ไม่ปนกับเลขรับจริง */
+function nextGroupSeq(PDO $db, int $groupId, int $year, bool $test = false): int {
+    try {
+        $s = $db->prepare("SELECT COALESCE(MAX(seq),0)+1 FROM group_receipts WHERE group_id = ? AND year = ? AND is_test = ?");
+        $s->execute([$groupId, $year, $test ? 1 : 0]);
+    } catch (Throwable) {   // ยังไม่ได้ migrate คอลัมน์ is_test
+        $s = $db->prepare("SELECT COALESCE(MAX(seq),0)+1 FROM group_receipts WHERE group_id = ? AND year = ?");
+        $s->execute([$groupId, $year]);
+    }
     $seq = (int)$s->fetchColumn();
+    if ($test) return $seq;
     // override จากหน้าจัดการข้อมูลทดสอบ (ตั้งเลขถัดไปเอง) — ใช้เมื่อมากกว่าเลขปกติ
     try {
         $ov = $db->prepare("SELECT `value` FROM app_settings WHERE `key` = ?");
@@ -36,9 +43,9 @@ function nextGroupSeq(PDO $db, int $groupId, int $year): int {
     return $seq;
 }
 
-function fmtRecvNo(?string $prefix, int $year, int $seq): string {
+function fmtRecvNo(?string $prefix, int $year, int $seq, bool $test = false): string {
     $pfx = preg_replace('/[^A-Za-z0-9ก-๙]/u', '', $prefix ?: 'GRP');
-    return $pfx . '-' . $year . '-' . str_pad((string)$seq, 5, '0', STR_PAD_LEFT);
+    return $pfx . '-' . $year . '-' . str_pad((string)$seq, 5, '0', STR_PAD_LEFT) . ($test ? CGTS_TEST_SUFFIX : '');
 }
 
 /**
@@ -53,12 +60,19 @@ function issueGroupReceipt(PDO $db, string $caseId, ?string $note, int $userId,
     // ออกเลขรับแบบกันชนกัน (ลองซ้ำถ้า unique ชน)
     $recvNo = null; $seq = 0;
     for ($try = 0; $try < 5; $try++) {
-        $seq    = nextGroupSeq($db, (int)$grp['id'], $year);
-        $recvNo = fmtRecvNo($grp['recv_prefix'], $year, $seq);
+        $test   = is_test_case_id($caseId);
+        $seq    = nextGroupSeq($db, (int)$grp['id'], $year, $test);
+        $recvNo = fmtRecvNo($grp['recv_prefix'], $year, $seq, $test);
         try {
-            $db->prepare("INSERT INTO group_receipts (group_id, year, seq, recv_no, case_id, note, created_by)
-                          VALUES (?,?,?,?,?,?,?)")
-               ->execute([(int)$grp['id'], $year, $seq, $recvNo, $caseId, $note, $userId]);
+            if ($test) {
+                $db->prepare("INSERT INTO group_receipts (group_id, year, seq, recv_no, case_id, note, created_by, is_test)
+                              VALUES (?,?,?,?,?,?,?,1)")
+                   ->execute([(int)$grp['id'], $year, $seq, $recvNo, $caseId, $note, $userId]);
+            } else {
+                $db->prepare("INSERT INTO group_receipts (group_id, year, seq, recv_no, case_id, note, created_by)
+                              VALUES (?,?,?,?,?,?,?)")
+                   ->execute([(int)$grp['id'], $year, $seq, $recvNo, $caseId, $note, $userId]);
+            }
             break;
         } catch (PDOException $e) {
             if ($try === 4) err('ออกเลขรับไม่สำเร็จ: ' . $e->getMessage());

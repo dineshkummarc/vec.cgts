@@ -340,3 +340,66 @@ function audit(string $action, ?string $target = null, ?string $detail = null): 
            ->execute([$_SESSION['user_id'] ?? null, $action, $target, $detail, $_SERVER['REMOTE_ADDR'] ?? null]);
     } catch (Throwable) {}
 }
+
+/* ── ข้อมูลทดสอบ ─────────────────────────────────────────────
+   สำนวนทดสอบมีเลขลงท้าย -TEST (เช่น CMP-2569-0001-TEST) เพื่อไม่ให้นับเลขปนกับเลขจริง:
+   nextCaseId() นับเฉพาะเลขที่ยาว <prefix>+4 หลักพอดี จึงข้ามเลขทดสอบโดยอัตโนมัติ
+   เลขรับภายในกลุ่มของเรื่องทดสอบแยกลำดับด้วย group_receipts.is_test และลงท้าย -TEST เช่นกัน */
+const CGTS_TEST_SUFFIX = '-TEST';
+
+function is_test_case_id(?string $id): bool {
+    return $id !== null && str_contains($id, CGTS_TEST_SUFFIX);
+}
+
+/** "<PFX>-<ปี พ.ศ.>-" ตามค่าตั้ง case_id_prefix */
+function case_id_prefix(PDO $db): string {
+    try { $pfx = $db->query("SELECT `value` FROM app_settings WHERE `key`='case_id_prefix'")->fetchColumn(); }
+    catch (Throwable) { $pfx = null; }
+    $pfx = preg_replace('/[^A-Za-z0-9ก-๙]/', '', $pfx ?: 'CMP');
+    return $pfx . '-' . (date('Y') + 543) . '-';
+}
+
+/** เลขสำนวนทดสอบถัดไป: <PFX>-<ปี>-<ลำดับ 4 หลัก>-TEST (ลำดับแยกจากเลขจริง) */
+function next_test_case_id(PDO $db): string {
+    $prefix = case_id_prefix($db);
+    $s = $db->prepare("SELECT id FROM cases WHERE id LIKE ? AND LENGTH(id) = ? ORDER BY id DESC LIMIT 1");
+    $s->execute([$prefix . '%' . CGTS_TEST_SUFFIX, strlen($prefix) + 4 + strlen(CGTS_TEST_SUFFIX)]);
+    $last = $s->fetchColumn();
+    $seq  = $last ? ((int)substr($last, strlen($prefix), 4) + 1) : 1;
+    return $prefix . str_pad((string)$seq, 4, '0', STR_PAD_LEFT) . CGTS_TEST_SUFFIX;
+}
+
+/** ลบสำนวนหนึ่งเรื่อง + ไฟล์ + ทุกตารางที่อ้างถึง (ใช้กับข้อมูลทดสอบ) — โยน exception ถ้าล้มเหลว */
+function delete_case_cascade(PDO $db, string $cid): void {
+    $uploadDir = __DIR__ . '/../uploads/';
+    if ($db->inTransaction()) $db->rollBack();
+    $db->beginTransaction();
+    try {
+        $fs = $db->prepare("SELECT stored_name FROM case_files WHERE case_id = ?");
+        $fs->execute([$cid]);
+        $files = $fs->fetchAll(PDO::FETCH_COLUMN);
+        try {
+            $ea = $db->prepare("SELECT attachment_path FROM case_events WHERE case_id = ? AND attachment_path IS NOT NULL");
+            $ea->execute([$cid]);
+            $files = array_merge($files, $ea->fetchAll(PDO::FETCH_COLUMN));
+        } catch (Throwable) {}
+        try { $db->prepare("UPDATE cases SET origin_case_id = NULL WHERE origin_case_id = ?")->execute([$cid]); } catch (Throwable) {}
+        try { $db->prepare("UPDATE cases SET parent_case_id = NULL WHERE parent_case_id = ?")->execute([$cid]); } catch (Throwable) {}
+        foreach (['case_files','case_events','case_task_proposals','notifications','notification_log',
+                  'group_receipts','case_tasks','calendar_events'] as $tbl) {
+            try { $db->prepare("DELETE FROM `$tbl` WHERE case_id = ?")->execute([$cid]); } catch (Throwable) {}
+        }
+        try { $db->prepare("UPDATE circulars SET case_id = NULL WHERE case_id = ?")->execute([$cid]); } catch (Throwable) {}
+        $db->prepare("DELETE FROM cases WHERE id = ?")->execute([$cid]);
+        $db->commit();
+    } catch (Throwable $e) {
+        if ($db->inTransaction()) $db->rollBack();
+        throw $e;
+    }
+    // ลบไฟล์จริงหลัง commit — ข้ามไฟล์ที่เรื่องอื่นยังใช้อยู่
+    $used = $db->prepare("SELECT 1 FROM case_files WHERE stored_name = ? LIMIT 1");
+    foreach (array_unique(array_filter($files)) as $sn) {
+        $used->execute([$sn]);
+        if (!$used->fetchColumn() && is_file($uploadDir . $sn)) @unlink($uploadDir . $sn);
+    }
+}
