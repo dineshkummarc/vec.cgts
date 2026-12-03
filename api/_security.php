@@ -1,0 +1,258 @@
+<?php
+/**
+ * _security.php — ฟังก์ชันความปลอดภัย (ไม่มี output) ใช้ทั้ง index.php และ api/_common.php
+ *   - เซสชัน: บันทึกทุกการเข้าสู่ระบบใน user_sessions และตรวจทุก request → ระงับระยะไกลได้
+ *   - TOTP (RFC 6238) สำหรับ Google Authenticator / Microsoft Authenticator ฯลฯ
+ *   - รหัสสำรอง 2FA
+ *   - จำกัดการเดารหัสผ่าน (login_attempts)
+ */
+
+const SEC_SEEN_INTERVAL   = 60;   // อัปเดต last_seen ไม่บ่อยกว่าทุก 60 วินาที
+const SEC_MAX_FAIL_USER   = 5;    // ผิดได้กี่ครั้งต่อ username ใน SEC_FAIL_WINDOW
+const SEC_MAX_FAIL_IP     = 20;   // ผิดได้กี่ครั้งต่อ IP ใน SEC_FAIL_WINDOW
+const SEC_FAIL_WINDOW     = 900;  // 15 นาที
+const SEC_TOTP_ISSUER     = 'VEC-CGTS';
+
+function sec_client_ip(): string
+{
+    return substr((string)($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45);
+}
+
+/* ================================================================
+   เซสชัน
+   ================================================================ */
+
+/** สร้างเซสชันใหม่หลังเข้าสู่ระบบสำเร็จ */
+function sec_session_create(PDO $db, int $userId): void
+{
+    $token = bin2hex(random_bytes(32));
+    $_SESSION['sess_token'] = $token;
+    $_SESSION['sess_seen']  = time();
+    try {
+        $db->prepare('INSERT INTO user_sessions (user_id, token_hash, ip, user_agent) VALUES (?,?,?,?)')
+           ->execute([$userId, hash('sha256', $token), sec_client_ip(), mb_substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 255)]);
+    } catch (Throwable) {} // ยังไม่มีตาราง (migration ยังไม่รัน) — ข้าม
+}
+
+/** id ของบัญชีที่เข้าสู่ระบบจริง (กรณีสวมสิทธิ์ = admin เดิม) */
+function sec_session_owner(): int
+{
+    return (int)($_SESSION['impersonator_id'] ?? $_SESSION['user_id'] ?? 0);
+}
+
+/**
+ * ตรวจว่าเซสชันปัจจุบันยังใช้ได้: ไม่ถูกระงับ และบัญชียังเปิดใช้งาน
+ * เซสชันเก่าที่เข้าสู่ระบบก่อนมีระบบนี้ (ไม่มี sess_token) จะถูกลงทะเบียนให้อัตโนมัติ
+ */
+function sec_session_check(PDO $db): bool
+{
+    if (empty($_SESSION['user_id'])) return false;
+    $owner = sec_session_owner();
+    try {
+        if (empty($_SESSION['sess_token'])) {
+            $act = $db->prepare('SELECT active FROM users WHERE id = ?');
+            $act->execute([$owner]);
+            if (!(int)$act->fetchColumn()) return false;
+            sec_session_create($db, $owner);
+            return true;
+        }
+        $st = $db->prepare('SELECT s.id, s.user_id, s.revoked_at, u.active
+                              FROM user_sessions s JOIN users u ON u.id = s.user_id
+                             WHERE s.token_hash = ?');
+        $st->execute([hash('sha256', $_SESSION['sess_token'])]);
+        $row = $st->fetch();
+        if (!$row || $row['revoked_at'] !== null || !(int)$row['active'] || (int)$row['user_id'] !== $owner) return false;
+        $_SESSION['sess_id'] = (int)$row['id'];
+        if (time() - (int)($_SESSION['sess_seen'] ?? 0) >= SEC_SEEN_INTERVAL) {
+            $db->prepare('UPDATE user_sessions SET last_seen = NOW(), ip = ? WHERE id = ?')->execute([sec_client_ip(), $row['id']]);
+            $_SESSION['sess_seen'] = time();
+        }
+        return true;
+    } catch (Throwable) {
+        return true; // ตารางยังไม่มี — ไม่บล็อกการใช้งาน
+    }
+}
+
+function sec_session_current_id(): ?int
+{
+    return isset($_SESSION['sess_id']) ? (int)$_SESSION['sess_id'] : null;
+}
+
+/** ระงับเซสชัน: ทั้งหมดของผู้ใช้ (ยกเว้น $exceptId) — คืนจำนวนที่ระงับ */
+function sec_session_revoke_user(PDO $db, int $userId, ?int $byUser, string $reason, ?int $exceptId = null): int
+{
+    try {
+        $sql = 'UPDATE user_sessions SET revoked_at = NOW(), revoked_by = ?, revoke_reason = ? WHERE user_id = ? AND revoked_at IS NULL';
+        $args = [$byUser, $reason, $userId];
+        if ($exceptId) { $sql .= ' AND id <> ?'; $args[] = $exceptId; }
+        $st = $db->prepare($sql);
+        $st->execute($args);
+        return $st->rowCount();
+    } catch (Throwable) { return 0; }
+}
+
+function sec_session_revoke_one(PDO $db, int $sessionId, ?int $byUser, string $reason): bool
+{
+    try {
+        $st = $db->prepare('UPDATE user_sessions SET revoked_at = NOW(), revoked_by = ?, revoke_reason = ? WHERE id = ? AND revoked_at IS NULL');
+        $st->execute([$byUser, $reason, $sessionId]);
+        return $st->rowCount() > 0;
+    } catch (Throwable) { return false; }
+}
+
+/** รายการเซสชันที่ยังใช้งาน (30 วันล่าสุด) */
+function sec_session_list(PDO $db, int $userId): array
+{
+    try {
+        $st = $db->prepare('SELECT id, ip, user_agent, created_at, last_seen FROM user_sessions
+                             WHERE user_id = ? AND revoked_at IS NULL AND last_seen > NOW() - INTERVAL 30 DAY
+                             ORDER BY last_seen DESC');
+        $st->execute([$userId]);
+        $cur = sec_session_current_id();
+        return array_map(fn($r) => $r + ['current' => (int)$r['id'] === $cur], $st->fetchAll());
+    } catch (Throwable) { return []; }
+}
+
+/* ================================================================
+   จำกัดการเดารหัสผ่าน
+   ================================================================ */
+
+/** คืนจำนวนวินาทีที่ต้องรอ (0 = ไม่ถูกจำกัด) */
+function sec_login_blocked(PDO $db, string $username): int
+{
+    try {
+        $st = $db->prepare('SELECT COUNT(*), MIN(attempted_at) FROM login_attempts
+                             WHERE username = ? AND success = 0 AND attempted_at > NOW() - INTERVAL ' . SEC_FAIL_WINDOW . ' SECOND');
+        $st->execute([strtolower($username)]);
+        [$nUser, $firstUser] = $st->fetch(PDO::FETCH_NUM);
+        $st = $db->prepare('SELECT COUNT(*), MIN(attempted_at) FROM login_attempts
+                             WHERE ip = ? AND success = 0 AND attempted_at > NOW() - INTERVAL ' . SEC_FAIL_WINDOW . ' SECOND');
+        $st->execute([sec_client_ip()]);
+        [$nIp, $firstIp] = $st->fetch(PDO::FETCH_NUM);
+        $first = null;
+        if ((int)$nUser >= SEC_MAX_FAIL_USER) $first = $firstUser;
+        if ((int)$nIp >= SEC_MAX_FAIL_IP)     $first = $first ? min($first, $firstIp) : $firstIp;
+        if (!$first) return 0;
+        return max(1, SEC_FAIL_WINDOW - (time() - strtotime($first)));
+    } catch (Throwable) { return 0; }
+}
+
+function sec_login_record(PDO $db, string $username, bool $success): void
+{
+    try {
+        $db->prepare('INSERT INTO login_attempts (username, ip, success) VALUES (?,?,?)')
+           ->execute([strtolower($username), sec_client_ip(), $success ? 1 : 0]);
+        if ($success) {
+            // สำเร็จแล้วล้างความผิดพลาดของ username นี้
+            $db->prepare('DELETE FROM login_attempts WHERE username = ? AND success = 0')->execute([strtolower($username)]);
+        }
+        if (random_int(1, 50) === 1) $db->exec('DELETE FROM login_attempts WHERE attempted_at < NOW() - INTERVAL 30 DAY');
+    } catch (Throwable) {}
+}
+
+/* ================================================================
+   TOTP (RFC 6238 — SHA1, 6 หลัก, 30 วินาที)
+   ================================================================ */
+
+function sec_base32_encode(string $bin): string
+{
+    $alpha = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+    $bits = '';
+    foreach (str_split($bin) as $c) $bits .= str_pad(decbin(ord($c)), 8, '0', STR_PAD_LEFT);
+    $out = '';
+    foreach (str_split($bits, 5) as $chunk) $out .= $alpha[bindec(str_pad($chunk, 5, '0'))];
+    return $out;
+}
+
+function sec_base32_decode(string $b32): string
+{
+    $alpha = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+    $b32 = strtoupper(preg_replace('/[^A-Za-z2-7]/', '', $b32));
+    $bits = '';
+    foreach (str_split($b32) as $c) {
+        $v = strpos($alpha, $c);
+        if ($v === false) continue;
+        $bits .= str_pad(decbin($v), 5, '0', STR_PAD_LEFT);
+    }
+    $out = '';
+    foreach (str_split($bits, 8) as $byte) if (strlen($byte) === 8) $out .= chr(bindec($byte));
+    return $out;
+}
+
+function sec_totp_new_secret(): string
+{
+    return sec_base32_encode(random_bytes(20)); // 160 bit → 32 ตัวอักษร
+}
+
+function sec_totp_code(string $secret, int $step): string
+{
+    $key  = sec_base32_decode($secret);
+    $msg  = pack('N*', 0) . pack('N*', $step);
+    $hash = hash_hmac('sha1', $msg, $key, true);
+    $off  = ord($hash[19]) & 0x0f;
+    $num  = ((ord($hash[$off]) & 0x7f) << 24) | (ord($hash[$off + 1]) << 16) | (ord($hash[$off + 2]) << 8) | ord($hash[$off + 3]);
+    return str_pad((string)($num % 1000000), 6, '0', STR_PAD_LEFT);
+}
+
+/**
+ * ตรวจรหัส 6 หลัก (ยอมคลาดเคลื่อน ±1 ช่วง = ±30 วินาที)
+ * คืน time-step ที่ตรง หรือ null — รหัสที่ step <= $lastStep จะถูกปฏิเสธ (กันใช้ซ้ำ)
+ */
+function sec_totp_verify(string $secret, string $code, ?int $lastStep = null, ?int $now = null): ?int
+{
+    $code = preg_replace('/\D/', '', $code);
+    if (strlen($code) !== 6) return null;
+    $cur = intdiv($now ?? time(), 30);
+    for ($d = -1; $d <= 1; $d++) {
+        $step = $cur + $d;
+        if ($lastStep !== null && $step <= $lastStep) continue;
+        if (hash_equals(sec_totp_code($secret, $step), $code)) return $step;
+    }
+    return null;
+}
+
+function sec_totp_uri(string $secret, string $account): string
+{
+    $label = rawurlencode(SEC_TOTP_ISSUER . ':' . $account);
+    return "otpauth://totp/{$label}?secret={$secret}&issuer=" . rawurlencode(SEC_TOTP_ISSUER) . '&algorithm=SHA1&digits=6&period=30';
+}
+
+/* ================================================================
+   รหัสสำรอง (ใช้ได้ครั้งละหนึ่งรหัส เมื่อไม่มีโทรศัพท์)
+   ================================================================ */
+
+/** คืน [plain[], json ของ hash] */
+function sec_recovery_generate(int $n = 8): array
+{
+    $alpha = 'abcdefghjkmnpqrstuvwxyz23456789';
+    $plain = []; $hashes = [];
+    for ($i = 0; $i < $n; $i++) {
+        $c = '';
+        for ($j = 0; $j < 8; $j++) $c .= $alpha[random_int(0, strlen($alpha) - 1)];
+        $c = substr($c, 0, 4) . '-' . substr($c, 4);
+        $plain[]  = $c;
+        $hashes[] = password_hash($c, PASSWORD_BCRYPT, ['cost' => 10]);
+    }
+    return [$plain, json_encode($hashes)];
+}
+
+/** ใช้รหัสสำรอง: คืน json ใหม่ (ตัดรหัสที่ใช้แล้วออก) หรือ null ถ้าไม่ตรง */
+function sec_recovery_use(?string $json, string $code): ?string
+{
+    $code = strtolower(trim($code));
+    if (!preg_match('/^[a-z0-9]{4}-?[a-z0-9]{4}$/', $code)) return null;
+    if (strlen($code) === 8) $code = substr($code, 0, 4) . '-' . substr($code, 4);
+    $list = json_decode((string)$json, true) ?: [];
+    foreach ($list as $i => $h) {
+        if (password_verify($code, $h)) {
+            array_splice($list, $i, 1);
+            return json_encode(array_values($list));
+        }
+    }
+    return null;
+}
+
+function sec_recovery_count(?string $json): int
+{
+    return count(json_decode((string)$json, true) ?: []);
+}

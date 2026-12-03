@@ -18,6 +18,11 @@ if ($method === 'GET') {
     $ucols = array_column($db->query("SHOW COLUMNS FROM users")->fetchAll(), 'Field');
     $emailSel = in_array('email', $ucols, true) ? 'u.email' : 'NULL AS email';
     $mcpSel   = in_array('must_change_password', $ucols, true) ? 'u.must_change_password' : '0 AS must_change_password';
+    $mcpSel  .= in_array('totp_enabled', $ucols, true) ? ', u.totp_enabled' : ', 0 AS totp_enabled';
+    $hasSess  = (bool)$db->query("SHOW TABLES LIKE 'user_sessions'")->fetchColumn();
+    $mcpSel  .= $hasSess
+        ? ", (SELECT COUNT(*) FROM user_sessions s WHERE s.user_id = u.id AND s.revoked_at IS NULL AND s.last_seen > NOW() - INTERVAL 30 DAY) AS active_sessions"
+        : ', 0 AS active_sessions';
     $rows = $db->query(
         "SELECT u.id, u.username, u.display_name, $emailSel, $mcpSel, u.role, u.init, u.job_title, u.group_name, u.officer_id,
                 u.active, u.can_manage_users, u.avatar_path, u.created_at,
@@ -164,6 +169,9 @@ if ($method === 'PATCH' && $id) {
 
     $vals[] = $id;
     $db->prepare('UPDATE users SET ' . implode(', ', $sets) . ' WHERE id=?')->execute($vals);
+    if (array_key_exists('active', $b) && !$b['active'] && $id !== (int)$actor['id']) {
+        sec_session_revoke_user($db, $id, (int)$actor['id'], 'ปิดใช้งานบัญชี');
+    }
     audit('user_update', (string)$id, implode(', ', array_keys(array_intersect_key($b, array_flip($allowed)))));
 
     $row = $db->prepare('SELECT id,username,display_name,email,role,init,job_title,group_name,officer_id,active,can_manage_users,avatar_path FROM users WHERE id=?');
@@ -184,7 +192,8 @@ if ($method === 'DELETE' && $id) {
     if ($cur['role'] === 'admin' && $actor['role'] !== 'admin') err('ไม่มีสิทธิ์ลบบัญชี admin', 403);
 
     $db->prepare('UPDATE users SET active=0 WHERE id=?')->execute([$id]);
-    audit('user_deactivate', (string)$id);
+    $n = sec_session_revoke_user($db, $id, (int)$actor['id'], 'ปิดใช้งานบัญชี');
+    audit('user_deactivate', (string)$id, "ระงับเซสชัน {$n} รายการ");
     json_out(['ok' => true]);
 }
 
@@ -204,6 +213,7 @@ if ($method === 'POST' && ($_GET['action'] ?? '') === 'reset_pass' && $id) {
 
     $hash = password_hash($newPass, PASSWORD_BCRYPT, ['cost' => 12]);
     $db->prepare('UPDATE users SET password_hash=? WHERE id=?')->execute([$hash, $id]);
+    if ($id !== (int)$actor['id']) sec_session_revoke_user($db, $id, (int)$actor['id'], 'รีเซ็ตรหัสผ่าน');
     if (array_key_exists('must_change_password', $b)) {
         try { $db->prepare('UPDATE users SET must_change_password=? WHERE id=?')->execute([!empty($b['must_change_password']) ? 1 : 0, $id]); } catch (Throwable) {}
     }
@@ -333,6 +343,7 @@ if ($method === 'POST' && ($_GET['action'] ?? '') === 'import_csv') {
                     if ($hasEmail && $u['email']) { $sets[] = 'email = ?'; $v[] = $u['email']; }
                     $v[] = $u['existing_id'];
                     $db->prepare('UPDATE users SET ' . implode(', ', $sets) . ', active = 1 WHERE id = ?')->execute($v);
+                    sec_session_revoke_user($db, $u['existing_id'], (int)$actor['id'], 'ตั้งรหัสผ่านใหม่จากการนำเข้า');
                     continue;
                 }
                 $v = [$u['username'], password_hash($u['password'], PASSWORD_BCRYPT, ['cost' => 10]), $u['display_name'], $u['role'],

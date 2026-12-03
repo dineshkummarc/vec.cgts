@@ -37,7 +37,14 @@ function appVersion(): ?string {
 }
 
 // ส่งข้อมูลผู้ใช้ปัจจุบันมาพร้อม HTML เพื่อลด round-trip
+require_once __DIR__ . '/api/_security.php';
 $initialUser = null;
+if (!empty($_SESSION['user_id'])) {
+    // เซสชันที่ถูกระงับระยะไกล / บัญชีถูกปิด → ล้างทิ้ง แสดงหน้าสาธารณะ
+    try {
+        if (!sec_session_check(getDB())) { $_SESSION = []; session_regenerate_id(true); }
+    } catch (Throwable) {}
+}
 if (!empty($_SESSION['user_id'])) {
     try {
         $db   = getDB();

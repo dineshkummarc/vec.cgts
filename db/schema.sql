@@ -38,6 +38,10 @@ CREATE TABLE IF NOT EXISTS users (
   active           TINYINT(1)   NOT NULL DEFAULT 1,
   can_manage_users TINYINT(1)   NOT NULL DEFAULT 0,
   must_change_password TINYINT(1) NOT NULL DEFAULT 0,  -- 1 = ต้องเปลี่ยนรหัสผ่านเมื่อเข้าใช้ครั้งแรก
+  totp_secret      VARCHAR(64)  DEFAULT NULL,         -- 2FA (TOTP) secret แบบ base32
+  totp_enabled     TINYINT(1)   NOT NULL DEFAULT 0,
+  totp_recovery    TEXT         DEFAULT NULL,         -- JSON array ของ bcrypt hash รหัสสำรอง
+  totp_last_step   BIGINT       DEFAULT NULL,         -- time-step ล่าสุดที่ใช้ (กันใช้รหัสซ้ำ)
   avatar_path   VARCHAR(255) DEFAULT NULL,
   created_at    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
@@ -407,4 +411,38 @@ CREATE TABLE IF NOT EXISTS notification_log (
   sent_at     DATETIME    NOT NULL DEFAULT NOW(),
   PRIMARY KEY (id),
   KEY idx_nlog_lookup (case_id, notif_type, user_id, channel)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ----------------------------------------------------------------
+-- user_sessions: เซสชันที่เข้าสู่ระบบ — ใช้ระงับการใช้งานระยะไกล
+-- ----------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS user_sessions (
+  id            INT          NOT NULL AUTO_INCREMENT,
+  user_id       INT          NOT NULL,
+  token_hash    CHAR(64)     NOT NULL,
+  ip            VARCHAR(45)  DEFAULT NULL,
+  user_agent    VARCHAR(255) DEFAULT NULL,
+  created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  last_seen     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  revoked_at    DATETIME     DEFAULT NULL,
+  revoked_by    INT          DEFAULT NULL,
+  revoke_reason VARCHAR(100) DEFAULT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_us_token (token_hash),
+  KEY idx_us_user (user_id, revoked_at),
+  CONSTRAINT fk_us_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ----------------------------------------------------------------
+-- login_attempts: จำกัดการเดารหัสผ่าน / รหัส 2FA
+-- ----------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS login_attempts (
+  id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  username     VARCHAR(100) NOT NULL,
+  ip           VARCHAR(45)  NOT NULL,
+  success      TINYINT(1)   NOT NULL DEFAULT 0,
+  attempted_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_la_user (username, attempted_at),
+  KEY idx_la_ip (ip, attempted_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

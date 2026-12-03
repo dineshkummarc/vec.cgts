@@ -12,7 +12,7 @@
  * ย้าย/แปลงข้อมูล: เขียนไฟล์ .sql ที่รันซ้ำได้ ใส่ใน $CGTS_DATA_MIGRATIONS แล้วเปลี่ยน CGTS_SCHEMA_VER
  */
 
-const CGTS_SCHEMA_VER = '2026-12-03b';
+const CGTS_SCHEMA_VER = '2026-12-03c'; // c: 2FA + user_sessions + login_attempts
 
 const CGTS_DATA_MIGRATIONS = [
     'add_must_change_password.sql', // backfill group_members จาก users.group_name

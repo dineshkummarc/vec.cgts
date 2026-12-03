@@ -582,6 +582,79 @@ function ImportUsersCsvModal({ roleLabels, onImported, onClose }) {
   );
 }
 
+/* ---------- Admin: ความปลอดภัยของผู้ใช้ (ระงับเซสชันระยะไกล / รีเซ็ต 2FA) ---------- */
+function UserSecurityAdminModal({ user, onChanged, onClose }) {
+  const [st, setSt]     = useState(null);
+  const [err, setErr]   = useState('');
+  const [msg, setMsg]   = useState('');
+  const [busy, setBusy] = useState(false);
+  const [busyId, setBusyId] = useState(null);
+
+  const load = () => api.securityStatus(user.id).then(setSt).catch(e => setErr(e.message));
+  useEffect(() => { load(); }, []);
+
+  const run = async (fn) => {
+    setBusy(true); setErr(''); setMsg('');
+    try { await fn(); onChanged && onChanged(); } catch (e) { setErr(e.message || 'เกิดข้อผิดพลาด'); }
+    setBusy(false);
+  };
+  const revokeAll = () => {
+    if (!confirm(`บังคับให้ ${user.display_name} ออกจากระบบทุกอุปกรณ์ทันที?`)) return;
+    run(async () => { const r = await api.securityPost('revoke_all', { user_id: user.id }); setMsg(`ระงับ ${r.revoked} เซสชันแล้ว`); load(); });
+  };
+  const revokeOne = async (s) => {
+    setBusyId(s.id);
+    await run(async () => { const r = await api.securityPost('revoke', { id: s.id, user_id: user.id }); setSt(x => ({ ...x, sessions: r.sessions })); });
+    setBusyId(null);
+  };
+  const reset2fa = () => {
+    if (!confirm(`ปิดการยืนยันตัวตน 2 ขั้นตอนของ ${user.display_name}?\n\nใช้เมื่อผู้ใช้ทำโทรศัพท์หาย — ผู้ใช้จะถูกออกจากระบบทุกอุปกรณ์ และต้องตั้งค่า 2FA ใหม่`)) return;
+    run(async () => { await api.securityPost('2fa_reset', { user_id: user.id }); setMsg('ปิด 2FA และระงับเซสชันทั้งหมดแล้ว'); load(); });
+  };
+
+  return (
+    <div className="overlay" onClick={onClose}>
+      <div className="modal" style={{maxWidth:620}} onClick={e => e.stopPropagation()}>
+        <div className="modal-h">
+          <div className="vcenter"><Icon name="shieldCheck" style={{width:20,height:20,color:'var(--maroon)'}}/>
+            <h3 style={{fontSize:17}}>ความปลอดภัย — {user.display_name}</h3></div>
+          <button className="icon-btn" onClick={onClose}><Icon name="x"/></button>
+        </div>
+        <div className="modal-b" style={{display:'flex',flexDirection:'column',gap:18}}>
+          {err && <div className="notice notice-err"><Icon name="alert"/><div>{err}</div></div>}
+          {msg && <div className="notice notice-ok"><Icon name="checkCircle"/><div>{msg}</div></div>}
+          {!st && !err && <LoadingSpinner/>}
+          {st && <>
+            <section>
+              <div className="vcenter between" style={{marginBottom:8}}>
+                <h4 style={{fontSize:15,margin:0}}>ยืนยันตัวตน 2 ขั้นตอน</h4>
+                {st.totp_enabled ? <span className="badge badge-ok">เปิดใช้งาน · รหัสสำรองเหลือ {st.recovery_left}</span> : <span className="badge">ปิดอยู่</span>}
+              </div>
+              {st.totp_enabled
+                ? <button className="btn btn-outline btn-sm" disabled={busy} onClick={reset2fa} style={{color:'var(--danger)'}}>รีเซ็ต 2FA (ผู้ใช้ทำโทรศัพท์หาย)</button>
+                : <div className="faint sm">ผู้ใช้เปิดใช้ได้เองที่เมนู "ความปลอดภัยบัญชี"</div>}
+            </section>
+            <section>
+              <div className="vcenter between" style={{marginBottom:8}}>
+                <h4 style={{fontSize:15,margin:0}}>อุปกรณ์ที่เข้าสู่ระบบ ({st.sessions.length})</h4>
+                {st.sessions.length > 0 && (
+                  <button className="btn btn-primary btn-sm" disabled={busy} onClick={revokeAll}>
+                    <Icon name="logout" style={{width:14,height:14}}/> ระงับทุกเซสชัน
+                  </button>
+                )}
+              </div>
+              <SessionList sessions={st.sessions.map(s => ({ ...s, current: false }))} onRevoke={revokeOne} busyId={busyId}/>
+              <div className="faint tiny" style={{marginTop:10}}>
+                การระงับมีผลทันที ผู้ใช้จะถูกออกจากระบบในการใช้งานครั้งถัดไป · หากต้องการห้ามเข้าสู่ระบบอีก ให้ "ปิดใช้งาน" บัญชี หรือรีเซ็ตรหัสผ่าน
+              </div>
+            </section>
+          </>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function UserManagementPage({ currentUser, officers, roleLabels }) {
   const roleOpts = [
     ...ROLE_ORDER.map(v => ({ v, l: roleLabel(v, roleLabels) })),
@@ -697,7 +770,12 @@ function UserManagementPage({ currentUser, officers, roleLabels }) {
         }
       </td>
       <td>
-        {u.can_manage_users ? <span className="badge badge-info"><Icon name="shieldCheck" style={{width:11,height:11}}/> จัดการผู้ใช้</span> : <span className="faint tiny">—</span>}
+        <div className="vcenter" style={{gap:4,flexWrap:'wrap'}}>
+          {u.can_manage_users ? <span className="badge badge-info"><Icon name="shieldCheck" style={{width:11,height:11}}/> จัดการผู้ใช้</span> : null}
+          {Number(u.totp_enabled) ? <span className="badge badge-ok" title="เปิดใช้การยืนยันตัวตน 2 ขั้นตอน"><Icon name="lock" style={{width:11,height:11}}/> 2FA</span> : null}
+          {Number(u.active_sessions) > 0 ? <span className="badge" title="จำนวนอุปกรณ์ที่เข้าสู่ระบบอยู่"><Icon name="monitor" style={{width:11,height:11}}/> {u.active_sessions}</span> : null}
+          {!u.can_manage_users && !Number(u.totp_enabled) && !Number(u.active_sessions) && <span className="faint tiny">—</span>}
+        </div>
       </td>
       <td>
         <div className="vcenter" style={{gap:6,justifyContent:'flex-end'}}>
@@ -712,6 +790,12 @@ function UserManagementPage({ currentUser, officers, roleLabels }) {
             onClick={() => setModal({type:'edit', user:u})}>
             <Icon name="edit" style={{width:15,height:15}}/>
           </button>
+          {currentUser.role === 'admin' && u.id !== currentUser.id && (
+            <button className="icon-btn" title="ความปลอดภัย: ระงับเซสชัน / รีเซ็ต 2FA"
+              onClick={() => setModal({type:'security', user:u})}>
+              <Icon name="shieldCheck" style={{width:15,height:15}}/>
+            </button>
+          )}
           <button className="icon-btn" title="รีเซ็ตรหัสผ่าน"
             onClick={() => setModal({type:'reset', user:u})}>
             <Icon name="lock" style={{width:15,height:15}}/>
@@ -846,6 +930,9 @@ function UserManagementPage({ currentUser, officers, roleLabels }) {
       {modal?.type === 'bulkReset' && (
         <BulkResetPassModal users={selectedUsers}
           onClose={() => { setModal(null); setSelected(new Set()); }}/>
+      )}
+      {modal?.type === 'security' && (
+        <UserSecurityAdminModal user={modal.user} onChanged={load} onClose={() => setModal(null)}/>
       )}
       {modal?.type === 'importCsv' && (
         <ImportUsersCsvModal roleLabels={roleLabels} onImported={load} onClose={() => setModal(null)}/>

@@ -120,9 +120,43 @@ async function apiFetch(path, options = {}) {
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: res.statusText }));
-    throw new Error(err.error || res.statusText);
+    // เซสชันถูกระงับระยะไกล / บัญชีถูกปิด → แจ้งแล้วโหลดหน้าใหม่ (กลับสู่หน้าสาธารณะ)
+    if (res.status === 401 && err.code === 'session_revoked' && !window.__SESSION_REVOKED__) {
+      window.__SESSION_REVOKED__ = true;
+      alert(err.error || 'เซสชันนี้ถูกระงับ — กรุณาเข้าสู่ระบบใหม่');
+      window.location.reload();
+    }
+    const e = new Error(err.error || res.statusText);
+    e.status = res.status; e.code = err.code;
+    throw e;
   }
   return res.json();
+}
+
+/* อธิบาย user-agent แบบอ่านง่าย (ใช้ในรายการอุปกรณ์ที่เข้าสู่ระบบ) */
+function describeUA(ua) {
+  ua = ua || '';
+  const os = /Windows/.test(ua) ? 'Windows' : /iPhone|iPad/.test(ua) ? 'iOS' : /Android/.test(ua) ? 'Android'
+           : /Mac OS X/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : 'ไม่ทราบระบบ';
+  const br = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Chrome\//.test(ua) ? 'Chrome'
+           : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'เบราว์เซอร์';
+  return br + ' · ' + os;
+}
+
+/* โหลดไลบรารีสร้าง QR (เฉพาะตอนตั้งค่า 2FA — secret ไม่ถูกส่งออกนอกเบราว์เซอร์) */
+let _qrLibP = null;
+function loadQrLib() {
+  if (window.qrcode) return Promise.resolve(window.qrcode);
+  if (!_qrLibP) _qrLibP = new Promise((ok, no) => {
+    const s = document.createElement('script');
+    s.src = 'https://unpkg.com/qrcode-generator@1.4.4/qrcode.js';
+    s.integrity = 'sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k';
+    s.crossOrigin = 'anonymous';
+    s.onload = () => ok(window.qrcode);
+    s.onerror = () => { _qrLibP = null; no(new Error('โหลดตัวสร้าง QR ไม่สำเร็จ')); };
+    document.head.appendChild(s);
+  });
+  return _qrLibP;
 }
 
 function avatarUrl(user) {
@@ -136,6 +170,9 @@ const api = {
   getCasesDrill:      (params)   => apiFetch('/api/cases.php?' + new URLSearchParams(params).toString()),
   login:       (u, p)     => apiFetch('/api/auth.php', { method:'POST', body: JSON.stringify({username:u,password:p}) }),
   logout:            ()        => apiFetch('/api/auth.php', { method:'DELETE' }),
+  verify2fa:         (code)    => apiFetch('/api/auth.php?action=verify_2fa', { method:'POST', body: JSON.stringify({ code }) }),
+  securityStatus:    (userId)  => apiFetch('/api/security.php?action=status' + (userId ? '&user_id=' + userId : '')),
+  securityPost:      (action, data) => apiFetch('/api/security.php?action=' + action, { method:'POST', body: JSON.stringify(data || {}) }),
   impersonate:       (userId) => apiFetch('/api/impersonate.php', { method:'POST', body: JSON.stringify({ user_id: userId }) }),
   stopImpersonating: ()       => apiFetch('/api/impersonate.php', { method:'DELETE' }),
   getNotifications:   (limit)  => apiFetch('/api/notifications.php?limit=' + (limit||50)),

@@ -8,6 +8,7 @@ if (!is_file(__DIR__ . '/../config/db.php')) {
     exit;
 }
 require_once __DIR__ . '/../config/db.php';
+require_once __DIR__ . '/_security.php';
 
 if (session_status() === PHP_SESSION_NONE) {
     session_name('vec_cgts_sess');
@@ -40,6 +41,12 @@ function err(string $msg, int $code = 400): never {
 function require_auth(): array {
     if (empty($_SESSION['user_id'])) {
         err('Unauthorized', 401);
+    }
+    // เซสชันถูกระงับระยะไกล / บัญชีถูกปิด → ออกจากระบบทันที
+    if (!sec_session_check(getDB())) {
+        $_SESSION = [];
+        session_destroy();
+        json_out(['error' => 'เซสชันนี้ถูกระงับหรือบัญชีถูกปิดใช้งาน — กรุณาเข้าสู่ระบบใหม่', 'code' => 'session_revoked'], 401);
     }
     // ต้องเปลี่ยนรหัสผ่านก่อนใช้งาน — อนุญาตเฉพาะ api/auth.php (เปลี่ยนรหัส / ออกจากระบบ)
     if (!empty($_SESSION['must_change_password']) && basename($_SERVER['SCRIPT_NAME'] ?? '') !== 'auth.php') {

@@ -77,6 +77,200 @@ function ForceChangePassword({ user, onDone, onLogout }) {
   );
 }
 
+/* ---------------- ความปลอดภัยบัญชี: 2FA + อุปกรณ์ที่เข้าสู่ระบบ ---------------- */
+function SessionList({ sessions, onRevoke, busyId }) {
+  if (!sessions.length) return <div className="faint sm">ไม่มีเซสชันที่ใช้งานอยู่</div>;
+  return (
+    <div style={{display:"flex",flexDirection:"column",gap:8}}>
+      {sessions.map(s => (
+        <div key={s.id} className="vcenter between" style={{gap:10,padding:"10px 12px",border:"1px solid var(--line)",borderRadius:8,background:s.current?"var(--surface-2)":"transparent"}}>
+          <div className="vcenter" style={{gap:10,minWidth:0}}>
+            <Icon name="monitor" style={{width:18,height:18,color:"var(--ink-3)",flexShrink:0}}/>
+            <div style={{minWidth:0}}>
+              <div className="sm" style={{fontWeight:600}}>{describeUA(s.user_agent)}
+                {s.current && <span className="badge badge-ok" style={{marginLeft:8}}>เครื่องนี้</span>}</div>
+              <div className="tiny faint">IP {s.ip || "—"} · เข้าสู่ระบบ {s.created_at} · ใช้งานล่าสุด {s.last_seen}</div>
+            </div>
+          </div>
+          {!s.current && onRevoke && (
+            <button className="btn btn-outline btn-sm" disabled={busyId === s.id} onClick={() => onRevoke(s)}>ออกจากระบบ</button>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function RecoveryCodesBox({ codes }) {
+  const text = codes.join("\n");
+  return (
+    <div className="notice notice-warn" style={{flexDirection:"column",gap:8}}>
+      <div><b>รหัสสำรอง</b> — ใช้แทนรหัสจากแอปได้รหัสละ 1 ครั้ง เมื่อไม่มีโทรศัพท์ เก็บไว้ในที่ปลอดภัย (แสดงครั้งเดียว)</div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:6,fontFamily:"monospace",fontSize:15,fontWeight:600,color:"var(--ink)"}}>
+        {codes.map(c => <div key={c}>{c}</div>)}
+      </div>
+      <div><button type="button" className="btn btn-outline btn-sm" onClick={() => { navigator.clipboard && navigator.clipboard.writeText(text); }}>
+        <Icon name="clipboard" style={{width:14,height:14}}/> คัดลอก</button></div>
+    </div>
+  );
+}
+
+function AccountSecurityModal({ user, onClose }) {
+  const [st, setSt]         = useState(null);
+  const [err, setErr]       = useState("");
+  const [msg, setMsg]       = useState("");
+  const [busy, setBusy]     = useState(false);
+  const [busyId, setBusyId] = useState(null);
+  const [mode, setMode]     = useState(null);   // null | 'setup' | 'disable' | 'regen'
+  const [password, setPassword] = useState("");
+  const [code, setCode]     = useState("");
+  const [setup, setSetup]   = useState(null);   // {secret, uri, svg}
+  const [codes, setCodes]   = useState(null);
+  const impersonating = !!user.is_impersonating;
+
+  const load = () => api.securityStatus().then(setSt).catch(e => setErr(e.message));
+  useEffect(() => { load(); }, []);
+
+  const reset = () => { setMode(null); setPassword(""); setCode(""); setSetup(null); setErr(""); };
+  const run = async (fn) => {
+    setBusy(true); setErr(""); setMsg("");
+    try { await fn(); } catch (e) { setErr(e.message || "เกิดข้อผิดพลาด"); }
+    setBusy(false);
+  };
+
+  const startSetup = () => run(async () => {
+    const r = await api.securityPost("2fa_setup", { password });
+    let svg = "";
+    try {
+      const qrcode = await loadQrLib();
+      const q = qrcode(0, "M"); q.addData(r.uri); q.make();
+      svg = q.createSvgTag({ cellSize: 5, margin: 2, scalable: true });
+    } catch (e) { /* แสดงรหัสให้กรอกเองแทน */ }
+    setSetup({ ...r, svg }); setPassword("");
+  });
+  const confirmSetup = () => run(async () => {
+    const r = await api.securityPost("2fa_enable", { code });
+    setCodes(r.recovery_codes); reset(); setMsg("เปิดใช้การยืนยันตัวตน 2 ขั้นตอนแล้ว — อุปกรณ์อื่นถูกออกจากระบบ"); load();
+  });
+  const disable2fa = () => run(async () => {
+    await api.securityPost("2fa_disable", { password, code });
+    reset(); setCodes(null); setMsg("ปิดการยืนยันตัวตน 2 ขั้นตอนแล้ว"); load();
+  });
+  const regen = () => run(async () => {
+    const r = await api.securityPost("2fa_recovery", { code });
+    setCodes(r.recovery_codes); reset(); load();
+  });
+  const revoke = async (s) => {
+    setBusyId(s.id);
+    await run(async () => { const r = await api.securityPost("revoke", { id: s.id }); setSt(x => ({ ...x, sessions: r.sessions })); });
+    setBusyId(null);
+  };
+  const revokeOthers = () => {
+    if (!confirm("ออกจากระบบทุกอุปกรณ์ ยกเว้นเครื่องนี้?")) return;
+    run(async () => { const r = await api.securityPost("revoke_others"); setSt(x => ({ ...x, sessions: r.sessions })); setMsg(`ออกจากระบบ ${r.revoked} อุปกรณ์แล้ว`); });
+  };
+
+  const others = st ? st.sessions.filter(s => !s.current).length : 0;
+
+  return (
+    <div className="overlay" onClick={onClose}>
+      <div className="modal" style={{maxWidth:620}} onClick={e => e.stopPropagation()}>
+        <div className="modal-h">
+          <div className="vcenter"><Icon name="shieldCheck" style={{width:20,height:20,color:"var(--maroon)"}}/><h3 style={{fontSize:17}}>ความปลอดภัยบัญชี</h3></div>
+          <button className="icon-btn" onClick={onClose}><Icon name="x"/></button>
+        </div>
+        <div className="modal-b" style={{display:"flex",flexDirection:"column",gap:18}}>
+          {err && <div className="notice notice-err"><Icon name="alert"/><div>{err}</div></div>}
+          {msg && <div className="notice notice-ok"><Icon name="checkCircle"/><div>{msg}</div></div>}
+          {impersonating && <div className="notice notice-warn"><Icon name="alert"/><div>กำลังสวมสิทธิ์ — ดูได้อย่างเดียว ไม่สามารถเปลี่ยนการตั้งค่าความปลอดภัยของบัญชีนี้</div></div>}
+          {!st && !err && <LoadingSpinner/>}
+
+          {st && <>
+            {/* ---- 2FA ---- */}
+            <section>
+              <div className="vcenter between" style={{marginBottom:8}}>
+                <h4 style={{fontSize:15,margin:0}}>ยืนยันตัวตน 2 ขั้นตอน (2FA)</h4>
+                {st.totp_enabled ? <span className="badge badge-ok">เปิดใช้งาน</span> : <span className="badge">ปิดอยู่</span>}
+              </div>
+              <div className="sm muted" style={{marginBottom:10}}>
+                ใช้แอป Google Authenticator, Microsoft Authenticator หรือแอปที่รองรับ TOTP สร้างรหัส 6 หลักเพื่อยืนยันทุกครั้งที่เข้าสู่ระบบ
+              </div>
+              {!st.supported && <div className="notice notice-warn"><Icon name="alert"/><div>ฐานข้อมูลยังไม่รองรับ 2FA — ผู้ดูแลระบบต้องอัปเดตโครงสร้างฐานข้อมูลที่หน้า "ตั้งค่าระบบ"</div></div>}
+
+              {codes && <RecoveryCodesBox codes={codes}/>}
+
+              {st.supported && !impersonating && !st.totp_enabled && !mode && (
+                <button className="btn btn-primary" onClick={() => { reset(); setMode("setup"); }}>
+                  <Icon name="lock" style={{width:15,height:15}}/> เปิดใช้ 2FA
+                </button>
+              )}
+
+              {mode === "setup" && !setup && (
+                <div className="vcenter" style={{gap:8,flexWrap:"wrap"}}>
+                  <input className="input" type="password" style={{flex:"1 1 220px"}} placeholder="ยืนยันด้วยรหัสผ่านปัจจุบัน" value={password}
+                    onChange={e => setPassword(e.target.value)} autoComplete="current-password" autoFocus/>
+                  <button className="btn btn-primary" disabled={busy || !password} onClick={startSetup}>ถัดไป</button>
+                  <button className="btn btn-ghost" onClick={reset}>ยกเลิก</button>
+                </div>
+              )}
+
+              {mode === "setup" && setup && (
+                <div style={{display:"flex",gap:18,flexWrap:"wrap",alignItems:"flex-start"}}>
+                  {setup.svg
+                    ? <div style={{width:180,height:180,background:"#fff",borderRadius:8,border:"1px solid var(--line)",padding:6,flexShrink:0}}
+                        dangerouslySetInnerHTML={{ __html: setup.svg }}/>
+                    : <div className="tiny muted" style={{width:180,padding:12,border:"1px dashed var(--line)",borderRadius:8}}>สร้าง QR ไม่ได้ — กรอกรหัสด้านขวาในแอปแทน</div>}
+                  <div style={{flex:"1 1 260px",display:"flex",flexDirection:"column",gap:10}}>
+                    <div className="sm">1. เปิดแอป Authenticator แล้วสแกน QR code</div>
+                    <div className="tiny muted">หรือกรอกรหัสนี้เอง (ประเภท: ตามเวลา)<br/>
+                      <code style={{fontSize:13,wordBreak:"break-all",userSelect:"all"}}>{setup.secret.replace(/(.{4})/g, "$1 ").trim()}</code></div>
+                    <div className="sm">2. กรอกรหัส 6 หลักที่แอปแสดง</div>
+                    <div className="vcenter" style={{gap:8}}>
+                      <input className="input tnum" style={{width:140,fontSize:18,letterSpacing:4,textAlign:"center"}} inputMode="numeric" maxLength={6}
+                        value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ""))} placeholder="000000" autoFocus/>
+                      <button className="btn btn-primary" disabled={busy || code.length !== 6} onClick={confirmSetup}>ยืนยันและเปิดใช้</button>
+                    </div>
+                    <div><button className="btn btn-ghost btn-sm" onClick={reset}>ยกเลิก</button></div>
+                  </div>
+                </div>
+              )}
+
+              {st.totp_enabled && !impersonating && !mode && (
+                <div className="vcenter" style={{gap:8,flexWrap:"wrap"}}>
+                  <span className="sm muted">รหัสสำรองเหลือ {st.recovery_left} รหัส</span>
+                  <button className="btn btn-outline btn-sm" onClick={() => { reset(); setMode("regen"); }}>สร้างรหัสสำรองใหม่</button>
+                  <button className="btn btn-outline btn-sm" style={{color:"var(--danger)"}} onClick={() => { reset(); setMode("disable"); }}>ปิด 2FA</button>
+                </div>
+              )}
+              {(mode === "disable" || mode === "regen") && (
+                <div className="vcenter" style={{gap:8,flexWrap:"wrap"}}>
+                  {mode === "disable" && <input className="input" type="password" style={{flex:"1 1 180px"}} placeholder="รหัสผ่านปัจจุบัน" value={password}
+                    onChange={e => setPassword(e.target.value)} autoComplete="current-password"/>}
+                  <input className="input tnum" style={{width:130,letterSpacing:3,textAlign:"center"}} inputMode="numeric" maxLength={6} placeholder="รหัส 6 หลัก"
+                    value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ""))}/>
+                  <button className="btn btn-primary" disabled={busy || code.length !== 6 || (mode === "disable" && !password)}
+                    onClick={mode === "disable" ? disable2fa : regen}>{mode === "disable" ? "ปิด 2FA" : "สร้างรหัสใหม่"}</button>
+                  <button className="btn btn-ghost" onClick={reset}>ยกเลิก</button>
+                </div>
+              )}
+            </section>
+
+            {/* ---- อุปกรณ์ ---- */}
+            <section>
+              <div className="vcenter between" style={{marginBottom:8}}>
+                <h4 style={{fontSize:15,margin:0}}>อุปกรณ์ที่เข้าสู่ระบบ</h4>
+                {others > 0 && !impersonating && <button className="btn btn-outline btn-sm" disabled={busy} onClick={revokeOthers}>ออกจากระบบอุปกรณ์อื่นทั้งหมด</button>}
+              </div>
+              <div className="sm muted" style={{marginBottom:10}}>หากพบอุปกรณ์ที่ไม่รู้จัก ให้กด "ออกจากระบบ" แล้วเปลี่ยนรหัสผ่านทันที</div>
+              <SessionList sessions={st.sessions} onRevoke={impersonating ? null : revoke} busyId={busyId}/>
+            </section>
+          </>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /* ---------------- Login ---------------- */
 function AdminLogin({ go, onLogin }) {
   const [username, setUsername] = useState("");
@@ -84,15 +278,33 @@ function AdminLogin({ go, onLogin }) {
   const [showPass, setShowPass] = useState(false);
   const [loading,  setLoading]  = useState(false);
   const [error,    setError]    = useState("");
+  const [need2fa,  setNeed2fa]  = useState(false);
+  const [otp,      setOtp]      = useState("");
+  const [useRecovery, setUseRecovery] = useState(false);
 
   const doLogin = async (e) => {
     e && e.preventDefault();
     setLoading(true); setError("");
     try {
       const user = await api.login(username, password);
+      if (user && user.require_2fa) { setNeed2fa(true); setOtp(""); setPassword(""); return; }
       onLogin(user);
     } catch(err) {
       setError(err.message || "เข้าสู่ระบบไม่สำเร็จ");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const doVerify = async (e) => {
+    e && e.preventDefault();
+    setLoading(true); setError("");
+    try {
+      const user = await api.verify2fa(otp);
+      onLogin(user);
+    } catch(err) {
+      setError(err.message || "ยืนยันตัวตนไม่สำเร็จ");
+      if (err.status === 401 || err.status === 429) { setNeed2fa(false); setOtp(""); }
     } finally {
       setLoading(false);
     }
@@ -119,6 +331,31 @@ function AdminLogin({ go, onLogin }) {
       </div>
 
       <div style={{display:"grid",placeItems:"center",padding:30}}>
+        {need2fa ? (
+        <form style={{width:"100%",maxWidth:380}} onSubmit={doVerify}>
+          <h2 style={{fontSize:24}}>ยืนยันตัวตน 2 ขั้นตอน</h2>
+          <p className="muted" style={{marginTop:6,marginBottom:26}}>
+            {useRecovery ? "กรอกรหัสสำรอง 8 ตัว (เช่น abcd-2345)" : "กรอกรหัส 6 หลักจากแอป Authenticator ในโทรศัพท์"}
+          </p>
+          {error && <div className="notice notice-warn" style={{marginBottom:16}}><Icon name="alert"/><div>{error}</div></div>}
+          <div className="grid" style={{gap:14}}>
+            <input className="input tnum" autoFocus autoComplete="one-time-code" lang="en"
+              inputMode={useRecovery ? "text" : "numeric"} maxLength={useRecovery ? 9 : 6}
+              style={{fontSize:22,letterSpacing:useRecovery ? 2 : 8,textAlign:"center"}}
+              placeholder={useRecovery ? "xxxx-xxxx" : "000000"} value={otp}
+              onChange={e => setOtp(useRecovery ? e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "") : e.target.value.replace(/\D/g, ""))}/>
+            <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={loading || (useRecovery ? otp.replace("-","").length !== 8 : otp.length !== 6)}>
+              {loading ? <LoadingSpinner/> : <><Icon name="shieldCheck" style={{width:16,height:16}}/> ยืนยัน</>}
+            </button>
+          </div>
+          <button type="button" className="btn btn-ghost btn-block" style={{marginTop:12}} onClick={() => { setUseRecovery(v => !v); setOtp(""); setError(""); }}>
+            {useRecovery ? "ใช้รหัสจากแอปแทน" : "ไม่มีโทรศัพท์? ใช้รหัสสำรอง"}
+          </button>
+          <button type="button" className="btn btn-ghost btn-block" onClick={() => { setNeed2fa(false); setOtp(""); setError(""); }}>
+            <Icon name="chevL" style={{width:16,height:16}}/> กลับไปหน้าเข้าสู่ระบบ
+          </button>
+        </form>
+        ) : (
         <form style={{width:"100%",maxWidth:380}} onSubmit={doLogin}>
           <h2 style={{fontSize:24}}>เข้าสู่ระบบเจ้าหน้าที่</h2>
           <p className="muted" style={{marginTop:6,marginBottom:26}}>ยืนยันตัวตนด้วยบัญชีองค์กร</p>
@@ -144,6 +381,7 @@ function AdminLogin({ go, onLogin }) {
           </div>
           <button type="button" className="btn btn-ghost btn-block" style={{marginTop:16}} onClick={()=>go("home")}><Icon name="chevL" style={{width:16,height:16}}/> กลับหน้าประชาชน</button>
         </form>
+        )}
       </div>
     </div>
   );
@@ -374,7 +612,7 @@ function ProfileModal({ user, onSave, onClose }) {
 }
 
 /* ---------------- User menu (dropdown) ---------------- */
-function UserMenu({ user, role, roleLabels, onEditProfile, onLogout, onSwitchRole, size = "md" }) {
+function UserMenu({ user, role, roleLabels, onEditProfile, onSecurity, onLogout, onSwitchRole, size = "md" }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
@@ -428,6 +666,11 @@ function UserMenu({ user, role, roleLabels, onEditProfile, onLogout, onSwitchRol
           <button className="nav-item" onClick={()=>{ setOpen(false); onEditProfile(); }}>
             <Icon name="edit" style={{width:16,height:16}}/> แก้ไขโปรไฟล์
           </button>
+          {onSecurity && (
+            <button className="nav-item" onClick={()=>{ setOpen(false); onSecurity(); }}>
+              <Icon name="shieldCheck" style={{width:16,height:16}}/> ความปลอดภัยบัญชี
+            </button>
+          )}
           <button className="nav-item" onClick={()=>{ setOpen(false); onLogout(); }}>
             <Icon name="logout" style={{width:16,height:16}}/> ออกจากระบบ
           </button>
@@ -747,6 +990,7 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
   }
 
   const [showProfile, setShowProfile] = useState(false);
+  const [showSecurity, setShowSecurity] = useState(false);
   const [switchingRole, setSwitchingRole] = useState(null); // ชื่อบทบาทที่กำลังสลับไป (แสดง overlay)
 
   const handleLogout = async () => {
@@ -845,12 +1089,13 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
           <div className="vcenter" style={{gap:8}}>
             <ThemeToggle theme={theme} setTheme={setTheme}/>
             <NotificationBell onOpenCase={openCase}/>
-            <UserMenu user={user} role={role} roleLabels={roleLabels} onEditProfile={()=>setShowProfile(true)} onLogout={handleLogout} onSwitchRole={handleSwitchRole} size="sm"/>
+            <UserMenu user={user} role={role} roleLabels={roleLabels} onEditProfile={()=>setShowProfile(true)} onSecurity={()=>setShowSecurity(true)} onLogout={handleLogout} onSwitchRole={handleSwitchRole} size="sm"/>
           </div>
         </div>
         <div className="content">{content}</div>
       </main>
 
+      {showSecurity && <AccountSecurityModal user={user} onClose={()=>setShowSecurity(false)}/>}
       {showProfile && (
         <ProfileModal user={user} onSave={handleProfileSave} onClose={()=>setShowProfile(false)}/>
       )}
