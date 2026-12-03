@@ -321,6 +321,8 @@ table.tbl tbody tr:last-child td { border-bottom: none; }
 .page-tabs { margin-bottom: 22px; overflow-x: auto; scrollbar-width: none; }
 .page-tabs::-webkit-scrollbar { display: none; }
 .page-tabs .tab { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; flex: none; }
+.page-tabs .tab .count { font-size: 11px; background: var(--maroon); color: #fff; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 100px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+.nav-item > span:not(.count) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ---------- Modal ---------- */
 .overlay { position: fixed; inset: 0; background: rgba(20,10,12,.5); backdrop-filter: blur(3px); display: grid; place-items: center; z-index: 100; padding: 24px; animation: fade .2s ease; }

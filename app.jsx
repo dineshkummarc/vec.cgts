@@ -443,9 +443,40 @@ const ADMIN_TAB_GROUPS = [
     {v:"testdata",     ic:"alert",       l:"ข้อมูลทดสอบ"},
   ]},
 ];
-const adminTabGroupOf = (view) => ADMIN_TAB_GROUPS.find(g => g.tabs.some(t => t.v === view));
+
+/* กลุ่มเมนูแบบแท็บของแต่ละบทบาท — tabs ต้องเป็น view ที่บทบาทนั้นเข้าถึงได้เท่านั้น */
+function menuGroupsFor(role, counts = {}) {
+  if (role === "admin") return ADMIN_TAB_GROUPS;
+  if (role === "head_secretary") return [
+    {key:"done", ic:"checkCircle", l:"เรื่องเสร็จ & จัดเก็บ", tabs:[
+      {v:"completed", ic:"checkCircle", l:"ดำเนินการเสร็จแล้ว", count:counts.completedQ},
+      {v:"archived",  ic:"layers",      l:"ถูกจัดเก็บ"},
+    ]},
+    {key:"docs", ic:"layers", l:"คลังสำนวน & นำเข้า", tabs:[
+      {v:"vault",  ic:"layers",   l:"คลังสำนวน & ไฟล์"},
+      {v:"import", ic:"filePlus", l:"นำเข้าเรื่องจากเอกสาร"},
+    ]},
+    {key:"sys", ic:"settings", l:"ตั้งค่าและข้อมูล", tabs:[
+      {v:"agencies",  ic:"building",    l:"ประเภท & รายชื่อหน่วยงาน"},
+      {v:"sla",       ic:"clock",       l:"กำหนดเวลา (SLA)"},
+      {v:"backup",    ic:"download",    l:"สำรองข้อมูล"},
+      {v:"audit-log", ic:"shieldCheck", l:"บันทึกการใช้งาน"},
+    ]},
+  ];
+  if (isDirLegal(role)) return [
+    {key:"dash", ic:"pie", l:"แดชบอร์ด", tabs:[
+      {v:"exec",      ic:"pie",   l:"ผู้บริหาร"},
+      {v:"dashboard", ic:"gavel", l:"ภาพรวมกลุ่ม"},
+    ]},
+  ];
+  return [];
+}
+const tabGroupOf = (role, counts, view) => menuGroupsFor(role, counts).find(g => g.tabs.some(t => t.v === view));
+/** รายการเมนูด้านข้างของกลุ่ม — ตัวเลขแจ้งเตือนรวมจากทุกแท็บในกลุ่ม */
+const navGroup = (g) => ({v:g.tabs[0].v, ic:g.ic, l:g.l, group:g.key, count:g.tabs.reduce((a,t) => a + (t.count || 0), 0) || undefined});
 
 function navForRole(role, counts, user) {
+  const G = Object.fromEntries(menuGroupsFor(role, counts).map(g => [g.key, navGroup(g)]));
   if (role === "admin") return [
     {v:"dashboard", ic:"pie",         l:"ภาพรวม"},
     {v:"cases",     ic:"inbox",       l:"หนังสือเข้าทั้งหมด"},
@@ -453,7 +484,7 @@ function navForRole(role, counts, user) {
     {v:"reports",   ic:"chart",       l:"รายงาน"},
     {v:"todos",     ic:"checkCircle", l:"รายการที่ต้องทำ"},
     {sec:"ระบบ"},
-    ...ADMIN_TAB_GROUPS.map(g => ({v:g.tabs[0].v, ic:g.ic, l:g.l, group:g.key})),
+    ...ADMIN_TAB_GROUPS.map(navGroup),
   ];
   if (role === "officer") return [
     {v:"dashboard", ic:"home",     l:"แดชบอร์ด"},
@@ -477,27 +508,22 @@ function navForRole(role, counts, user) {
     {v:"dashboard", ic:"home",     l:"แดชบอร์ด"},
     {sec:"การดำเนินงาน"},
     {v:"cases",     ic:"inbox",    l:"เรื่องรอเกษียน", count:counts.newQ},
-    {v:"completed", ic:"checkCircle", l:"เรื่องดำเนินการเสร็จแล้ว", count:counts.completedQ},
-    {v:"archived",  ic:"layers",   l:"เรื่องที่ถูกจัดเก็บ"},
-    {v:"import",    ic:"filePlus", l:"นำเข้าเรื่องจากเอกสาร"},
-    {v:"vault",     ic:"layers",   l:"คลังสำนวน & ไฟล์"},
+    G.done,
+    G.docs,
     {v:"calendar",  ic:"calendar", l:"ปฏิทินการดำเนินงาน"},
-    {v:"agencies",  ic:"building", l:"ประเภท & รายชื่อหน่วยงาน"},
-    {v:"backup",    ic:"download",  l:"สำรองข้อมูล"},
-    {v:"sla",       ic:"settings", l:"ตั้งค่า SLA"},
-    {v:"audit-log", ic:"shieldCheck", l:"บันทึกการใช้งาน (Audit log)"},
+    {sec:"ระบบ"},
+    G.sys,
     ...(user?.leader_of_group ? [{sec:"กลุ่ม"},{v:"my-group",ic:"users",l:"กลุ่มของฉัน"}] : []),
   ];
   if (isDirLegal(role)) return [
-    {v:"exec",      ic:"pie",      l:"Dashboard ผู้บริหาร"},
-    {v:"dashboard", ic:"gavel",    l:"ภาพรวมกลุ่ม"},
+    G.dash,
     {sec:"การดำเนินงาน"},
     {v:"proposals", ic:"flag",     l:"เรื่องที่ได้รับมอบหมาย", count:counts.pendingProposals},
     {v:"calendar",  ic:"calendar", l:"ปฏิทินการดำเนินงาน"},
     {v:"reports",   ic:"chart",    l:"รายงานกลุ่ม"},
-    {v:"sla",       ic:"settings", l:"ตั้งค่า SLA"},
     {sec:"ระบบ"},
     {v:"users",     ic:"users",    l:"จัดการผู้ใช้"},
+    {v:"sla",       ic:"clock",    l:"ตั้งค่า SLA"},
   ];
   // deputy_secretary, secretary
   if (role !== "dir_admin") return [
@@ -1117,7 +1143,7 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
   const nav    = navFor(role, counts, user);
   /* แท็บล่าสุดของแต่ละกลุ่มเมนู Admin — กลับมาที่กลุ่มเดิมจะเปิดแท็บที่ดูค้างไว้ */
   const lastTabRef = React.useRef({});
-  const tabGroup = role === "admin" ? adminTabGroupOf(view) : null;
+  const tabGroup = tabGroupOf(role, counts, view);
   if (tabGroup) lastTabRef.current[tabGroup.key] = view;
   const [detailFrom, setDetailFrom] = useState(null);
   const openCase = (id) => { setSel(id); setDetailFrom(view === "my-history" ? "my-history" : null); setView("case-detail"); };
@@ -1324,7 +1350,7 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
           {nav.map((n,i) => n.sec
             ? <div key={i} className="sb-section">{n.sec}</div>
             : <button key={i}
-                className={"nav-item " + ((view===n.v || (view==="case-detail" && n.v==="cases") || (n.group && adminTabGroupOf(view)?.key === n.group)) ? "active" : "")}
+                className={"nav-item " + ((view===n.v || (view==="case-detail" && n.v==="cases") || (n.group && tabGroup?.key === n.group)) ? "active" : "")}
                 onClick={() => setView(n.group ? (lastTabRef.current[n.group] || n.v) : n.v)}>
                 <Icon name={n.ic}/> <span>{n.l}</span>
                 {n.count ? <span className="count" style={{flex:"none"}}>{n.count}</span> : null}
@@ -1354,6 +1380,7 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
               {tabGroup.tabs.map(t => (
                 <button key={t.v} role="tab" aria-selected={view === t.v} className={"tab" + (view === t.v ? " active" : "")} onClick={() => setView(t.v)}>
                   <Icon name={t.ic} style={{width:15,height:15}}/> {t.l}
+                  {t.count ? <span className="count">{t.count}</span> : null}
                 </button>
               ))}
             </div>
