@@ -211,6 +211,40 @@ function slaKeyForCase(PDO $db, string $caseId, string $key): string {
 const DIR_LEGAL_ROLES = ['dir_legal', 'dir_legal2', 'dir_legal3'];
 function is_dir_legal(?string $role): bool { return in_array($role, DIR_LEGAL_ROLES, true); }
 
+/** แจ้งเตือนในระบบถึงผู้ใช้ (ข้ามถ้าไม่มีผู้รับ) */
+function notify_user(PDO $db, $userId, ?string $caseId, string $type, string $title, string $body = ''): void {
+    if (!$userId) return;
+    try {
+        $db->prepare("INSERT INTO notifications (user_id, case_id, notif_type, title, body) VALUES (?,?,?,?,?)")
+           ->execute([(int)$userId, $caseId, $type, $title, $body]);
+    } catch (Throwable) {}
+}
+/** แจ้งเตือนถึงบัญชีผู้ใช้ที่ผูกกับเจ้าหน้าที่ (officers.id) */
+function notify_officer(PDO $db, $officerId, ?string $caseId, string $type, string $title, string $body = ''): void {
+    if (!$officerId) return;
+    try {
+        $u = $db->prepare("SELECT id FROM users WHERE officer_id = ? AND active = 1 LIMIT 1");
+        $u->execute([$officerId]);
+        notify_user($db, $u->fetchColumn() ?: null, $caseId, $type, $title, $body);
+    } catch (Throwable) {}
+}
+/** แจ้งเตือนทุกคนในบทบาทที่กำหนด */
+function notify_role(PDO $db, string $role, ?string $caseId, string $type, string $title, string $body = ''): void {
+    try {
+        $q = $db->prepare("SELECT id FROM users WHERE role = ? AND active = 1");
+        $q->execute([$role]);
+        foreach ($q->fetchAll(PDO::FETCH_COLUMN) as $uid) notify_user($db, $uid, $caseId, $type, $title, $body);
+    } catch (Throwable) {}
+}
+/** ชื่อเรื่องแบบสั้นสำหรับหัวข้อแจ้งเตือน */
+function case_subject_short(PDO $db, string $caseId, int $len = 60): string {
+    try {
+        $s = $db->prepare("SELECT subject FROM cases WHERE id = ?");
+        $s->execute([$caseId]);
+        return mb_substr($s->fetchColumn() ?: $caseId, 0, $len);
+    } catch (Throwable) { return $caseId; }
+}
+
 /** ชื่อกลุ่มที่ผู้ใช้เป็นหัวหน้า (groups.leader_id) */
 function leader_group_names(PDO $db, int $userId): array {
     try {

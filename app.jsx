@@ -829,21 +829,73 @@ const NOTIF_TYPE_LABEL = {
   escalate_30:'Escalate ≥30 วัน',
 };
 
+/* ── เสียงกระดิ่งแจ้งเตือน (WebAudio — ไม่ต้องใช้ไฟล์เสียง) · ตั้งค่าเก็บในเบราว์เซอร์ของผู้ใช้ ── */
+const NOTIF_SOUND_KEY = 'cgts_notif_sound';
+function getNotifSound() {
+  try { const v = JSON.parse(localStorage.getItem(NOTIF_SOUND_KEY) || 'null');
+        if (v && typeof v.vol === 'number') return { vol: Math.max(0, Math.min(100, v.vol)), muted: !!v.muted }; } catch (e) {}
+  return { vol: 80, muted: false };   // ค่าเริ่มต้น 80%
+}
+function setNotifSound(v) { try { localStorage.setItem(NOTIF_SOUND_KEY, JSON.stringify(v)); } catch (e) {} }
+let _chimeCtx = null;
+function chimeCtx() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  if (!_chimeCtx) _chimeCtx = new AC();
+  if (_chimeCtx.state === 'suspended') _chimeCtx.resume().catch(()=>{});
+  return _chimeCtx;
+}
+// เบราว์เซอร์อนุญาตให้เล่นเสียงหลังผู้ใช้โต้ตอบกับหน้าแล้ว — ปลุก AudioContext ตั้งแต่คลิกแรก
+if (typeof document !== 'undefined') {
+  const wake = () => { try { chimeCtx(); } catch (e) {} document.removeEventListener('pointerdown', wake); document.removeEventListener('keydown', wake); };
+  document.addEventListener('pointerdown', wake); document.addEventListener('keydown', wake);
+}
+function playChime(force) {
+  const { vol, muted } = getNotifSound();
+  if ((muted && !force) || vol <= 0) return;
+  const ctx = chimeCtx(); if (!ctx) return;
+  const peak = 0.6 * (vol / 100);
+  const t0 = ctx.currentTime + 0.02;
+  // กระดิ่ง 2 จังหวะสั้น ๆ (E6 → B5) พร้อมฮาร์มอนิกบาง ๆ
+  [[1318.5, 0], [987.8, 0.16]].forEach(([f, dt]) => {
+    [[1, 1], [2.76, 0.18]].forEach(([mul, amp]) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = f * mul;
+      g.gain.setValueAtTime(0.0001, t0 + dt);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak * amp), t0 + dt + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dt + 0.55);
+      o.connect(g).connect(ctx.destination);
+      o.start(t0 + dt); o.stop(t0 + dt + 0.6);
+    });
+  });
+}
+
 function NotificationBell({ onOpenCase, onOpenCircular }) {
   const [items,  setItems]  = useState([]);
   const [unread, setUnread] = useState(0);
   const [open,   setOpen]   = useState(false);
   const ref = useRef(null);
 
+  const [sound, setSound] = useState(getNotifSound);
+  const lastIdRef = useRef(null);   // id การแจ้งเตือนล่าสุดที่เห็นแล้ว (null = ยังไม่โหลดครั้งแรก)
+  const updSound = (patch) => { const v = { ...sound, ...patch }; setSound(v); setNotifSound(v); };
+
   const load = useCallback(() => {
     api.getNotifications(50)
-       .then(r => { setItems(r.items || []); setUnread(r.unread || 0); })
+       .then(r => {
+         const list = r.items || [];
+         const maxId = list.reduce((m, n) => Math.max(m, Number(n.id) || 0), 0);
+         // มีการแจ้งเตือนใหม่ที่ยังไม่อ่านตั้งแต่รอบก่อน → เล่นเสียงกระดิ่ง (ไม่เล่นตอนเปิดหน้าครั้งแรก)
+         if (lastIdRef.current !== null && list.some(n => (Number(n.id) || 0) > lastIdRef.current && !n.read_at)) playChime();
+         lastIdRef.current = Math.max(lastIdRef.current || 0, maxId);
+         setItems(list); setUnread(r.unread || 0);
+       })
        .catch(()=>{});
   }, []);
 
   useEffect(() => {
     load();
-    const t = setInterval(load, 60000);
+    const t = setInterval(load, 30000);
     return () => clearInterval(t);
   }, [load]);
 
@@ -934,6 +986,19 @@ function NotificationBell({ onOpenCase, onOpenCircular }) {
                 อ่านทั้งหมด
               </button>
             )}
+          </div>
+          {/* เสียงแจ้งเตือน */}
+          <div style={{padding:'8px 16px',borderBottom:'1px solid var(--line)',display:'flex',alignItems:'center',gap:10,flexShrink:0,fontSize:12}}>
+            <button title={sound.muted ? 'เปิดเสียง' : 'ปิดเสียง'} onClick={()=>{ updSound({ muted: !sound.muted }); if (sound.muted) setTimeout(()=>playChime(true), 0); }}
+              style={{background:'none',border:'1px solid var(--line)',borderRadius:8,cursor:'pointer',padding:'2px 8px',fontSize:14,lineHeight:1.4}}>
+              {sound.muted || sound.vol === 0 ? '🔕' : '🔔'}
+            </button>
+            <span className="muted" style={{whiteSpace:'nowrap'}}>เสียงแจ้งเตือน</span>
+            <input type="range" min="0" max="100" step="5" value={sound.vol} disabled={sound.muted}
+              aria-label="ระดับเสียงแจ้งเตือน" style={{flex:1,accentColor:'var(--maroon)'}}
+              onChange={e=>updSound({ vol: Number(e.target.value) })}
+              onMouseUp={()=>playChime(true)} onTouchEnd={()=>playChime(true)} onKeyUp={()=>playChime(true)}/>
+            <span className="tnum" style={{width:34,textAlign:'right',color: sound.muted ? 'var(--ink-4)' : 'inherit'}}>{sound.muted ? 'ปิด' : sound.vol + '%'}</span>
           </div>
 
           {/* list */}

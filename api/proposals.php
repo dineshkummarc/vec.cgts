@@ -98,6 +98,8 @@ if ($method === 'POST') {
     // เริ่ม SLA ขั้น "เสนอ ผอ.สำนัก" อัตโนมัติ
     startSlaStep($db, $caseId, 'propose_dir');
 
+    notify_role($db, 'dir_admin', $caseId, 'proposal', "📨 หัวหน้าธุรการเสนอเรื่องให้พิจารณามอบหมาย: " . case_subject_short($db, $caseId),
+        "สำนวน {$caseId}" . ($note ? "\nหมายเหตุ: {$note}" : ''));
     audit('propose_case', $caseId, "นำเสนอ officer={$proposedOfficer}");
     json_out(['id' => $propId, 'ok' => true], 201);
 }
@@ -294,6 +296,17 @@ if ($method === 'PATCH') {
         startSlaStep($db, $prop['case_id'], slaKeyForCase($db, $prop['case_id'], 'propose_group'));
     }
 
+    // แจ้งผู้ได้รับมอบหมาย + ผู้เสนอ (หัวหน้าธุรการ) ทราบผลการพิจารณา
+    $subjN = case_subject_short($db, $prop['case_id']);
+    if ($finalOfficer) {
+        notify_officer($db, $finalOfficer, $prop['case_id'], 'assigned', "📋 ได้รับมอบหมายสำนวน: {$subjN}",
+            "สำนวน {$prop['case_id']}" . ($finalGroup ? " · {$finalGroup}" : '') . ($reviewNote ? "\nข้อสั่งการ: {$reviewNote}" : ''));
+    }
+    if ((int)$prop['proposed_by'] !== (int)$auth['id']) {
+        notify_user($db, $prop['proposed_by'], $prop['case_id'], $finalOfficer ? 'proposal' : 'return',
+            ($finalOfficer ? "✅ ผอ.สำนักพิจารณาข้อเสนอแล้ว: " : "↩️ ผอ.สำนักส่งเรื่องกลับ: ") . $subjN,
+            ($reviewNote ? "ข้อสั่งการ: {$reviewNote}" : "สำนวน {$prop['case_id']}"));
+    }
     audit('approve_proposal', $prop['case_id'], "proposal={$propId} final={$finalOfficer}");
     json_out(['ok' => true, 'case_id' => $prop['case_id']]);
 }

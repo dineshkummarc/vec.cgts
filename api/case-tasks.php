@@ -67,6 +67,8 @@ if ($method === 'POST' && $action === 'init') {
         $ins->execute([$cid, $no, $name, $no===1?$oid:null, $no===1?$due:null, $no===1?'in_progress':'pending']);
     }
 
+    notify_officer($db, $oid, $cid, 'assigned', "📋 ได้รับมอบหมายงาน: " . case_subject_short($db, $cid),
+        "สำนวน {$cid} — งานที่ 1 {$names[0]}" . ($due ? " · ครบกำหนด {$due}" : ''));
     audit('init_tasks', $cid, "สร้างรายการงาน มอบหมาย task 1 ให้ {$oid}");
     json_out(loadTasks($cid, $db));
 }
@@ -120,6 +122,14 @@ if ($method === 'POST' && $action === 'complete' && $id > 0) {
         VALUES (?,?,?,?,?,?,?)
     ')->execute([$t['case_id'], $t['task_no'], $t['task_no']+1, $propOfficer, $auth['id'], $propNote, $nextDue]);
 
+    // แจ้งผู้พิจารณา (ผอ.กลุ่มของเรื่อง หรือ ผอ.สำนัก ถ้าเรื่องไม่มีกลุ่ม)
+    $gq = $db->prepare("SELECT g.leader_id FROM cases c JOIN `groups` g ON g.name = c.assigned_group WHERE c.id = ? LIMIT 1");
+    $gq->execute([$t['case_id']]);
+    $rv = $gq->fetchColumn();
+    $ttl = "📨 เสนอมอบหมายงานที่ " . ($t['task_no']+1) . ": " . case_subject_short($db, $t['case_id']);
+    $tb  = "สำนวน {$t['case_id']} งานที่ {$t['task_no']} เสร็จแล้ว รอพิจารณามอบหมายงานถัดไป" . ($propNote ? "\nหมายเหตุ: {$propNote}" : '');
+    if ($rv) notify_user($db, $rv, $t['case_id'], 'proposal', $ttl, $tb);
+    else     notify_role($db, 'dir_admin', $t['case_id'], 'proposal', $ttl, $tb);
     audit('complete_task', $t['case_id'], "งานที่ {$t['task_no']} เสร็จ เสนอ {$propOfficer} รับงานที่ ".($t['task_no']+1));
     json_out(loadTasks($t['case_id'], $db));
 }
@@ -146,6 +156,14 @@ if ($method === 'POST' && $action === 'approve' && $pid > 0) {
     $db->prepare('UPDATE case_tasks SET officer_id=?,start_date=CURDATE(),due_date=?,status=\'in_progress\' WHERE case_id=? AND task_no=?')
        ->execute([$finalOfficer, $p['next_due_date'], $p['case_id'], $p['to_task_no']]);
 
+    $tn = $db->prepare('SELECT task_name FROM case_tasks WHERE case_id=? AND task_no=?');
+    $tn->execute([$p['case_id'], $p['to_task_no']]);
+    notify_officer($db, $finalOfficer, $p['case_id'], 'assigned', "📋 ได้รับมอบหมายงาน: " . case_subject_short($db, $p['case_id']),
+        "สำนวน {$p['case_id']} — งานที่ {$p['to_task_no']} " . ($tn->fetchColumn() ?: '') . ($reviewNote ? "\nข้อสั่งการ: {$reviewNote}" : ''));
+    if ($newStatus === 'changed' && $p['proposed_officer'] && $p['proposed_officer'] !== $finalOfficer) {
+        notify_officer($db, $p['proposed_officer'], $p['case_id'], 'proposal', "ℹ️ เปลี่ยนผู้รับงานที่ {$p['to_task_no']}: " . case_subject_short($db, $p['case_id']),
+            "ผู้พิจารณามอบหมายงานนี้ให้ผู้อื่น" . ($reviewNote ? "\nข้อสั่งการ: {$reviewNote}" : ''));
+    }
     audit('approve_proposal', $p['case_id'], "อนุมัติงานที่ {$p['to_task_no']} ให้ {$finalOfficer} ({$newStatus})");
     json_out(loadTasks($p['case_id'], $db));
 }
