@@ -88,6 +88,8 @@ if (!empty($_SESSION['user_id'])) {
             $roleList = array_values(array_unique(array_filter($candidates, fn($c) => in_array($c, $ROLE_ORDER, true))));
             usort($roleList, fn($a, $b) => array_search($b, $ROLE_ORDER, true) - array_search($a, $ROLE_ORDER, true));
             if (!$roleList) $roleList = ['officer'];
+            // ได้รับมอบหมายให้ทำหน้าที่แทนหัวหน้าธุรการ → เพิ่มบทบาทท้ายรายการ
+            $roleList = hs_apply_delegation($db, (int)$initialUser['id'], $roleList);
 
             // บทบาทที่ใช้งานอยู่: เคารพที่ผู้ใช้เลือกไว้ (active_role) ถ้ายังอยู่ในสิทธิ์ ไม่งั้นใช้สูงสุด
             $activeRole = (!empty($_SESSION['active_role']) && in_array($_SESSION['active_role'], $roleList, true))
@@ -119,6 +121,8 @@ if (!empty($_SESSION['user_id'])) {
                 $initialUser['leader_groups'] = $lgs->fetchAll() ?: [];
             } catch (Throwable) { $initialUser['leader_groups'] = []; }
             $initialUser['member_groups'] = user_member_groups($db, (int)$initialUser['id']);
+            $initialUser['delegated_from'] = hs_delegators($db, (int)$initialUser['id']);
+            $initialUser['can_delegate']   = hs_can_delegate($db, (int)$initialUser['id']);
             if ($initialUser['is_impersonating']) {
                 $initialUser['impersonator_id']   = (int)$_SESSION['impersonator_id'];
                 $initialUser['impersonator_name'] = $_SESSION['impersonator_name'] ?? '';

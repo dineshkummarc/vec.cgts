@@ -154,7 +154,7 @@ if (in_array($event['step_key'], ['order','ga_order'], true) && array_key_exists
             $cs = $db->prepare("SELECT subject FROM cases WHERE id=?");
             $cs->execute([$event['case_id']]);
             $subj = mb_substr($cs->fetchColumn() ?: $event['case_id'], 0, 50);
-            foreach ($db->query("SELECT id FROM users WHERE role='head_secretary' AND active=1")->fetchAll(PDO::FETCH_COLUMN) as $hsId) {
+            foreach (hs_user_ids($db) as $hsId) {
                 $db->prepare("INSERT INTO notifications (user_id, case_id, notif_type, title, body) VALUES (?,?,?,?,?)")
                    ->execute([(int)$hsId, $event['case_id'], 'order_done',
                        "📥 ออกคำสั่งเสร็จสิ้น: {$subj}",

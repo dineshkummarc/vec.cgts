@@ -509,6 +509,88 @@ function Avatar({ user, size = "md", style }) {
 }
 
 /* ---------------- Profile modal ---------------- */
+/* ── หัวหน้าธุรการ: มอบหมายผู้ช่วย/ผู้ทำหน้าที่แทน (1 คน) ── */
+function DelegateModal({ roleLabels, onClose }) {
+  const [data, setData] = useState(null);
+  const [sel, setSel]   = useState("");
+  const [q, setQ]       = useState("");
+  const [err, setErr]   = useState("");
+  const [msg, setMsg]   = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    api.getDelegate().then(d => { setData(d); setSel(d.delegate ? String(d.delegate.id) : ""); })
+      .catch(e => setErr(e.message));
+  }, []);
+
+  const save = async (uid) => {
+    setBusy(true); setErr(""); setMsg("");
+    try {
+      const r = await api.setDelegate(uid === "" ? null : Number(uid));
+      setData(d => ({ ...d, delegate: r.delegate }));
+      setSel(r.delegate ? String(r.delegate.id) : "");
+      setMsg(r.delegate ? `มอบหมาย ${r.delegate.display_name} ทำหน้าที่แทนแล้ว — ระบบแจ้งเตือนผู้ได้รับมอบหมายแล้ว` : "ยกเลิกผู้ทำหน้าที่แทนแล้ว");
+    } catch (e) { setErr(e.message || "เกิดข้อผิดพลาด"); }
+    setBusy(false);
+  };
+
+  const cur = data?.delegate || null;
+  const kw = q.trim().toLowerCase();
+  const users = (data?.users || []).filter(u => !kw || String(u.id) === sel ||
+    [u.display_name, u.group_name, roleLabel(u.role, roleLabels)].some(v => String(v || "").toLowerCase().includes(kw)));
+  const changed = sel !== (cur ? String(cur.id) : "");
+
+  return (
+    <div className="overlay">
+      <div className="modal" style={{maxWidth:520}}>
+        <div className="modal-h">
+          <h3 className="vcenter" style={{gap:8,margin:0}}><Icon name="users" style={{width:18,height:18}}/> ผู้ช่วย / ผู้ทำหน้าที่แทนหัวหน้าธุรการ</h3>
+          <button className="icon-btn" onClick={onClose}><Icon name="x"/></button>
+        </div>
+        <div className="modal-b" style={{display:"flex",flexDirection:"column",gap:14}}>
+          {err && <div className="notice notice-err"><Icon name="alert"/><div>{err}</div></div>}
+          {msg && <div className="notice notice-ok"><Icon name="check"/><div>{msg}</div></div>}
+          <div className="notice notice-info"><Icon name="info"/><div className="sm">
+            มอบหมายผู้ใช้ได้ <b>1 คน</b> ให้ช่วยหรือทำหน้าที่แทนท่าน ผู้ได้รับมอบหมายจะสลับบทบาทเป็น
+            "{roleLabel("head_secretary", roleLabels)}" ได้ที่เมนูผู้ใช้ เพื่อเกษียนหนังสือ เสนอมอบหมายสำนวน เก็บเรื่อง และงานอื่น ๆ ของหัวหน้าธุรการ
+            — การดำเนินการทุกครั้งบันทึกในชื่อของผู้ทำหน้าที่แทน
+          </div></div>
+
+          {!data ? <div className="faint sm">กำลังโหลด…</div> : <>
+            <div className="field">
+              <label>ผู้ทำหน้าที่แทนปัจจุบัน</label>
+              {cur
+                ? <div className="vcenter between" style={{gap:8}}>
+                    <div><b>{cur.display_name}</b> <span className="faint sm">· {roleLabel(cur.role, roleLabels)}{cur.group_name ? " · " + cur.group_name : ""}</span></div>
+                    <button className="btn btn-ghost btn-sm" disabled={busy} onClick={()=>save("")}><Icon name="x" style={{width:14,height:14}}/> ยกเลิกการมอบหมาย</button>
+                  </div>
+                : <div className="faint sm">— ยังไม่ได้มอบหมาย —</div>}
+            </div>
+            <div className="field">
+              <label>เลือกผู้ทำหน้าที่แทน</label>
+              <input className="input" placeholder="ค้นหาชื่อ / กลุ่ม / บทบาท" value={q} onChange={e=>setQ(e.target.value)} style={{marginBottom:6}}/>
+              <select className="input" size={8} value={sel} onChange={e=>setSel(e.target.value)} style={{height:"auto"}}>
+                {users.map(u => (
+                  <option key={u.id} value={String(u.id)}>
+                    {u.display_name} — {roleLabel(u.role, roleLabels)}{u.group_name ? " · " + u.group_name : ""}
+                  </option>
+                ))}
+              </select>
+              {users.length === 0 && <span className="hint">ไม่พบผู้ใช้ที่ตรงกับคำค้น</span>}
+            </div>
+          </>}
+        </div>
+        <div className="modal-f">
+          <button className="btn btn-ghost" onClick={onClose}>ปิด</button>
+          <button className="btn btn-primary" disabled={busy || !data || !changed || sel === ""} onClick={()=>save(sel)}>
+            <Icon name="check" style={{width:15,height:15}}/> {cur ? "เปลี่ยนผู้ทำหน้าที่แทน" : "มอบหมาย"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function ProfileModal({ user, onSave, onClose }) {
   const [displayName, setDisplayName] = useState(user.display_name || "");
   const [init, setInit] = useState(user.init || "");
@@ -637,7 +719,7 @@ function ProfileModal({ user, onSave, onClose }) {
 }
 
 /* ---------------- User menu (dropdown) ---------------- */
-function UserMenu({ user, role, roleLabels, onEditProfile, onSecurity, onLogout, onSwitchRole, size = "md" }) {
+function UserMenu({ user, role, roleLabels, onEditProfile, onSecurity, onDelegate, onLogout, onSwitchRole, size = "md" }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
@@ -691,11 +773,14 @@ function UserMenu({ user, role, roleLabels, onEditProfile, onSecurity, onLogout,
                 // map บทบาทหัวหน้ากลุ่ม → ชื่อกลุ่ม เพื่อต่อท้ายชื่อตำแหน่ง
                 const lgMap = {};
                 (user.leader_groups || []).forEach(g => { if (g.leader_role) lgMap[g.leader_role] = g.name; });
+                // บทบาทหัวหน้าธุรการที่ได้รับมอบหมาย → ต่อท้าย "(แทน ชื่อผู้มอบ)"
+                const delegated = !user.can_delegate && (user.delegated_from || []).length > 0;
                 return user.roles.map(r => (
                   <button key={r} className="nav-item" onClick={()=>{ setOpen(false); if (r!==role && onSwitchRole) onSwitchRole(r); }}
                     style={{fontWeight: r===role?700:400}}>
                     <Icon name={r===role?"check":"shield"} style={{width:16,height:16,opacity:r===role?1:.5}}/>
                     {roleLabel(r, roleLabels)}{lgMap[r] ? ' ' + lgMap[r] : ''}
+                    {r === 'head_secretary' && delegated && <span className="faint tiny"> (แทน {user.delegated_from.map(d => d.display_name).join(', ')})</span>}
                   </button>
                 ));
               })()}
@@ -705,6 +790,11 @@ function UserMenu({ user, role, roleLabels, onEditProfile, onSecurity, onLogout,
           <button className="nav-item" onClick={()=>{ setOpen(false); onEditProfile(); }}>
             <Icon name="edit" style={{width:16,height:16}}/> แก้ไขโปรไฟล์
           </button>
+          {onDelegate && user.can_delegate && (
+            <button className="nav-item" onClick={()=>{ setOpen(false); onDelegate(); }}>
+              <Icon name="users" style={{width:16,height:16}}/> ผู้ทำหน้าที่แทน
+            </button>
+          )}
           {onSecurity && (
             <button className="nav-item" onClick={()=>{ setOpen(false); onSecurity(); }}>
               <Icon name="shieldCheck" style={{width:16,height:16}}/> ความปลอดภัยบัญชี
@@ -1049,6 +1139,7 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
 
   const [showProfile, setShowProfile] = useState(false);
   const [showSecurity, setShowSecurity] = useState(false);
+  const [showDelegate, setShowDelegate] = useState(false);
   const [switchingRole, setSwitchingRole] = useState(null); // ชื่อบทบาทที่กำลังสลับไป (แสดง overlay)
 
   const handleLogout = async () => {
@@ -1147,13 +1238,14 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
           <div className="vcenter" style={{gap:8}}>
             <ThemeToggle theme={theme} setTheme={setTheme}/>
             <NotificationBell onOpenCase={openCase} onOpenCircular={openCircular}/>
-            <UserMenu user={user} role={role} roleLabels={roleLabels} onEditProfile={()=>setShowProfile(true)} onSecurity={()=>setShowSecurity(true)} onLogout={handleLogout} onSwitchRole={handleSwitchRole} size="sm"/>
+            <UserMenu user={user} role={role} roleLabels={roleLabels} onEditProfile={()=>setShowProfile(true)} onSecurity={()=>setShowSecurity(true)} onDelegate={()=>setShowDelegate(true)} onLogout={handleLogout} onSwitchRole={handleSwitchRole} size="sm"/>
           </div>
         </div>
         <div className="content">{content}</div>
       </main>
 
       {showSecurity && <AccountSecurityModal user={user} onClose={()=>setShowSecurity(false)}/>}
+      {showDelegate && <DelegateModal roleLabels={roleLabels} onClose={()=>setShowDelegate(false)}/>}
       {showProfile && (
         <ProfileModal user={user} onSave={handleProfileSave} onClose={()=>setShowProfile(false)}/>
       )}

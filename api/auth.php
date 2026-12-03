@@ -21,6 +21,8 @@ if ($method === 'GET') {
     $user['roles'] = $roles;
     $user['leader_groups'] = getLeaderGroups($db, (int)$user['id']);
     $user['member_groups'] = user_member_groups($db, (int)$user['id']);
+    $user['delegated_from'] = hs_delegators($db, (int)$user['id']);
+    $user['can_delegate']   = hs_can_delegate($db, (int)$user['id']);
     $_SESSION['role']  = $active;
     $_SESSION['roles'] = $roles;
     $user['can_manage_users']  = (bool)($user['can_manage_users'] ?? false);
@@ -79,6 +81,8 @@ function auth_complete_login(PDO $db, array $user, string $how): never
         'roles'        => $roles,
         'leader_groups'=> getLeaderGroups($db, (int)$user['id']),
         'member_groups'=> user_member_groups($db, (int)$user['id']),
+        'delegated_from'=> hs_delegators($db, (int)$user['id']),
+        'can_delegate' => hs_can_delegate($db, (int)$user['id']),
         'can_manage_users'=> (bool)$user['can_manage_users'],
         'init'         => $user['init'],
         'avatar_path'  => $user['avatar_path'],

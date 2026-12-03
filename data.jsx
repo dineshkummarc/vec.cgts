@@ -188,6 +188,9 @@ const api = {
   getCases:    (params={})=> apiFetch('/api/cases.php?' + new URLSearchParams(params).toString()),
   getAuditReport: ()      => apiFetch('/api/reports.php?action=audit'),
   switchRole:  (role)     => apiFetch('/api/auth.php?action=switch_role', { method:'POST', body: JSON.stringify({ role }) }),
+  // ผู้ช่วย/ผู้ทำหน้าที่แทนหัวหน้าธุรการ
+  getDelegate: ()         => apiFetch('/api/delegate.php'),
+  setDelegate: (user_id)  => apiFetch('/api/delegate.php', { method:'POST', body: JSON.stringify({ user_id }) }),
   getCaseMemos:        (caseId) => apiFetch('/api/case_memos.php?case_id=' + encodeURIComponent(caseId)),
   previewGroupReceipt: (caseId) => apiFetch('/api/group_receipt.php?action=preview&case_id=' + encodeURIComponent(caseId)),
   issueGroupReceipt:   (data)   => apiFetch('/api/group_receipt.php', { method:'POST', body: JSON.stringify(data) }),

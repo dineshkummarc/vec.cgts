@@ -326,3 +326,58 @@ function user_member_groups(PDO $db, int $userId): array
     $names = array_values(array_unique(array_merge($names, $lead)));
     return array_map(fn($n) => ['name' => $n, 'leader' => in_array($n, $lead, true)], $names);
 }
+
+/* ───────── ผู้ช่วย/ผู้ทำหน้าที่แทนหัวหน้าธุรการ (users.delegate_user_id) ─────────
+ * หัวหน้าธุรการมอบหมายผู้ใช้อื่นได้ 1 คน — ผู้นั้นได้บทบาท head_secretary เพิ่มในตัวสลับบทบาท
+ * (เกษียนหนังสือ / เสนอมอบหมาย / เก็บเรื่อง ฯลฯ) ตราบที่ผู้มอบยังมีบทบาทหัวหน้าธุรการอยู่
+ */
+
+/** SQL เงื่อนไข: ผู้ใช้ alias `u` มีบทบาทหัวหน้าธุรการของตนเอง (ไม่นับที่ได้รับมอบ) */
+function hs_own_role_sql(string $u = 'u'): string
+{
+    return "($u.role = 'head_secretary'
+        OR EXISTS(SELECT 1 FROM group_roles gr JOIN `groups` g ON g.id = gr.group_id
+                  WHERE g.name = $u.group_name AND gr.role = 'head_secretary')
+        OR EXISTS(SELECT 1 FROM `groups` g2 WHERE g2.leader_id = $u.id AND g2.leader_role = 'head_secretary'))";
+}
+
+/** หัวหน้าธุรการที่มอบหมายให้ $userId ทำหน้าที่แทน → [{id, display_name}] */
+function hs_delegators(PDO $db, int $userId): array
+{
+    try {
+        $s = $db->prepare("SELECT u.id, u.display_name FROM users u
+                            WHERE u.delegate_user_id = ? AND u.active = 1 AND u.id <> ? AND " . hs_own_role_sql());
+        $s->execute([$userId, $userId]);
+        return array_map(fn($r) => ['id' => (int)$r['id'], 'display_name' => $r['display_name']], $s->fetchAll());
+    } catch (Throwable) { return []; }
+}
+
+/** เติมบทบาท head_secretary (ท้ายรายการ — ไม่เปลี่ยนบทบาทเริ่มต้น) ถ้าได้รับมอบหมาย */
+function hs_apply_delegation(PDO $db, int $userId, array $roles): array
+{
+    if (!in_array('head_secretary', $roles, true) && hs_delegators($db, $userId)) $roles[] = 'head_secretary';
+    return $roles;
+}
+
+/** ผู้ใช้ทุกคนที่ทำหน้าที่หัวหน้าธุรการ (ตัวจริง + ผู้ทำหน้าที่แทน) — ใช้ส่งแจ้งเตือน */
+function hs_user_ids(PDO $db): array
+{
+    try {
+        $own = $db->query("SELECT u.id FROM users u WHERE u.active = 1 AND " . hs_own_role_sql())->fetchAll(PDO::FETCH_COLUMN);
+        $del = $db->query("SELECT d.id FROM users u JOIN users d ON d.id = u.delegate_user_id
+                            WHERE u.active = 1 AND d.active = 1 AND " . hs_own_role_sql())->fetchAll(PDO::FETCH_COLUMN);
+        return array_values(array_unique(array_map('intval', array_merge($own, $del))));
+    } catch (Throwable) {
+        return array_map('intval', $db->query("SELECT id FROM users WHERE role='head_secretary' AND active=1")->fetchAll(PDO::FETCH_COLUMN));
+    }
+}
+
+/** ผู้ใช้มีบทบาทหัวหน้าธุรการของตนเอง (จึงมอบหมายผู้ทำหน้าที่แทนได้) */
+function hs_can_delegate(PDO $db, int $userId): bool
+{
+    try {
+        $s = $db->prepare("SELECT 1 FROM users u WHERE u.id = ? AND " . hs_own_role_sql());
+        $s->execute([$userId]);
+        return (bool)$s->fetchColumn();
+    } catch (Throwable) { return false; }
+}

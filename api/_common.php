@@ -53,6 +53,19 @@ function require_auth(): array {
     if (!empty($_SESSION['must_change_password']) && basename($_SERVER['SCRIPT_NAME'] ?? '') !== 'auth.php') {
         json_out(['error' => 'กรุณาเปลี่ยนรหัสผ่านก่อนใช้งานระบบ', 'must_change_password' => true], 403);
     }
+    // ผู้ทำหน้าที่แทนหัวหน้าธุรการที่ถูกยกเลิกการมอบหมาย → คืนบทบาทเดิมทันที
+    if (($_SESSION['role'] ?? '') === 'head_secretary') {
+        $db = getDB(); $uid = (int)$_SESSION['user_id'];
+        if (!hs_can_delegate($db, $uid) && !hs_delegators($db, $uid)) {
+            $u = $db->prepare('SELECT role, group_name FROM users WHERE id = ?');
+            $u->execute([$uid]);
+            $u = $u->fetch() ?: ['role' => null, 'group_name' => null];
+            $roles = getRoleCandidates($db, $uid, $u['role'], $u['group_name']);
+            if (!in_array('head_secretary', $roles, true)) {
+                $_SESSION['role'] = $roles[0]; $_SESSION['roles'] = $roles; unset($_SESSION['active_role']);
+            }
+        }
+    }
     return ['id' => $_SESSION['user_id'], 'role' => $_SESSION['role']];
 }
 
@@ -189,7 +202,7 @@ const ROLE_PRIORITY = ['officer','clerk','head_secretary','dir_legal','dir_admin
  * getRoleCandidates — รวมบทบาทจากทุกแหล่ง คืนเป็น array (ไม่ซ้ำ) เรียงจากสิทธิ์สูง→ต่ำ
  *   (1) บทบาทส่วนตัว  (2) บทบาทของทุกกลุ่มที่สังกัด  (3) บทบาทหัวหน้ากลุ่มที่ได้รับแต่งตั้ง
  */
-function getRoleCandidates(PDO $db, int $userId, ?string $personalRole, ?string $groupName): array {
+function getRoleCandidates(PDO $db, int $userId, ?string $personalRole, ?string $groupName, bool $withDelegation = true): array {
     $candidates = [];
     if ($personalRole) $candidates[] = $personalRole;
 
@@ -209,7 +222,9 @@ function getRoleCandidates(PDO $db, int $userId, ?string $personalRole, ?string 
     // unique + เรียงตามสิทธิ์ (สูง→ต่ำ)
     $uniq = array_values(array_unique(array_filter($candidates, fn($c) => in_array($c, ROLE_PRIORITY, true))));
     usort($uniq, fn($a, $b) => array_search($b, ROLE_PRIORITY, true) - array_search($a, ROLE_PRIORITY, true));
-    return $uniq ?: ['officer'];
+    $uniq = $uniq ?: ['officer'];
+    // (4) ได้รับมอบหมายให้ทำหน้าที่แทนหัวหน้าธุรการ — ต่อท้าย ไม่เป็นบทบาทเริ่มต้น
+    return $withDelegation ? hs_apply_delegation($db, $userId, $uniq) : $uniq;
 }
 
 /** resolveEffectiveRole — บทบาทสูงสุด (ตัวแรกของ candidates) */
