@@ -253,6 +253,13 @@ foreach ($cases as $c) {
     }
 }
 
+/* ── บันทึกการใช้พื้นที่ดิสก์ประจำวัน (ใช้ดูแนวโน้มในแดชบอร์ด) ── */
+try {
+    require_once __DIR__ . '/_disk.php';
+    $snap = cgts_disk_snapshot($db, true);
+    if ($snap) logLine(sprintf('  [disk] used=%.1f GB / %.1f GB', $snap['used'] / 1073741824, $snap['total'] / 1073741824));
+} catch (Throwable $e) { logLine('  [disk] ' . $e->getMessage()); }
+
 logLine(sprintf('[%s] cron เสร็จสิ้น', date('Y-m-d H:i:s')));
 
 if (!$isCli) {

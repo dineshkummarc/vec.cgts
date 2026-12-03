@@ -89,6 +89,129 @@ function DiskUsageCard({ wide = false }) {
         {pct >= 90 && <div className="notice notice-err" style={{margin:'10px 0 0'}}><Icon name="alert"/><div className="sm">พื้นที่ดิสก์ใกล้เต็ม — ควรสำรองและย้ายไฟล์เก่า หรือขยายพื้นที่</div></div>}
         </div>
       </div>}
+      {d && <DiskTrend history={d.history} total={d.total} used={d.used}/>}
+    </div>
+  );
+}
+
+/* ---------------- แนวโน้มการใช้พื้นที่ดิสก์ (รายวัน / รายเดือน / รายปี) ---------------- */
+const DISK_TH_MON = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+function diskThDate(iso) { const [y,m,d] = iso.split('-').map(Number); return d + ' ' + DISK_TH_MON[m-1] + ' ' + String(y + 543).slice(-2); }
+
+/** อัตราเพิ่ม (bytes/วัน) ด้วย linear regression จากข้อมูลรายวันช่วง 90 วันล่าสุด */
+function diskSlope(rows, key) {
+  if (rows.length < 2) return null;
+  const last = new Date(rows[rows.length-1].d);
+  const pts = rows.filter(r => (last - new Date(r.d)) / 864e5 <= 90)
+                  .map(r => [(new Date(r.d) - last) / 864e5, key(r)]);
+  if (pts.length < 2) return null;
+  const n = pts.length, mx = pts.reduce((a,p)=>a+p[0],0)/n, my = pts.reduce((a,p)=>a+p[1],0)/n;
+  const sxx = pts.reduce((a,p)=>a+(p[0]-mx)**2,0);
+  if (!sxx) return null;
+  return pts.reduce((a,p)=>a+(p[0]-mx)*(p[1]-my),0) / sxx;
+}
+
+function DiskTrend({ history, total, used }) {
+  const [period, setPeriod] = React.useState('day');
+  const [metric, setMetric] = React.useState('disk');
+  const key = metric === 'disk' ? (r => r.u) : (r => r.up + r.db);
+
+  const points = React.useMemo(() => {
+    const rows = history || [];
+    if (period === 'day') return rows.slice(-30).map(r => ({ l: diskThDate(r.d), s: diskThDate(r.d), v: key(r) }));
+    const by = {};                      // ค่าล่าสุดของแต่ละเดือน/ปี
+    rows.forEach(r => { by[period === 'month' ? r.d.slice(0,7) : r.d.slice(0,4)] = r; });
+    return Object.keys(by).sort().slice(period === 'month' ? -12 : -5).map(k => {
+      const y = Number(k.slice(0,4)) + 543;
+      const l = period === 'month' ? DISK_TH_MON[Number(k.slice(5,7))-1] + ' ' + String(y).slice(-2) : String(y);
+      return { l, s: l, v: key(by[k]) };
+    });
+  }, [history, period, metric]);
+
+  const slope = React.useMemo(() => diskSlope(history || [], key), [history, metric]);
+  const span = (history || []).length >= 2
+    ? Math.round((new Date(history[history.length-1].d) - new Date(history[0].d)) / 864e5) : 0;
+
+  /* คาดการณ์ (เฉพาะทั้งดิสก์) */
+  let forecast = null;
+  if (metric === 'disk' && slope > 0 && total) {
+    const at = (ratio) => { const days = (total * ratio - used) / slope; return days > 0 ? days : 0; };
+    const when = (days) => { const d = new Date(Date.now() + days * 864e5); return d.getDate() + ' ' + DISK_TH_MON[d.getMonth()] + ' ' + (d.getFullYear() + 543); };
+    const fmtDays = (days) => days < 1 ? 'ถึงแล้ว' : days < 60 ? `ภายใน ~${Math.round(days)} วัน` : days < 730 ? `ภายใน ~${Math.round(days/30)} เดือน` : `ภายใน ~${(days/365).toFixed(1)} ปี`;
+    forecast = [0.8, 0.9, 1].map(r => ({ r, days: at(r) })).map(x => ({ ...x, txt: x.days < 1 ? 'ถึงแล้ว' : fmtDays(x.days) + ' (' + when(x.days) + ')' }));
+  }
+
+  /* ── กราฟ ── */
+  const W = 720, H = 210, PL = 64, PR = 16, PT = 14, PB = 28;
+  const max = Math.max(1, ...points.map(p => p.v)) * 1.2;
+  const x = (i) => points.length === 1 ? PL + (W-PL-PR)/2 : PL + i * (W-PL-PR) / (points.length-1);
+  const y = (v) => PT + (1 - v / max) * (H-PT-PB);
+  const line = points.map((p,i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(p.v).toFixed(1)).join(' ');
+  const area = points.length ? line + ` L${x(points.length-1).toFixed(1)} ${H-PB} L${x(0).toFixed(1)} ${H-PB} Z` : '';
+  const step = Math.max(1, Math.ceil(points.length / 8));
+
+  return (
+    <div style={{marginTop:22,paddingTop:18,borderTop:'1px solid var(--line)'}}>
+      <div className="between" style={{flexWrap:'wrap',gap:10,marginBottom:12}}>
+        <div style={{fontWeight:600,fontSize:14.5}}>แนวโน้มการใช้พื้นที่</div>
+        <div className="vcenter" style={{gap:8,flexWrap:'wrap'}}>
+          <div className="seg seg-sm">
+            {[['disk','ทั้งดิสก์'],['sys','ข้อมูลระบบ']].map(([k,l]) => <button key={k} className={metric===k?'active':''} onClick={()=>setMetric(k)}>{l}</button>)}
+          </div>
+          <div className="seg seg-sm">
+            {[['day','รายวัน'],['month','รายเดือน'],['year','รายปี']].map(([k,l]) => <button key={k} className={period===k?'active':''} onClick={()=>setPeriod(k)}>{l}</button>)}
+          </div>
+        </div>
+      </div>
+
+      {points.length < 2 ? (
+        <div className="notice notice-info" style={{margin:0}}><Icon name="info"/><div className="sm">
+          เริ่มเก็บประวัติการใช้พื้นที่แล้ว ระบบจะบันทึกวันละครั้งโดยอัตโนมัติ — กราฟแนวโน้ม{period==='day'?'รายวัน':period==='month'?'รายเดือน':'รายปี'}จะแสดงเมื่อมีข้อมูลอย่างน้อย 2 {period==='day'?'วัน':period==='month'?'เดือน':'ปี'}
+        </div></div>
+      ) : (
+        <svg viewBox={`0 0 ${W} ${H}`} style={{width:'100%',height:'auto',display:'block'}} role="img" aria-label="กราฟแนวโน้มการใช้พื้นที่ดิสก์">
+          <defs>
+            <linearGradient id="diskArea" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--maroon)" stopOpacity=".22"/>
+              <stop offset="100%" stopColor="var(--maroon)" stopOpacity="0"/>
+            </linearGradient>
+          </defs>
+          {[0, .25, .5, .75, 1].map(f => (
+            <g key={f}>
+              <line x1={PL} x2={W-PR} y1={y(max*f)} y2={y(max*f)} stroke="var(--line)" strokeDasharray={f ? '3 4' : ''}/>
+              <text x={PL-8} y={y(max*f)+4} textAnchor="end" fontSize="10.5" fill="var(--ink-3)">{fmtBytes(max*f)}</text>
+            </g>
+          ))}
+          <path d={area} fill="url(#diskArea)"/>
+          <path d={line} fill="none" stroke="var(--maroon)" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round"/>
+          {points.map((p,i) => (
+            <g key={i}>
+              <circle cx={x(i)} cy={y(p.v)} r={i === points.length-1 ? 4.5 : 3} fill={i === points.length-1 ? 'var(--maroon)' : 'var(--surface)'} stroke="var(--maroon)" strokeWidth="1.8">
+                <title>{p.s}: {fmtBytes(p.v)}{i ? ' (' + (p.v >= points[i-1].v ? '+' : '−') + fmtBytes(Math.abs(p.v - points[i-1].v)) + ')' : ''}</title>
+              </circle>
+              {(i % step === 0 || i === points.length-1) && (points.length - 1 - i >= step || i === points.length-1) &&
+                <text x={x(i)} y={H-8} textAnchor="middle" fontSize="10.5" fill="var(--ink-3)">{p.l}</text>}
+            </g>
+          ))}
+        </svg>
+      )}
+
+      <div className="disk-stats">
+        <div><div className="tiny muted">อัตราเพิ่มเฉลี่ย</div>
+          <b className="tnum">{slope == null ? '—' : (slope >= 0 ? '+' : '−') + fmtBytes(Math.abs(slope)) + ' / วัน'}</b>
+          <div className="tiny faint">{slope == null ? 'ยังมีข้อมูลไม่พอ' : `≈ ${slope >= 0 ? '+' : '−'}${fmtBytes(Math.abs(slope*30))} / เดือน · ${slope >= 0 ? '+' : '−'}${fmtBytes(Math.abs(slope*365))} / ปี`}</div></div>
+        {metric === 'disk' ? (forecast ? forecast.map(f => (
+          <div key={f.r}><div className="tiny muted">{f.r === 1 ? 'คาดว่าดิสก์เต็ม' : `คาดว่าใช้ถึง ${f.r*100}%`}</div>
+            <b style={{color: f.days < 90 ? 'var(--danger)' : f.days < 365 ? 'var(--sla-a)' : 'var(--ok)'}}>{f.txt.split(' (')[0]}</b>
+            <div className="tiny faint">{f.txt.includes('(') ? f.txt.slice(f.txt.indexOf('(')+1, -1) : '—'}</div></div>
+        )) : <div><div className="tiny muted">คาดการณ์วันที่ดิสก์เต็ม</div><b>{slope == null ? '—' : 'ไม่เพิ่มขึ้น'}</b>
+              <div className="tiny faint">{slope == null ? 'ต้องมีข้อมูลอย่างน้อย 2 วัน' : 'ช่วง 90 วันล่าสุดการใช้งานคงที่หรือลดลง'}</div></div>)
+        : <div><div className="tiny muted">ข้อมูลระบบตอนนี้</div><b className="tnum">{points.length ? fmtBytes(points[points.length-1].v) : '—'}</b>
+            <div className="tiny faint">ไฟล์แนบ + ฐานข้อมูล</div></div>}
+      </div>
+      <div className="tiny faint" style={{marginTop:8}}>
+        คำนวณจากข้อมูลรายวัน {span ? `${span + 1} วัน` : ''} (ใช้ช่วง 90 วันล่าสุดในการคาดการณ์) — เป็นค่าประมาณเพื่อวางแผนขยายพื้นที่
+      </div>
     </div>
   );
 }
@@ -292,4 +415,4 @@ function DirAdminDashboard({ cases, officers, setView }) {
   );
 }
 
-Object.assign(window, { GroupedBars, Donut, DiskUsageCard, fmtBytes, DirLegalDashboard, DirAdminDashboard });
+Object.assign(window, { GroupedBars, Donut, DiskUsageCard, DiskTrend, fmtBytes, DirLegalDashboard, DirAdminDashboard });

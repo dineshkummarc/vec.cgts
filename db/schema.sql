@@ -536,3 +536,19 @@ CREATE TABLE IF NOT EXISTS ai_providers (
   updated_at       TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ----------------------------------------------------------------
+-- disk_usage_log: การใช้พื้นที่ดิสก์รายวัน (แถวเดียวต่อวัน — ค่าล่าสุดของวัน)
+--   บันทึกโดย api/disk.php และ api/cron.php · ใช้แสดงแนวโน้ม/คาดการณ์วันที่ดิสก์เต็ม
+-- ----------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS disk_usage_log (
+  log_date       DATE      NOT NULL,
+  total_bytes    BIGINT    NOT NULL DEFAULT 0,
+  used_bytes     BIGINT    NOT NULL DEFAULT 0,
+  free_bytes     BIGINT    NOT NULL DEFAULT 0,
+  uploads_bytes  BIGINT    NOT NULL DEFAULT 0,
+  uploads_files  INT       NOT NULL DEFAULT 0,
+  db_bytes       BIGINT    NOT NULL DEFAULT 0,
+  updated_at     TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (log_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

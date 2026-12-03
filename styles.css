@@ -117,6 +117,11 @@ button { font-family: inherit; cursor: pointer; }
 .dash-row { align-items: stretch; }
 .dash-col { display: flex; flex-direction: column; min-width: 0; }
 .disk-wide { display: grid; grid-template-columns: auto 1fr; gap: 40px; align-items: center; }
+.disk-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 14px; }
+.disk-stats > div { background: var(--surface-2, var(--surface-3)); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+.disk-stats b { display: block; font-size: 15px; margin: 2px 0; }
+.seg.seg-sm { padding: 2px; }
+.seg.seg-sm button { padding: 5px 12px; font-size: 12.5px; }
 .muted { color: var(--ink-2); }
 .faint { color: var(--ink-3); }
 .tiny { font-size: 12.5px; }
