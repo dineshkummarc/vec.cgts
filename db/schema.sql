@@ -192,10 +192,12 @@ CREATE TABLE IF NOT EXISTS case_files (
   sign_note      TEXT         DEFAULT NULL,                  -- ข้อสั่งการที่ประทับในไฟล์
   sha256         CHAR(64)     DEFAULT NULL,
   stamp_meta     TEXT         DEFAULT NULL,                  -- JSON: หน้า/ตำแหน่ง/ขนาดกล่องลงนาม, sha256 ต้นทาง
+  verify_code    VARCHAR(20)  DEFAULT NULL,                  -- ฉบับลงนาม: รหัสตรวจสอบใน QR (verify.php?c=)
   created_at   TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   KEY idx_case_files_case (case_id),
   KEY idx_case_files_parent (parent_file_id),
+  KEY idx_case_files_verify (verify_code),
   CONSTRAINT fk_file_case FOREIGN KEY (case_id) REFERENCES cases (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -576,4 +578,40 @@ CREATE TABLE IF NOT EXISTS user_signatures (
   PRIMARY KEY (id),
   KEY idx_user_sig_user (user_id),
   CONSTRAINT fk_user_sig_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ----------------------------------------------------------------
+-- sign_requests: ขอให้ลงนามต่อกันหลายคนตามลำดับ (ฟีเจอร์ทดลอง)
+--   current_file_id = ฉบับล่าสุดที่ผู้ลงนามคนถัดไปต้องลงนามต่อ
+-- ----------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS sign_requests (
+  id              INT          NOT NULL AUTO_INCREMENT,
+  case_id         VARCHAR(20)  NOT NULL,
+  root_file_id    INT          NOT NULL,
+  current_file_id INT          NOT NULL,
+  created_by      INT          NOT NULL,
+  message         TEXT         DEFAULT NULL,
+  status          VARCHAR(12)  NOT NULL DEFAULT 'pending',   -- pending | done | rejected | cancelled
+  created_at      TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  finished_at     DATETIME     DEFAULT NULL,
+  PRIMARY KEY (id),
+  KEY idx_sign_req_case (case_id),
+  KEY idx_sign_req_root (root_file_id),
+  CONSTRAINT fk_sign_req_case FOREIGN KEY (case_id) REFERENCES cases (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS sign_request_steps (
+  id              INT          NOT NULL AUTO_INCREMENT,
+  request_id      INT          NOT NULL,
+  step_no         INT          NOT NULL,
+  user_id         INT          NOT NULL,
+  status          VARCHAR(12)  NOT NULL DEFAULT 'waiting',   -- waiting | pending | signed | rejected | cancelled
+  signed_file_id  INT          DEFAULT NULL,
+  note            TEXT         DEFAULT NULL,                 -- เหตุผลที่ส่งคืน (ไม่ลงนาม)
+  acted_at        DATETIME     DEFAULT NULL,
+  PRIMARY KEY (id),
+  KEY idx_sign_step_req (request_id, step_no),
+  KEY idx_sign_step_user (user_id, status),
+  CONSTRAINT fk_sign_step_req FOREIGN KEY (request_id) REFERENCES sign_requests (id) ON DELETE CASCADE,
+  CONSTRAINT fk_sign_step_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

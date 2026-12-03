@@ -1,0 +1,150 @@
+<?php
+/* ============================================================
+   verify.php — หน้าสาธารณะตรวจสอบเอกสารที่ลงนามในระบบ (ฟีเจอร์ทดลอง — ระยะ 2)
+   เปิดจาก QR ในกล่องลงนาม: verify.php?c=<รหัสตรวจสอบ 16 ตัว>
+   - ไม่ต้องเข้าสู่ระบบ — แสดงเฉพาะข้อมูลที่จำเป็นต่อการตรวจสอบ (ผู้ลงนาม ตำแหน่ง เวลา SHA-256)
+     ไม่แสดงชื่อไฟล์ เลขเรื่อง หรือข้อสั่งการ (PDPA)
+   - อัปโหลดไฟล์ที่ได้รับมาเพื่อเทียบ SHA-256 กับฉบับที่บันทึกไว้ (ไฟล์ไม่ถูกเก็บ)
+   ============================================================ */
+require_once __DIR__ . '/config/db.php';
+require_once __DIR__ . '/config/timezone.php';
+cgts_db_tz();
+ini_set('display_errors', '0');
+header('Content-Type: text/html; charset=utf-8');
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: DENY');
+header('Referrer-Policy: no-referrer');
+header("Content-Security-Policy: default-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; form-action 'self'");
+
+function h($s): string { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
+function th_dt(?string $dt): string {
+    if (!$dt) return '-';
+    $t = strtotime($dt);
+    $m = ['','ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'][(int)date('n', $t)];
+    return date('j', $t) . " {$m} " . (date('Y', $t) + 543) . ' เวลา ' . date('H:i', $t) . ' น.';
+}
+
+$code = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string)($_REQUEST['c'] ?? '')));
+$doc = null; $error = ''; $check = null; $newer = false;
+
+if ($code !== '') {
+    if (!preg_match('/^[A-Z2-9]{16}$/', $code)) $error = 'รูปแบบรหัสตรวจสอบไม่ถูกต้อง';
+    else {
+        try {
+            $db = getDB();
+            $q = $db->prepare("SELECT f.id, f.stored_name, f.signed_at, f.sha256, f.stamp_meta, u.display_name
+                                 FROM case_files f LEFT JOIN users u ON u.id = f.signed_by
+                                WHERE f.verify_code = ? AND f.kind = 'signed'");
+            $q->execute([$code]);
+            $doc = $q->fetch() ?: null;
+            if (!$doc) $error = 'ไม่พบเอกสารที่มีรหัสตรวจสอบนี้ในระบบ';
+            else {
+                $n = $db->prepare("SELECT COUNT(*) FROM case_files WHERE source_file_id = ? AND kind = 'signed'");
+                $n->execute([$doc['id']]);
+                $newer = (int)$n->fetchColumn() > 0;
+            }
+            try {
+                $db->prepare('INSERT INTO audit_log (user_id, action, target_id, detail, ip) VALUES (NULL, ?, ?, ?, ?)')
+                   ->execute(['verify_lookup', $doc ? 'file:' . $doc['id'] : null, $code . ($doc ? '' : ' (ไม่พบ)'), $_SERVER['REMOTE_ADDR'] ?? null]);
+            } catch (Throwable) {}
+        } catch (Throwable) { $error = 'ระบบตรวจสอบไม่พร้อมใช้งานชั่วคราว'; }
+    }
+}
+
+// เทียบไฟล์ที่อัปโหลด (คำนวณ SHA-256 แล้วลบทิ้งทันที)
+if ($doc && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    $up = $_FILES['file'] ?? null;
+    if (!$up || ($up['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file($up['tmp_name'])) {
+        $check = ['ok' => false, 'msg' => 'อัปโหลดไฟล์ไม่สำเร็จ หรือไฟล์ใหญ่เกินกำหนด'];
+    } else {
+        $hash = hash_file('sha256', $up['tmp_name']);
+        @unlink($up['tmp_name']);
+        $check = hash_equals((string)$doc['sha256'], $hash)
+            ? ['ok' => true, 'msg' => 'ไฟล์ตรงกับฉบับลงนามที่บันทึกไว้ในระบบทุกไบต์ — ไม่ถูกแก้ไขหลังลงนาม', 'hash' => $hash]
+            : ['ok' => false, 'msg' => 'ไฟล์ไม่ตรงกับฉบับลงนามที่บันทึกไว้ — อาจถูกแก้ไข บันทึกซ้ำ หรือเป็นคนละฉบับ', 'hash' => $hash];
+    }
+}
+
+$meta = $doc ? (json_decode((string)$doc['stamp_meta'], true) ?: []) : [];
+$type = $doc ? (preg_match('/\.pdf$/i', (string)$doc['stored_name']) ? 'PDF' : 'รูปภาพ') : '';
+$fmt  = fn($c) => implode('-', str_split($c, 4));
+?><!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>ตรวจสอบเอกสารลงนาม</title>
+<style>
+  :root { --maroon:#7a1f2b; --ink:#1f1a1c; --muted:#6b6266; --line:#e6dfe1; --ok:#15803d; --danger:#b91c1c; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Sarabun","TH Sarabun New",Tahoma,sans-serif; background:#f6f2f3; color:var(--ink); font-size:16px; line-height:1.55; }
+  .wrap { max-width:640px; margin:0 auto; padding:28px 16px 48px; }
+  .brand { display:flex; align-items:center; gap:10px; color:var(--maroon); font-weight:700; font-size:18px; margin-bottom:18px; }
+  .brand .dot { width:34px; height:34px; border-radius:9px; background:var(--maroon); color:#fff; display:flex; align-items:center; justify-content:center; font-size:18px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:20px 22px; margin-bottom:16px; box-shadow:0 1px 3px rgba(0,0,0,.04); }
+  h1 { font-size:20px; margin:0 0 4px; } .muted { color:var(--muted); font-size:14px; }
+  form.row { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; }
+  input[type=text] { flex:1; min-width:200px; padding:10px 12px; border:1px solid var(--line); border-radius:9px; font:inherit; letter-spacing:.06em; text-transform:uppercase; }
+  input[type=file] { flex:1; min-width:200px; font:inherit; font-size:14px; }
+  button { padding:10px 18px; border:0; border-radius:9px; background:var(--maroon); color:#fff; font:inherit; font-weight:600; cursor:pointer; }
+  .status { display:flex; gap:12px; align-items:flex-start; padding:14px 16px; border-radius:11px; margin-bottom:14px; }
+  .status.ok { background:#ecfdf3; color:var(--ok); border:1px solid #bbf7d0; }
+  .status.bad { background:#fef2f2; color:var(--danger); border:1px solid #fecaca; }
+  .status.warn { background:#fffbeb; color:#92400e; border:1px solid #fde68a; }
+  .status b { display:block; font-size:16.5px; }
+  dl { display:grid; grid-template-columns:150px 1fr; gap:8px 14px; margin:0; font-size:15px; }
+  dt { color:var(--muted); } dd { margin:0; word-break:break-all; }
+  .mono { font-family:ui-monospace,Consolas,monospace; font-size:13px; }
+  @media (max-width:520px) { dl { grid-template-columns:1fr; gap:2px; } dd { margin-bottom:8px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand"><span class="dot">✓</span> ตรวจสอบเอกสารลงนามอิเล็กทรอนิกส์</div>
+
+  <div class="card">
+    <h1>รหัสตรวจสอบเอกสาร</h1>
+    <div class="muted">สแกน QR ในกล่องลงนาม หรือกรอกรหัส 16 ตัวที่พิมพ์อยู่ใต้ QR</div>
+    <form class="row" method="get" action="">
+      <input type="text" name="c" value="<?= h($code ? $fmt($code) : '') ?>" placeholder="XXXX-XXXX-XXXX-XXXX" maxlength="24" autocomplete="off" required>
+      <button type="submit">ตรวจสอบ</button>
+    </form>
+  </div>
+
+<?php if ($error): ?>
+  <div class="status bad"><div><b><?= h($error) ?></b><span class="muted">ตรวจสอบรหัสอีกครั้ง หรือติดต่อหน่วยงานผู้ออกเอกสาร</span></div></div>
+<?php elseif ($doc): ?>
+  <div class="card">
+    <div class="status ok"><div><b>พบเอกสารลงนามนี้ในระบบ</b>รหัส <?= h($fmt($code)) ?></div></div>
+<?php if ($newer): ?>
+    <div class="status warn"><div><b>ฉบับนี้มีการลงนามต่อแล้ว</b>มีผู้ลงนามเพิ่มเติมในฉบับที่ใหม่กว่า — ฉบับที่ท่านถืออยู่อาจยังไม่ใช่ฉบับล่าสุด</div></div>
+<?php endif; ?>
+    <dl>
+      <dt>ผู้ลงนาม</dt><dd><?= h($meta['signer_name'] ?? '' ?: ($doc['display_name'] ?? '-')) ?></dd>
+<?php if (!empty($meta['signer_position'])): ?>
+      <dt>ตำแหน่ง</dt><dd><?= h($meta['signer_position']) ?></dd>
+<?php endif; ?>
+      <dt>ลงนามเมื่อ</dt><dd><?= h(th_dt($doc['signed_at'])) ?></dd>
+      <dt>ชนิดเอกสาร</dt><dd><?= h($type) ?><?= !empty($meta['version']) ? ' · ฉบับลงนามที่ ' . (int)$meta['version'] : '' ?></dd>
+      <dt>SHA-256</dt><dd class="mono"><?= h($doc['sha256']) ?></dd>
+    </dl>
+  </div>
+
+  <div class="card">
+    <h1 style="font-size:17px">เทียบไฟล์ที่ได้รับ</h1>
+    <div class="muted">เลือกไฟล์ที่ได้รับมาเพื่อตรวจว่าตรงกับฉบับที่ลงนามในระบบหรือไม่ — ระบบคำนวณค่า SHA-256 แล้วลบไฟล์ทันที ไม่จัดเก็บ</div>
+<?php if ($check): ?>
+    <div class="status <?= $check['ok'] ? 'ok' : 'bad' ?>" style="margin-top:12px"><div><b><?= $check['ok'] ? 'ตรงกัน' : 'ไม่ตรงกัน' ?></b><?= h($check['msg']) ?>
+      <?php if (!empty($check['hash'])): ?><div class="mono" style="margin-top:4px;color:var(--muted)">ไฟล์ที่ตรวจ: <?= h($check['hash']) ?></div><?php endif; ?></div></div>
+<?php endif; ?>
+    <form class="row" method="post" enctype="multipart/form-data" action="?c=<?= h($code) ?>">
+      <input type="file" name="file" accept=".pdf,image/*" required>
+      <button type="submit">เทียบไฟล์</button>
+    </form>
+  </div>
+  <div class="muted" style="text-align:center">ลายมือชื่ออิเล็กทรอนิกส์ตาม พ.ร.บ.ว่าด้วยธุรกรรมทางอิเล็กทรอนิกส์ — ระบบทดลอง</div>
+<?php endif; ?>
+</div>
+</body>
+</html>

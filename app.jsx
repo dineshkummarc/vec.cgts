@@ -417,6 +417,8 @@ function navFor(role, counts, user) {
   list.splice(1, 0, {v:"circulars", ic:"send", l:"หนังสือเวียน", count:counts.circularsUnread});
   /* เมนู "เรื่องที่ผ่านมือฉัน" ให้บุคลากรทุกบทบาท — ต่อจากเมนูหนังสือเวียน */
   list.splice(2, 0, {v:"my-history", ic:"clock", l:"เรื่องที่ผ่านมือฉัน"});
+  /* เอกสารรอลงนาม (ทดลอง) — แสดงเฉพาะเมื่อมีเอกสารถึงลำดับลงนาม หรือกำลังเปิดหน้านี้อยู่ */
+  if (counts.signQueue > 0 || counts.signQueueOpen) list.splice(3, 0, {v:"sign-queue", ic:"stamp", l:"เอกสารรอลงนาม", count:counts.signQueue});
   /* ผู้ที่ได้รับสิทธิ์จัดการผู้ใช้ (can_manage_users) ต้องเห็นเมนูนี้ทุกบทบาท — เพิ่มให้ถ้าเมนูของบทบาทยังไม่มี */
   if (canManageUsers(user) && !list.some(n => n.v === "users")) {
     const gi = list.findIndex(n => n.sec === "กลุ่ม");
@@ -782,7 +784,7 @@ function ProfileModal({ user, onSave, onClose }) {
 }
 
 /* ---------------- User menu (dropdown) ---------------- */
-function UserMenu({ user, role, roleLabels, onEditProfile, onSecurity, onDelegate, onSignatures, onLogout, onSwitchRole, size = "md" }) {
+function UserMenu({ user, role, roleLabels, onEditProfile, onSecurity, onDelegate, onSignatures, onSignQueue, onLogout, onSwitchRole, size = "md" }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
@@ -858,6 +860,11 @@ function UserMenu({ user, role, roleLabels, onEditProfile, onSecurity, onDelegat
               <Icon name="stamp" style={{width:16,height:16}}/> ลายเซ็นของฉัน
             </button>
           )}
+          {onSignQueue && (
+            <button className="nav-item" onClick={()=>{ setOpen(false); onSignQueue(); }}>
+              <Icon name="send" style={{width:16,height:16}}/> คำขอลงนามเอกสาร
+            </button>
+          )}
           {onDelegate && user.can_delegate && (
             <button className="nav-item" onClick={()=>{ setOpen(false); onDelegate(); }}>
               <Icon name="users" style={{width:16,height:16}}/> ผู้ทำหน้าที่แทน
@@ -888,6 +895,7 @@ const NOTIF_TYPE_LABEL = {
   over_7:'เกินกำหนด 7 วัน',       over_weekly:'แจ้งเตือนซ้ำรายสัปดาห์',
   escalate_7:'Escalate ≥7 วัน',   escalate_15:'Escalate ≥15 วัน',
   escalate_30:'Escalate ≥30 วัน',
+  sign_request:'ขอให้ลงนามเอกสาร', sign_done:'ลงนามครบทุกคน', sign_rejected:'เอกสารถูกส่งคืน',
 };
 
 /* ── เสียงกระดิ่งแจ้งเตือน (WebAudio — ไม่ต้องใช้ไฟล์เสียง) · ตั้งค่าเก็บในเบราว์เซอร์ของผู้ใช้ ── */
@@ -931,7 +939,7 @@ function playChime(force) {
   });
 }
 
-function NotificationBell({ onOpenCase, onOpenCircular }) {
+function NotificationBell({ onOpenCase, onOpenCircular, onOpenSignQueue }) {
   const [items,  setItems]  = useState([]);
   const [unread, setUnread] = useState(0);
   const [open,   setOpen]   = useState(false);
@@ -979,6 +987,7 @@ function NotificationBell({ onOpenCase, onOpenCircular }) {
       if (cid && onOpenCircular) { setOpen(false); onOpenCircular(cid); }
       return;
     }
+    if (item.notif_type === 'sign_request' && onOpenSignQueue) { setOpen(false); onOpenSignQueue(); return; }
     if (item.case_id && onOpenCase) { setOpen(false); onOpenCase(item.case_id); }
   };
 
@@ -1001,6 +1010,8 @@ function NotificationBell({ onOpenCase, onOpenCircular }) {
   const notifColor = (type) => {
     if (type === 'assigned')           return 'var(--ok)';
     if (type === 'circular')           return 'var(--info)';
+    if (type === 'sign_request')       return 'var(--accent)';
+    if (type === 'sign_done')          return 'var(--ok)';
     if (type?.startsWith('pre'))       return 'var(--warn)';
     if (type?.startsWith('escalate'))  return '#9333ea';
     return 'var(--danger)';
@@ -1137,6 +1148,13 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
   }, []);
   useEffect(() => { loadCircUnread(); const t = setInterval(loadCircUnread, 60000); return () => clearInterval(t); }, [loadCircUnread]);
 
+  // เอกสารที่ถึงลำดับลงนามของผู้ใช้ (ทดลอง — badge เมนู "เอกสารรอลงนาม")
+  const [signQueue, setSignQueue] = useState(0);
+  const loadSignQueue = useCallback(() => {
+    api.getSignQueueCount().then(r => setSignQueue(r.pending || 0)).catch(() => {});
+  }, []);
+  useEffect(() => { loadSignQueue(); const t = setInterval(loadSignQueue, 60000); return () => clearInterval(t); }, [loadSignQueue]);
+
   const refreshCases = async () => {
     const fresh = await api.getCases().catch(() => cases);
     setCases(fresh);
@@ -1159,6 +1177,8 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
         }).length
       : pendingProposals.length + ((role === 'dir_admin' || role === 'admin') ? cases.filter(c => c.boss_since).length : 0),
     circularsUnread: circUnread,
+    signQueue,
+    signQueueOpen: view === "sign-queue",
   };
   const nav    = navFor(role, counts, user);
   /* รีเฟรชหน้า (F5 / สลับบทบาท) → คงหน้าจอโหลดแบบโลโก้ต่อจนข้อมูลชุดแรกพร้อม แทน skeleton
@@ -1191,6 +1211,7 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
     backup:"สำรองข้อมูล",
     calendar:"ปฏิทินการดำเนินงาน",
     circulars:"หนังสือเวียน",
+    "sign-queue":"เอกสารรอลงนาม",
     "ai-settings":"ตั้งค่าระบบ · ผู้ช่วย AI", system:"ตั้งค่าระบบ", "system-security":"ตั้งค่าระบบ · ความปลอดภัย",
     "system-upload":"ตั้งค่าระบบ · ไฟล์อัปโหลด", "system-case":"ตั้งค่าระบบ · รหัสสำนวน / เลขรับ", "system-database":"ตั้งค่าระบบ · ฐานข้อมูล",
     "agencies":"หน่วยงานที่ส่งเรื่อง", "ext-agencies":"หน่วยงานภายนอก (ส่งรายงาน)",
@@ -1203,6 +1224,8 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
   } else if (view === "case-detail") {
     content = <CaseDetail key={sel} cid={sel} cases={cases} officers={officers} back={()=>setView(detailFrom || (isDirLegal(role) ? "proposals" : "cases"))} updateCase={updateCase} role={role}
       currentUser={user} onCaseDeleted={id=>setCases(cs=>cs.filter(c=>c.id!==id))} onRefresh={refreshCases} onOpenCase={openCase}/>;
+  } else if (view === "sign-queue") {
+    content = <SignQueuePage currentUser={user} onOpenCase={openCase} onChanged={loadSignQueue}/>;
   } else if (view === "exec") {
     content = <ExecDashboard currentUser={user} onOpenCase={openCase}/>;
   } else if (view === "proposals") {
@@ -1406,8 +1429,8 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
           </div>
           <div className="vcenter" style={{gap:8}}>
             <ThemeToggle theme={theme} setTheme={setTheme}/>
-            <NotificationBell onOpenCase={openCase} onOpenCircular={openCircular}/>
-            <UserMenu user={user} role={role} roleLabels={roleLabels} onEditProfile={()=>setShowProfile(true)} onSecurity={()=>setShowSecurity(true)} onDelegate={()=>setShowDelegate(true)} onSignatures={()=>setShowSignatures(true)} onLogout={handleLogout} onSwitchRole={handleSwitchRole} size="sm"/>
+            <NotificationBell onOpenCase={openCase} onOpenCircular={openCircular} onOpenSignQueue={()=>setView("sign-queue")}/>
+            <UserMenu user={user} role={role} roleLabels={roleLabels} onEditProfile={()=>setShowProfile(true)} onSecurity={()=>setShowSecurity(true)} onDelegate={()=>setShowDelegate(true)} onSignatures={()=>setShowSignatures(true)} onSignQueue={()=>setView("sign-queue")} onLogout={handleLogout} onSwitchRole={handleSwitchRole} size="sm"/>
           </div>
         </div>
         <div className="content">

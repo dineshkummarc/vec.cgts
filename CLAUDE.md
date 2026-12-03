@@ -121,5 +121,11 @@ The API enforces this: `GET /api/cases.php` filters rows server-side based on `$
 - `api/ai_chat.php` only proxies to the LLM. **Tool calls run in the browser** (`aiRunTool` in `ai-assistant.jsx`) through the normal `api{}` wrappers, so every data access goes through `require_auth` and the user's role. Add new tools in both `ai_tool_defs()` (PHP schema) and `aiRunTool()` (JS executor).
 - Forms get an "AI ช่วยกรอก" button with `<AiAssistButton id title fields values apply context/>`; the same spec registers the form so the chat's `fill_form` tool can fill it.
 
+### File signing (experimental, optional — `signature.jsx`, `api/file_sign.php`, `api/sign_requests.php`, `api/_sign.php`, `verify.php`)
+- Stamps are composed on a canvas in the browser (Thai text renders correctly) and embedded with pdf-lib; the original `case_files` row is never modified — every signing inserts a new `kind='signed'` row (`parent_file_id` = root original, `source_file_id` = the file signed on).
+- Up to 5 encrypted signatures per user (`user_signatures`); signing re-checks the password.
+- Sequential multi-signer requests: `sign_requests` + `sign_request_steps` (waiting → pending → signed/rejected/cancelled); `file_sign.php` with `request_step` advances to the next signer.
+- QR verification: `case_files.verify_code` (16 chars `[A-Z2-9]`) → public `verify.php?c=` shows signer/time/SHA-256 only (no filename, case id or note) and compares an uploaded file's hash.
+
 ### Impersonation
 Admin can impersonate any non-admin user via `POST /api/impersonate.php`. The session stores `impersonator_id` and `impersonator_name`; `index.php` injects `is_impersonating: true` into `__INITIAL_USER__`. A banner is shown in `AdminApp`.

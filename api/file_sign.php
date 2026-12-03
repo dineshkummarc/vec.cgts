@@ -9,11 +9,14 @@
      note          — ข้อสั่งการ (อาจว่างได้)
      meta          — JSON ตำแหน่ง/ขนาดกล่องลงนาม (บันทึกเพื่อตรวจสอบย้อนหลัง)
      file          — ไฟล์ที่ประทับกล่องลงนามแล้ว (ประกอบในเบราว์เซอร์ด้วย pdf-lib / canvas)
+     verify_code   — (ระยะ 2) รหัสตรวจสอบ 16 ตัวที่ฝังใน QR ของกล่องลงนาม → verify.php?c=
+     request_step  — (ระยะ 2) ลงนามตามคำขอลงนาม: id ของขั้น (sign_request_steps) ที่ถึงลำดับผู้ใช้
 
    ไฟล์ต้นฉบับไม่ถูกแก้ไขหรือเขียนทับเด็ดขาด — ทุกการลงนามสร้าง "ฉบับลงนาม" ใหม่ใน case_files
    (kind='signed', parent_file_id = ต้นฉบับ, source_file_id = ไฟล์ที่นำมาลงนาม) พร้อม SHA-256 ของทั้งสองไฟล์
    ============================================================ */
 require_once __DIR__ . '/_common.php';
+require_once __DIR__ . '/_sign.php';
 
 $auth = require_auth();
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') err('Method not allowed', 405);
@@ -28,6 +31,9 @@ $sigId  = (int)($_POST['signature_id'] ?? 0);
 $pass   = (string)($_POST['password'] ?? '');
 $note   = trim((string)($_POST['note'] ?? ''));
 $metaIn = json_decode((string)($_POST['meta'] ?? '{}'), true);
+$stepId = (int)($_POST['request_step'] ?? 0);
+$vcode  = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string)($_POST['verify_code'] ?? '')));
+$phase2 = sign_phase2_ready($db);
 if (!$fileId) err('ต้องระบุไฟล์ที่ลงนาม', 422);
 if (mb_strlen($note) > 2000) err('ข้อสั่งการยาวเกิน 2,000 ตัวอักษร', 422);
 
@@ -38,13 +44,29 @@ $src = $q->fetch();
 if (!$src) err('ไม่พบไฟล์', 404);
 $caseId = $src['case_id'];
 
-if (in_array($auth['role'], ['officer', 'secretary'], true)) {   // นิติกร/เจ้าหน้าที่: เฉพาะเรื่องของตน
-    $o = $db->prepare("SELECT officer_id FROM users WHERE id = ?");
-    $o->execute([$uid]);
-    $myOfficer = (string)($o->fetchColumn() ?: '');
-    $lw = '';
-    try { $l = $db->prepare("SELECT lawyer_id FROM cases WHERE id = ?"); $l->execute([$caseId]); $lw = (string)($l->fetchColumn() ?: ''); } catch (Throwable) {}
-    if ($myOfficer === '' || !in_array($myOfficer, [(string)$src['assignee_id'], $lw], true)) err('ไม่มีสิทธิ์ลงนามในไฟล์ของเรื่องนี้', 403);
+/* ── ลงนามตามคำขอ: ต้องเป็นขั้นที่ถึงลำดับของผู้ใช้ และลงนามบนฉบับล่าสุดของคำขอ ── */
+$step = null;
+if ($stepId) {
+    if (!$phase2) err('ระบบยังไม่รองรับคำขอลงนาม (รอปรับโครงสร้างฐานข้อมูล — โหลดหน้าระบบใหม่)', 409);
+    $st = $db->prepare("SELECT s.*, r.current_file_id, r.status AS req_status, r.case_id AS req_case
+                          FROM sign_request_steps s JOIN sign_requests r ON r.id = s.request_id WHERE s.id = ?");
+    $st->execute([$stepId]);
+    $step = $st->fetch();
+    if (!$step || (int)$step['user_id'] !== $uid) err('ไม่พบคำขอลงนามของท่าน', 404);
+    if ($step['req_status'] !== 'pending' || $step['status'] !== 'pending') err('คำขอลงนามนี้ไม่อยู่ในลำดับรอลงนามของท่านแล้ว', 409);
+    if ((int)$step['current_file_id'] !== $fileId) err('มีผู้ลงนามในฉบับใหม่กว่าแล้ว — กรุณาเปิดคำขอลงนามใหม่อีกครั้ง', 409);
+}
+// ผู้ที่ถูกขอให้ลงนามลงนามได้แม้ไม่ใช่ผู้รับผิดชอบเรื่อง — นอกนั้นนิติกร/เจ้าหน้าที่ลงนามได้เฉพาะเรื่องของตน
+if (!$step && !sign_can_access_case($db, $auth, $caseId)) err('ไม่มีสิทธิ์ลงนามในไฟล์ของเรื่องนี้', 403);
+
+if ($vcode !== '') {
+    if (!$phase2) $vcode = '';
+    elseif (!preg_match('/^[A-Z2-9]{16}$/', $vcode)) err('รหัสตรวจสอบไม่ถูกต้อง', 422);
+    else {
+        $vc = $db->prepare("SELECT 1 FROM case_files WHERE verify_code = ?");
+        $vc->execute([$vcode]);
+        if ($vc->fetchColumn()) err('รหัสตรวจสอบซ้ำ — กรุณาลงนามอีกครั้ง', 409);
+    }
 }
 
 $srcExt = strtolower(pathinfo((string)$src['stored_name'], PATHINFO_EXTENSION));
@@ -105,24 +127,25 @@ $meta = [
     'signer_name' => mb_substr((string)($metaIn['name'] ?? ''), 0, 200),
     'signer_position' => mb_substr((string)($metaIn['position'] ?? ''), 0, 200),
     'version' => $ver,
+    'request_step' => $step ? (int)$step['id'] : null,
 ];
 
-$db->prepare("INSERT INTO case_files (case_id, filename, stored_name, size_label, cls, kind, parent_file_id, source_file_id,
-              signed_by, signed_at, sign_note, sha256, stamp_meta) VALUES (?,?,?,?,?, 'signed', ?,?,?, NOW(), ?,?,?)")
-   ->execute([$caseId, $filename, $storedName, $sizeLabel, $src['cls'] ?: 'public', $rootId, (int)$src['id'],
-              $uid, $note !== '' ? $note : null, $newHash, json_encode($meta, JSON_UNESCAPED_UNICODE)]);
+if ($phase2) {
+    $db->prepare("INSERT INTO case_files (case_id, filename, stored_name, size_label, cls, kind, parent_file_id, source_file_id,
+                  signed_by, signed_at, sign_note, sha256, stamp_meta, verify_code) VALUES (?,?,?,?,?, 'signed', ?,?,?, NOW(), ?,?,?,?)")
+       ->execute([$caseId, $filename, $storedName, $sizeLabel, $src['cls'] ?: 'public', $rootId, (int)$src['id'],
+                  $uid, $note !== '' ? $note : null, $newHash, json_encode($meta, JSON_UNESCAPED_UNICODE), $vcode !== '' ? $vcode : null]);
+} else {
+    $db->prepare("INSERT INTO case_files (case_id, filename, stored_name, size_label, cls, kind, parent_file_id, source_file_id,
+                  signed_by, signed_at, sign_note, sha256, stamp_meta) VALUES (?,?,?,?,?, 'signed', ?,?,?, NOW(), ?,?,?)")
+       ->execute([$caseId, $filename, $storedName, $sizeLabel, $src['cls'] ?: 'public', $rootId, (int)$src['id'],
+                  $uid, $note !== '' ? $note : null, $newHash, json_encode($meta, JSON_UNESCAPED_UNICODE)]);
+}
 $newId = (int)$db->lastInsertId();
 
-// ไทม์ไลน์
-$thM = ['','ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'][(int)date('n')];
-try {
-    $ord = $db->prepare('SELECT COALESCE(MAX(sort_order),0)+1 FROM case_events WHERE case_id = ?');
-    $ord->execute([$caseId]);
-    $db->prepare("INSERT INTO case_events (case_id, title, actor, moment, detail, ev_status, icon, sort_order, started_at)
-                  VALUES (?, 'ลงนามเอกสาร', ?, ?, ?, 'done', 'stamp', ?, NOW())")
-       ->execute([$caseId, $me['display_name'], date('j') . " {$thM} " . (date('Y') + 543),
-                  "ไฟล์: {$rootName} → {$filename}" . ($note !== '' ? "\nข้อสั่งการ: {$note}" : ''), $ord->fetchColumn()]);
-} catch (Throwable) {}
+sign_timeline($db, $caseId, 'ลงนามเอกสาร', $me['display_name'],
+    "ไฟล์: {$rootName} → {$filename}" . ($note !== '' ? "\nข้อสั่งการ: {$note}" : ''));
+if ($step) sign_request_advance($db, $step, $newId, $me['display_name']);
 
-audit('file_sign', $caseId, "file={$src['id']} → {$newId} sha256={$newHash}");
+audit('file_sign', $caseId, "file={$src['id']} → {$newId} sha256={$newHash}" . ($step ? " request_step={$step['id']}" : ''));
 json_out(['ok' => true, 'id' => $newId, 'filename' => $filename, 'sha256' => $newHash], 201);

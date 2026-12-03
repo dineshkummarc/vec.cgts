@@ -1714,7 +1714,9 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
   const [approveOpen, setApproveOpen] = useState(false);
   const [caseProposal, setCaseProposal] = useState(null); // ข้อเสนอรอพิจารณาของเรื่องนี้ (dir_admin)
   const [pdfModal, setPdfModal] = useState(null); // {url, filename}
-  const [signFile, setSignFile] = useState(null);  // ลงนามในไฟล์ (ทดลอง)
+  const [signFile, setSignFile] = useState(null);  // ลงนามในไฟล์ (ทดลอง) — {...file, _step} เมื่อลงนามตามคำขอ
+  const [signReq, setSignReq] = useState(null);    // ขอให้ลงนามต่อกันหลายคน (ทดลอง — ระยะ 2)
+  const [signReqKey, setSignReqKey] = useState(0);
   const [splitBusy, setSplitBusy] = useState(false); // แยกเรื่องย่อยของกลุ่มร่วมดำเนินการ
   const [bossMode, setBossMode] = useState(null);   // ผอ.สำนัก: 'external' | 'return'
   const [extAct, setExtAct] = useState(null);       // หัวหน้าธุรการ: 'dispatch' | 'sign' | 'return'
@@ -1901,6 +1903,12 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
             </>}
             {tab==="files" && <div className="grid" style={{gap:10}}>
               <div className="notice notice-info"><Icon name="shieldCheck"/><div>ไฟล์เก็บนอก web root · ตรวจไวรัสแล้ว · ดาวน์โหลดต้องตรวจสิทธิ์ซ้ำและบันทึก Audit</div></div>
+              <CaseSignRequests caseId={c.id} reloadKey={signReqKey} currentUser={currentUser}
+                onSign={(r, step)=>{
+                  const f = (c.files||[]).find(x => String(x.id) === String(r.current_file_id));
+                  if (f) setSignFile({ ...f, _step: step.id }); else alert('ไม่พบไฟล์ฉบับล่าสุด — กรุณาโหลดหน้าใหม่');
+                }}
+                onChanged={async ()=>{ try { setC(await api.getCase(c.id)); } catch {} }}/>
               {orderSignedFiles(c.files).map(({f, child},i)=>{
                 const base = window.__APP_BASE__ || '';
                 const isPdf = f.sn ? f.sn.toLowerCase().endsWith('.pdf') || f.n.toLowerCase().endsWith('.pdf') : f.n.toLowerCase().endsWith('.pdf');
@@ -1918,6 +1926,8 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
                       {signed && <span className="tiny muted" style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}} title={f.sign_note ? 'ข้อสั่งการ: ' + f.sign_note : undefined}>
                         ลงนามโดย {f.signed_by_name || '-'}{f.signed_at ? ' · ' + thDate(String(f.signed_at).slice(0,10)) + ' ' + String(f.signed_at).slice(11,16) + ' น.' : ''}{f.sign_note ? ' · ' + f.sign_note : ''}</span>}
                     </span>
+                    {signed && f.verify_code && <a href={base + '/verify.php?c=' + f.verify_code} target="_blank" rel="noopener noreferrer" className="badge badge-info"
+                      style={{fontSize:11,textDecoration:'none'}} title={'เปิดหน้าตรวจสอบเอกสาร · รหัส ' + String(f.verify_code).replace(/(.{4})(?=.)/g, '$1-')}>ตรวจสอบ</a>}
                     {signed ? <span className="badge badge-ok" style={{fontSize:11}} title={f.sha256 ? 'SHA-256: ' + f.sha256 : undefined}>ฉบับลงนาม</span>
                       : (c.files||[]).some(x => x.kind === 'signed' && x.parent === f.id) && <span className="badge" style={{fontSize:11}}>ต้นฉบับ</span>}
                     <span className={"badge "+(CLASS[f.c]||CLASS.public).c} style={{fontSize:11}}>{(CLASS[f.c]||CLASS.public).l}</span>
@@ -1938,6 +1948,11 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
                         <Icon name="stamp" style={{width:15,height:15,color:'var(--accent)'}}/>
                       </button>
                     )}
+                    {fileUrl && f.id && signCanSign(f) && (
+                      <button className="icon-btn" style={{width:30,height:30}} title="ขอให้ลงนามต่อกันหลายคนตามลำดับ (ทดลอง)" onClick={()=>setSignReq(f)}>
+                        <Icon name="send" style={{width:15,height:15,color:'var(--accent)'}}/>
+                      </button>
+                    )}
                   </div>
                   </React.Fragment>
                 );
@@ -1945,8 +1960,11 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
               {(!c.files||c.files.length===0) && <div className="muted sm" style={{padding:'12px 0'}}>ยังไม่มีไฟล์แนบ</div>}
             </div>}
             {pdfModal && <PdfModal url={pdfModal.url} filename={pdfModal.filename} onClose={()=>setPdfModal(null)}/>}
-            {signFile && <SignFileModal file={signFile} currentUser={currentUser} onClose={()=>setSignFile(null)}
-              onDone={async ()=>{ setSignFile(null); try { setC(await api.getCase(c.id)); } catch {} }}/>}
+            {signFile && <SignFileModal file={signFile} currentUser={currentUser} prior={signPriorFromFiles(c.files, signFile)} requestStep={signFile._step || null}
+              onClose={()=>setSignFile(null)}
+              onDone={async ()=>{ setSignFile(null); setSignReqKey(k => k + 1); try { setC(await api.getCase(c.id)); } catch {} }}/>}
+            {signReq && <SignRequestModal file={signReq} onClose={()=>setSignReq(null)}
+              onDone={async ()=>{ setSignReq(null); setSignReqKey(k => k + 1); try { setC(await api.getCase(c.id)); } catch {} }}/>}
             {tab==="timeline" && (canEditSla || c.sla_override) && (c.steps||[]).length > 0 && (
               <div className="vcenter between" style={{gap:8,marginBottom:10,flexWrap:'wrap'}}>
                 <span className="sm muted">{c.sla_override ? <><Icon name="clock" style={{width:13,height:13,verticalAlign:-2}}/> เรื่องนี้ใช้ SLA ที่ปรับเฉพาะเรื่อง</> : 'ใช้ SLA ตามค่าเริ่มต้นของระบบ'}</span>

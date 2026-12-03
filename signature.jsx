@@ -3,6 +3,9 @@
    - SignatureManagerModal : ลายเซ็นของฉัน (วาด / อัปโหลด สูงสุด 5 ลายเซ็น)
    - SignFileModal         : วางกล่องลงนาม (ข้อสั่งการ + ลายเซ็น + ชื่อ ตำแหน่ง วันที่) บนหน้าเอกสาร แล้วบันทึกเป็น "ฉบับลงนาม"
    - orderSignedFiles      : เรียงไฟล์ให้ฉบับลงนามอยู่ใต้ต้นฉบับ
+   ระยะ 2:
+   - SignRequestModal / CaseSignRequests / SignQueuePage : ขอให้ลงนามต่อกันหลายคนตามลำดับ (api/sign_requests.php)
+   - กล่องลงนามมี QR + รหัสตรวจสอบ → verify.php?c=  · จำตำแหน่งกล่องล่าสุด · วางต่อใต้กล่องของผู้ลงนามก่อนหน้า
    ไฟล์ต้นฉบับไม่ถูกแก้ไข — ฉบับลงนามถูกสร้างใหม่ทุกครั้ง (api/file_sign.php)
    ข้อความภาษาไทยในกล่องลงนามวาดด้วย canvas ของเบราว์เซอร์ (จัดสระ/วรรณยุกต์ถูกต้อง) แล้วฝังเป็นภาพ
    ============================================================ */
@@ -13,6 +16,8 @@ const SIGN_LIBS = {
             worker: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js', global: 'pdfjsLib' },
   pdflib: { src: 'https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js',
             sri: 'sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI', global: 'PDFLib' },
+  qr:     { src: 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js',
+            sri: 'sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1', global: 'qrcode' },
 };
 const SIGN_FONT = '"TH Sarabun New", "THSarabunNew", Sarabun, Tahoma, sans-serif';
 const SIGN_INK  = '#1d3b8f';
@@ -32,7 +37,7 @@ function signLoadLib(key) {
       if (key === 'pdfjs') g.GlobalWorkerOptions.workerSrc = lib.worker;
       res(g);
     };
-    s.onerror = () => { delete _signLibLoading[key]; rej(new Error('โหลดไลบรารีจัดการ PDF ไม่ได้ — ตรวจสอบการเชื่อมต่ออินเทอร์เน็ต')); };
+    s.onerror = () => { delete _signLibLoading[key]; rej(new Error(key === 'qr' ? 'โหลดไลบรารี QR ไม่ได้ — ตรวจสอบการเชื่อมต่ออินเทอร์เน็ต' : 'โหลดไลบรารีจัดการ PDF ไม่ได้ — ตรวจสอบการเชื่อมต่ออินเทอร์เน็ต')); };
     document.head.appendChild(s);
   });
   return _signLibLoading[key];
@@ -71,8 +76,35 @@ function signLoadImage(src) {
   return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('โหลดภาพไม่ได้')); im.src = src; });
 }
 
-/** ประกอบกล่องลงนามเป็น canvas พื้นโปร่งใส: ข้อสั่งการ → ลายเซ็น → (ชื่อ) → ตำแหน่ง → วันที่ */
-function signComposeStamp({ sigImg, note, name, position, dateText, scale = 2 }) {
+/* ── รหัสตรวจสอบ (QR) ── ไม่มีตัวที่สับสนง่าย (I L O 0 1) — ต้องตรงกับ /^[A-Z2-9]{16}$/ ฝั่งเซิร์ฟเวอร์ */
+const SIGN_CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+function signNewVerifyCode() {
+  const out = [];
+  const buf = new Uint8Array(1);
+  while (out.length < 16) {
+    crypto.getRandomValues(buf);
+    if (buf[0] < 248) out.push(SIGN_CODE_CHARS[buf[0] % 31]);   // 248 = 31×8 ตัดค่าที่ทำให้สุ่มไม่สม่ำเสมอ
+  }
+  return out.join('');
+}
+const signFmtCode = (c) => String(c || '').replace(/(.{4})(?=.)/g, '$1-');
+const signVerifyUrl = (c) => location.origin + (window.__APP_BASE__ || '') + '/verify.php?c=' + c;
+
+/** วาด QR (พื้นขาว + quiet zone) ขนาด size×size ที่ (x, y) — ต้องโหลด lib 'qr' ก่อน */
+function signDrawQr(ctx, text, x, y, size) {
+  const qr = window.qrcode(0, 'M');
+  qr.addData(text); qr.make();
+  const n = qr.getModuleCount(), q = 2, cell = size / (n + q * 2);
+  ctx.save();
+  ctx.fillStyle = '#fff'; ctx.fillRect(x, y, size, size);
+  ctx.fillStyle = '#000';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++)
+    if (qr.isDark(r, c)) ctx.fillRect(x + (c + q) * cell, y + (r + q) * cell, Math.ceil(cell), Math.ceil(cell));
+  ctx.restore();
+}
+
+/** ประกอบกล่องลงนามเป็น canvas พื้นโปร่งใส: ข้อสั่งการ → ลายเซ็น → (ชื่อ) → ตำแหน่ง → วันที่ → [QR ตรวจสอบ] */
+function signComposeStamp({ sigImg, note, name, position, dateText, verify, scale = 2 }) {
   const W = 340 * scale, pad = 8 * scale, maxW = W - pad * 2;
   const noteFs = 19 * scale, metaFs = 18 * scale, lh = 1.12;
   const c = document.createElement('canvas');
@@ -83,7 +115,10 @@ function signComposeStamp({ sigImg, note, name, position, dateText, scale = 2 })
   const sigW = sigImg ? Math.min(maxW, sigImg.width * (sigH / sigImg.height)) : 0;
   const sigHH = sigImg ? sigW * (sigImg.height / sigImg.width) : 0;
   const meta = [name ? `(${name})` : '', position || '', dateText || ''].filter(Boolean);
-  const H = pad * 2 + noteLines.length * noteFs * lh + (noteLines.length ? 6 * scale : 0) + sigHH + meta.length * metaFs * lh;
+  const withQr = !!(verify && verify.code && window.qrcode);
+  const qrS = 50 * scale, footFs = 13 * scale;
+  const H = pad * 2 + noteLines.length * noteFs * lh + (noteLines.length ? 6 * scale : 0) + sigHH + meta.length * metaFs * lh
+          + (withQr ? 6 * scale + qrS : 0);
   c.width = W; c.height = Math.ceil(H);
   ctx.fillStyle = SIGN_INK; ctx.textBaseline = 'top';
   let y = pad;
@@ -93,6 +128,16 @@ function signComposeStamp({ sigImg, note, name, position, dateText, scale = 2 })
   if (sigImg) { ctx.drawImage(sigImg, (W - sigW) / 2, y, sigW, sigHH); y += sigHH; }
   ctx.font = `${metaFs}px ${SIGN_FONT}`; ctx.textAlign = 'center';
   for (const ln of meta) { ctx.fillText(ln, W / 2, y); y += metaFs * lh; }
+  if (withQr) {
+    y += 6 * scale;
+    const textW = 150 * scale, x0 = (W - qrS - 8 * scale - textW) / 2;
+    signDrawQr(ctx, verify.url, x0, y, qrS);
+    ctx.font = `${footFs}px ${SIGN_FONT}`; ctx.textAlign = 'left'; ctx.fillStyle = '#444';
+    const tx = x0 + qrS + 8 * scale;
+    ctx.fillText('สแกนเพื่อตรวจสอบเอกสาร', tx, y + qrS / 2 - footFs * 1.15);
+    ctx.font = `bold ${footFs}px ui-monospace, Consolas, monospace`;
+    ctx.fillText(signFmtCode(verify.code), tx, y + qrS / 2 + footFs * 0.1);
+  }
   return c;
 }
 
@@ -137,6 +182,40 @@ function orderSignedFiles(files) {
 
 function signCanSign(f) {
   return /\.(pdf|jpe?g|png|webp|gif|bmp)$/i.test(f.sn || f.n || '');
+}
+
+/** กล่องลงนามที่มีอยู่แล้วในไฟล์ (ไล่ย้อนฉบับที่นำมาลงนามจนถึงต้นฉบับ) → [{page, box:[x,y,w,h]}] เก่า→ใหม่ */
+function signPriorFromFiles(files, file) {
+  const byId = {};
+  (files || []).forEach(f => { byId[String(f.id)] = f; });
+  const out = [];
+  for (let f = file, i = 0; f && f.kind === 'signed' && i < 30; f = byId[String(f.src)], i++) {
+    try {
+      const m = typeof f.stamp_meta === 'string' ? JSON.parse(f.stamp_meta) : f.stamp_meta;
+      if (m && Array.isArray(m.box) && m.box.length >= 4) out.push({ page: m.page, box: m.box.map(Number) });
+    } catch {}
+  }
+  return out.reverse();
+}
+
+/** ตำแหน่งกล่องล่าสุดที่ผู้ใช้วาง (จำในเครื่อง) */
+function signLastBox() {
+  try {
+    const b = JSON.parse(localStorage.getItem('cgts_sign_box') || 'null');
+    if (b && [b.x, b.y, b.w].every(v => typeof v === 'number' && v >= 0 && v <= 1) && b.w >= 0.16) return { x: b.x, y: b.y, w: b.w };
+  } catch {}
+  return { x: 0.56, y: 0.66, w: 0.36 };
+}
+
+/** วางกล่องใหม่ไม่ให้ทับกล่องเดิมในหน้า: ใต้กล่องล่าสุด → ซ้ายของกล่องล่าสุด → เหนือกล่องล่าสุด */
+function signPlaceAfter(prev, w, h) {
+  const [px, py, pw, ph] = prev;
+  const gap = 0.012;
+  const x = Math.min(Math.max(0, px + pw - w), 1 - w);
+  if (py + ph + gap + h <= 1) return { x, y: py + ph + gap, w };
+  if (px - gap - w >= 0) return { x: px - gap - w, y: Math.min(py, Math.max(0, 1 - h)), w };
+  if (py - gap - h >= 0) return { x, y: py - gap - h, w };
+  return null;
 }
 
 /* ───────────────────────── ลายเซ็นของฉัน ───────────────────────── */
@@ -280,7 +359,7 @@ function SignatureManagerModal({ onClose }) {
 }
 
 /* ───────────────────────── ลงนามในไฟล์ ───────────────────────── */
-function SignFileModal({ file, currentUser, onClose, onDone }) {
+function SignFileModal({ file, currentUser, onClose, onDone, prior = [], requestStep = null }) {
   const base = window.__APP_BASE__ || '';
   const url = base + '/api/file.php?case=' + encodeURIComponent(file.sn) + '&inline=1';
   const isPdf = /\.pdf$/i.test(file.sn || file.n || '');
@@ -294,7 +373,12 @@ function SignFileModal({ file, currentUser, onClose, onDone }) {
   const [password, setPassword] = useState('');
   const [page, setPage] = useState(1);
   const [numPages, setNumPages] = useState(1);
-  const [box, setBox] = useState({ x: 0.56, y: 0.66, w: 0.36 });
+  const [box, setBox] = useState(signLastBox);
+  const [withQr, setWithQr] = useState(() => localStorage.getItem('cgts_sign_qr') !== '0');
+  const [qrReady, setQrReady] = useState(!!window.qrcode);
+  const [vcode] = useState(signNewVerifyCode);
+  const placedRef = useRef(false);
+  const lastPrior = prior.length ? prior[prior.length - 1] : null;
   const [stamp, setStamp] = useState(null);       // { url, aspect }
   const [docState, setDocState] = useState({ loading: true });
   const [busy, setBusy] = useState(false);
@@ -332,7 +416,9 @@ function SignFileModal({ file, currentUser, onClose, onDone }) {
           const pdfjs = await signLoadLib('pdfjs');
           const pdf = await pdfjs.getDocument({ data: new Uint8Array(buf.slice(0)) }).promise;
           if (dead) return;
-          pdfRef.current = pdf; setNumPages(pdf.numPages); setPage(pdf.numPages);   // เริ่มที่หน้าสุดท้าย (ตำแหน่งลงนามที่พบบ่อย)
+          pdfRef.current = pdf; setNumPages(pdf.numPages);
+          // เริ่มที่หน้าที่มีผู้ลงนามก่อนหน้า ถ้าไม่มี → หน้าสุดท้าย (ตำแหน่งลงนามที่พบบ่อย)
+          setPage(lastPrior && lastPrior.page >= 1 && lastPrior.page <= pdf.numPages ? lastPrior.page : pdf.numPages);
         } else {
           const blobUrl = URL.createObjectURL(new Blob([buf]));
           imgRef.current = await signLoadImage(blobUrl);
@@ -372,19 +458,33 @@ function SignFileModal({ file, currentUser, onClose, onDone }) {
     return () => { dead = true; };
   }, [docState, page]);
 
+  useEffect(() => {
+    if (!withQr || qrReady) return;
+    signLoadLib('qr').then(() => setQrReady(true)).catch(e => { setWithQr(false); setErr(e.message); });
+  }, [withQr]);
+  const verify = withQr && qrReady ? { code: vcode, url: signVerifyUrl(vcode) } : null;
+
   // ภาพตัวอย่างกล่องลงนาม
   const sig = (sigs || []).find(s => s.id === sigId);
   useEffect(() => {
     let dead = false;
     (async () => {
       const im = sig?.image ? await signLoadImage(sig.image) : null;
-      const c = signComposeStamp({ sigImg: im, note: note.trim(), name: name.trim(), position: position.trim(), dateText: withDate ? signThaiDate() : '', scale: 2 });
+      const c = signComposeStamp({ sigImg: im, note: note.trim(), name: name.trim(), position: position.trim(), dateText: withDate ? signThaiDate() : '', verify, scale: 2 });
       if (!dead) setStamp({ url: c.toDataURL('image/png'), aspect: c.height / c.width });
     })();
     return () => { dead = true; };
-  }, [sig?.id, note, name, position, withDate]);
+  }, [sig?.id, note, name, position, withDate, !!verify]);
 
   const boxH = stamp && view.w ? (box.w * view.w * stamp.aspect) / view.h : 0;
+  const priorHere = prior.filter(p => !isPdf || (p.page || 1) === page);
+  // ลงนามต่อจากผู้อื่น: วางกล่องต่อใต้กล่องล่าสุดในหน้านั้นครั้งแรกที่รู้ขนาดกล่อง
+  useEffect(() => {
+    if (placedRef.current || !boxH || !priorHere.length) return;
+    placedRef.current = true;
+    const pos = signPlaceAfter(priorHere[priorHere.length - 1].box, box.w, boxH);
+    if (pos) setBox(pos);
+  }, [boxH, page]);
   useEffect(() => {   // ให้กล่องอยู่ในหน้าเสมอ
     if (!boxH) return;
     setBox(b => ({ ...b, x: Math.min(Math.max(0, b.x), 1 - b.w), y: Math.min(Math.max(0, b.y), Math.max(0, 1 - boxH)) }));
@@ -409,8 +509,10 @@ function SignFileModal({ file, currentUser, onClose, onDone }) {
     setBusy(true);
     try {
       localStorage.setItem('cgts_sign_position', position.trim());
+      localStorage.setItem('cgts_sign_box', JSON.stringify({ x: box.x, y: box.y, w: box.w }));
+      localStorage.setItem('cgts_sign_qr', withQr ? '1' : '0');
       const im = await signLoadImage(sig.image);
-      const stampCv = signComposeStamp({ sigImg: im, note: note.trim(), name: name.trim(), position: position.trim(), dateText: withDate ? signThaiDate() : '', scale: 4 });
+      const stampCv = signComposeStamp({ sigImg: im, note: note.trim(), name: name.trim(), position: position.trim(), dateText: withDate ? signThaiDate() : '', verify, scale: 4 });
       const aspect = stampCv.height / stampCv.width;
       let blob, outName;
       if (isPdf) {
@@ -451,6 +553,8 @@ function SignFileModal({ file, currentUser, onClose, onDone }) {
       fd.append('note', note.trim());
       fd.append('meta', JSON.stringify({ page: isPdf ? page : null, box: [box.x, box.y, box.w, boxH], name: name.trim(), position: position.trim() }));
       fd.append('file', blob, outName);
+      if (verify) fd.append('verify_code', vcode);
+      if (requestStep) fd.append('request_step', requestStep);
       const r = await api.signFile(fd);
       onDone && onDone(r);
     } catch (e) {
@@ -465,7 +569,7 @@ function SignFileModal({ file, currentUser, onClose, onDone }) {
         <div className="modal-h">
           <div style={{minWidth:0}}>
             <h3 style={{margin:0,fontSize:17}}>ลงนามพร้อมข้อสั่งการ <span className="badge" style={{fontSize:11,marginLeft:6}}>ทดลอง</span></h3>
-            <div className="sm muted" style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{file.n} — ไฟล์ต้นฉบับจะไม่ถูกแก้ไข ระบบบันทึกเป็นฉบับลงนามแยกต่างหาก</div>
+            <div className="sm muted" style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{requestStep ? 'ลงนามตามคำขอ · ' : ''}{file.n} — ไฟล์ต้นฉบับจะไม่ถูกแก้ไข ระบบบันทึกเป็นฉบับลงนามแยกต่างหาก</div>
           </div>
           <button className="icon-btn" onClick={onClose} disabled={busy}><Icon name="x"/></button>
         </div>
@@ -482,6 +586,12 @@ function SignFileModal({ file, currentUser, onClose, onDone }) {
             {docState.error && <div className="notice notice-err" style={{width:'100%'}}><Icon name="alert"/><div>{docState.error}</div></div>}
             <div style={{position:'relative',width:view.w || undefined,height:view.h || undefined,boxShadow:'0 2px 12px rgba(0,0,0,.18)',display: docState.loading||docState.error ? 'none' : 'block',background:'#fff'}}>
               <canvas ref={canvasRef} style={{width:view.w,height:view.h,display:'block'}}/>
+              {view.w > 0 && priorHere.map((p, i) => (
+                <div key={i} title="กล่องลงนามของผู้ลงนามก่อนหน้า" style={{position:'absolute',left:p.box[0]*view.w,top:p.box[1]*view.h,width:p.box[2]*view.w,height:p.box[3]*view.h,
+                  outline:'1.5px dashed rgba(100,100,100,.6)',pointerEvents:'none'}}>
+                  <span className="tiny" style={{position:'absolute',top:-17,left:0,background:'rgba(255,255,255,.85)',color:'#555',padding:'0 4px',borderRadius:3}}>ลงนามแล้ว</span>
+                </div>
+              ))}
               {stamp && view.w > 0 && (
                 <img src={stamp.url} alt="กล่องลงนาม" draggable={false}
                   onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp}
@@ -518,6 +628,9 @@ function SignFileModal({ file, currentUser, onClose, onDone }) {
             <div className="field"><label>ชื่อผู้ลงนาม</label><input className="input" value={name} onChange={e=>setName(e.target.value)} maxLength={200}/></div>
             <div className="field"><label>ตำแหน่ง</label><input className="input" value={position} onChange={e=>setPosition(e.target.value)} maxLength={200} placeholder="เช่น ผู้อำนวยการสำนักนิติการ"/></div>
             <label className="vcenter sm" style={{gap:6}}><input type="checkbox" checked={withDate} onChange={e=>setWithDate(e.target.checked)}/> แสดงวันที่ลงนาม ({signThaiDate()})</label>
+            <label className="vcenter sm" style={{gap:6}} title="ผู้รับเอกสารสแกน QR เพื่อตรวจว่าเอกสารลงนามในระบบจริงและไม่ถูกแก้ไข">
+              <input type="checkbox" checked={withQr} onChange={e=>setWithQr(e.target.checked)}/> แสดง QR ตรวจสอบเอกสาร {withQr && <span className="tiny muted tnum">({signFmtCode(vcode)})</span>}
+            </label>
             <div className="field">
               <label>ขนาดกล่องลงนาม</label>
               <input type="range" min="0.16" max="0.7" step="0.01" value={box.w} onChange={e=>{ const w = +e.target.value; setBox(b => ({ ...b, w, x: Math.min(b.x, 1 - w) })); }}/>
@@ -540,4 +653,269 @@ function SignFileModal({ file, currentUser, onClose, onDone }) {
     </div>, document.body);
 }
 
-Object.assign(window, { SignatureManagerModal, SignFileModal, orderSignedFiles, signCanSign });
+/* ═════════════════════ ระยะ 2: ขอให้ลงนามต่อกันหลายคนตามลำดับ ═════════════════════ */
+const SIGN_STEP_LABEL = {
+  waiting:   { l:'รอคิว',      c:'',             ic:'clock' },
+  pending:   { l:'รอลงนาม',    c:'badge-warn',   ic:'stamp' },
+  signed:    { l:'ลงนามแล้ว',  c:'badge-ok',     ic:'check' },
+  rejected:  { l:'ส่งคืน',      c:'badge-danger', ic:'x' },
+  cancelled: { l:'ยกเลิก',      c:'',             ic:'x' },
+};
+const SIGN_REQ_LABEL = {
+  pending:   { l:'กำลังลงนาม',  c:'badge-warn' },
+  done:      { l:'ลงนามครบแล้ว', c:'badge-ok' },
+  rejected:  { l:'ถูกส่งคืน',    c:'badge-danger' },
+  cancelled: { l:'ยกเลิกแล้ว',   c:'' },
+};
+const signDT = (v) => v ? thDate(String(v).slice(0, 10)) + ' ' + String(v).slice(11, 16) + ' น.' : '';
+
+/** ลำดับผู้ลงนาม: ① ชื่อ ✓ → ② ชื่อ (รอลงนาม) → … */
+function SignChain({ steps }) {
+  return (
+    <div className="vcenter" style={{gap:4,flexWrap:'wrap'}}>
+      {(steps || []).map((s, i) => {
+        const st = SIGN_STEP_LABEL[s.status] || SIGN_STEP_LABEL.waiting;
+        return (
+          <React.Fragment key={s.id}>
+            {i > 0 && <Icon name="chevR" style={{width:12,height:12,opacity:.5}}/>}
+            <span className={'badge ' + st.c} style={{fontSize:11.5,gap:4,opacity: s.status === 'cancelled' ? .55 : 1}}
+              title={[st.l, s.acted_at ? signDT(s.acted_at) : '', s.note ? 'เหตุผล: ' + s.note : ''].filter(Boolean).join(' · ')}>
+              <Icon name={st.ic} style={{width:11,height:11}}/> {s.step_no}. {s.name || '-'}
+            </span>
+          </React.Fragment>
+        );
+      })}
+    </div>
+  );
+}
+
+/** เลือกผู้ลงนามตามลำดับ แล้วส่งคำขอ */
+function SignRequestModal({ file, onClose, onDone }) {
+  const [users, setUsers] = useState(null);
+  const [picked, setPicked] = useState([]);
+  const [q, setQ] = useState('');
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const labels = window.__ROLE_LABELS__ || {};
+
+  useEffect(() => { api.getSigners().then(d => setUsers(d.users || [])).catch(e => setErr(e.message)); }, []);
+
+  const byId = Object.fromEntries((users || []).map(u => [u.id, u]));
+  const kw = q.trim().toLowerCase();
+  const options = (users || []).filter(u => !picked.includes(u.id) &&
+    (!kw || [u.display_name, u.group_name, roleLabel(u.role, labels)].some(v => String(v || '').toLowerCase().includes(kw)))).slice(0, 40);
+  const move = (i, d) => setPicked(p => { const a = p.slice(); const j = i + d; if (j < 0 || j >= a.length) return p; [a[i], a[j]] = [a[j], a[i]]; return a; });
+
+  const submit = async () => {
+    setErr('');
+    if (!picked.length) { setErr('กรุณาเลือกผู้ลงนามอย่างน้อย 1 คน'); return; }
+    setBusy(true);
+    try { await api.createSignRequest({ file_id: file.id, signers: picked, message: message.trim() }); onDone && onDone(); }
+    catch (e) { setErr(e.message || 'ส่งคำขอไม่สำเร็จ'); }
+    setBusy(false);
+  };
+
+  return ReactDOM.createPortal(
+    <div className="overlay" style={{zIndex:300}}>
+      <div className="modal" style={{maxWidth:640,width:'100%'}}>
+        <div className="modal-h">
+          <div style={{minWidth:0}}>
+            <h3 style={{margin:0,fontSize:17}}>ขอให้ลงนามต่อกันตามลำดับ <span className="badge" style={{fontSize:11,marginLeft:6}}>ทดลอง</span></h3>
+            <div className="sm muted" style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{file.n}</div>
+          </div>
+          <button className="icon-btn" onClick={onClose} disabled={busy}><Icon name="x"/></button>
+        </div>
+        <div className="modal-b" style={{display:'flex',flexDirection:'column',gap:14}}>
+          {err && <div className="notice notice-err"><Icon name="alert"/><div>{err}</div></div>}
+          <div className="notice notice-info"><Icon name="info"/><div className="sm">
+            ผู้ลงนามคนแรกได้รับแจ้งเตือนทันที เมื่อลงนามแล้วระบบส่งต่อคนถัดไปตามลำดับ แต่ละคนลงนามต่อบนฉบับล่าสุด
+            และกล่องลงนามจะถูกวางต่อใต้กล่องของคนก่อนหน้าโดยอัตโนมัติ — ผู้ลงนามส่งคืนพร้อมเหตุผลได้</div></div>
+          <div className="field">
+            <label>ลำดับผู้ลงนาม ({picked.length}/10)</label>
+            {picked.length === 0 && <div className="sm muted">ยังไม่ได้เลือก — เลือกจากรายชื่อด้านล่าง</div>}
+            <div style={{display:'flex',flexDirection:'column',gap:6}}>
+              {picked.map((id, i) => { const u = byId[id] || {}; return (
+                <div key={id} className="vcenter" style={{gap:8,padding:'6px 10px',border:'1px solid var(--line)',borderRadius:8}}>
+                  <span className="badge badge-maroon tnum" style={{fontSize:11}}>{i + 1}</span>
+                  <span style={{flex:1,minWidth:0}}>{u.display_name} <span className="tiny muted">· {roleLabel(u.role, labels)}{u.group_name ? ' · ' + u.group_name : ''}</span></span>
+                  <button type="button" className="icon-btn" style={{width:26,height:26}} title="เลื่อนขึ้น" disabled={i === 0} onClick={()=>move(i, -1)}><Icon name="chevD" style={{width:14,height:14,transform:'rotate(180deg)'}}/></button>
+                  <button type="button" className="icon-btn" style={{width:26,height:26}} title="เลื่อนลง" disabled={i === picked.length - 1} onClick={()=>move(i, 1)}><Icon name="chevD" style={{width:14,height:14}}/></button>
+                  <button type="button" className="icon-btn" style={{width:26,height:26}} title="นำออก" onClick={()=>setPicked(p => p.filter(x => x !== id))}><Icon name="x" style={{width:14,height:14}}/></button>
+                </div>); })}
+            </div>
+          </div>
+          <div className="field">
+            <label>เพิ่มผู้ลงนาม</label>
+            <input className="input" value={q} onChange={e=>setQ(e.target.value)} placeholder="ค้นหาชื่อ บทบาท หรือกลุ่มงาน"/>
+            <div style={{maxHeight:200,overflowY:'auto',marginTop:6,border:'1px solid var(--line)',borderRadius:8}}>
+              {users === null ? <div style={{padding:8}}><Skel h={40}/></div>
+                : options.length === 0 ? <div className="sm muted" style={{padding:10}}>ไม่พบรายชื่อ</div>
+                : options.map(u => (
+                  <button key={u.id} type="button" disabled={picked.length >= 10} onClick={()=>setPicked(p => [...p, u.id])}
+                    style={{display:'flex',width:'100%',textAlign:'left',gap:8,padding:'7px 10px',border:0,borderBottom:'1px solid var(--line)',background:'transparent',cursor:'pointer',color:'inherit',font:'inherit'}}>
+                    <Icon name="plus" style={{width:14,height:14,color:'var(--accent)'}}/>
+                    <span>{u.display_name} <span className="tiny muted">· {roleLabel(u.role, labels)}{u.group_name ? ' · ' + u.group_name : ''}</span></span>
+                  </button>))}
+            </div>
+          </div>
+          <div className="field">
+            <label>ข้อความถึงผู้ลงนาม</label>
+            <textarea className="input" rows={2} value={message} onChange={e=>setMessage(e.target.value)} maxLength={1000} placeholder="เช่น เสนอเพื่อโปรดพิจารณาลงนาม"/>
+          </div>
+        </div>
+        <div className="modal-f">
+          <button type="button" className="btn btn-ghost" onClick={onClose} disabled={busy}>ยกเลิก</button>
+          <button type="button" className="btn btn-primary" onClick={submit} disabled={busy || !picked.length}>
+            {busy ? <LoadingSpinner/> : <><Icon name="send" style={{width:15,height:15}}/> ส่งคำขอลงนาม</>}
+          </button>
+        </div>
+      </div>
+    </div>, document.body);
+}
+
+/** ส่งคืนไม่ลงนาม — ต้องระบุเหตุผล */
+function SignRejectModal({ fileName, onClose, onDone, requestId }) {
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const submit = async () => {
+    if (!note.trim()) { setErr('กรุณาระบุเหตุผล'); return; }
+    setBusy(true); setErr('');
+    try { await api.rejectSignRequest(requestId, note.trim()); onDone && onDone(); }
+    catch (e) { setErr(e.message || 'ส่งคืนไม่สำเร็จ'); }
+    setBusy(false);
+  };
+  return ReactDOM.createPortal(
+    <div className="overlay" style={{zIndex:310}}>
+      <div className="modal" style={{maxWidth:460,width:'100%'}}>
+        <div className="modal-h"><h3 style={{margin:0,fontSize:16}}>ส่งคืนเอกสาร (ไม่ลงนาม)</h3>
+          <button className="icon-btn" onClick={onClose} disabled={busy}><Icon name="x"/></button></div>
+        <div className="modal-b" style={{display:'flex',flexDirection:'column',gap:10}}>
+          {err && <div className="notice notice-err"><Icon name="alert"/><div>{err}</div></div>}
+          <div className="sm muted">{fileName} — คำขอจะสิ้นสุด และระบบแจ้งผู้ขอลงนามพร้อมเหตุผล</div>
+          <textarea className="input" rows={3} autoFocus value={note} onChange={e=>setNote(e.target.value)} maxLength={1000} placeholder="เหตุผลที่ส่งคืน เช่น ขอให้แก้ไขข้อความหน้า 2"/>
+        </div>
+        <div className="modal-f">
+          <button type="button" className="btn btn-ghost" onClick={onClose} disabled={busy}>ยกเลิก</button>
+          <button type="button" className="btn btn-danger" onClick={submit} disabled={busy}>{busy ? <LoadingSpinner/> : 'ส่งคืน'}</button>
+        </div>
+      </div>
+    </div>, document.body);
+}
+
+/** การ์ดคำขอลงนาม 1 รายการ (ใช้ในแท็บไฟล์ของเรื่อง และหน้าคำขอที่ฉันส่ง) */
+function SignRequestCard({ r, currentUser, onSign, onChanged, showCase, onOpenCase }) {
+  const [rejecting, setRejecting] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const st = SIGN_REQ_LABEL[r.status] || SIGN_REQ_LABEL.pending;
+  const me = Number(currentUser?.id);
+  const myStep = r.status === 'pending' && (r.steps || []).find(s => s.status === 'pending' && Number(s.user_id) === me);
+  const canCancel = r.status === 'pending' && (Number(r.created_by) === me || currentUser?.role === 'admin');
+  const cancel = async () => {
+    if (!confirm('ยกเลิกคำขอลงนามนี้?')) return;
+    setBusy(true);
+    try { await api.cancelSignRequest(r.id); onChanged && onChanged(); } catch (e) { alert(e.message); }
+    setBusy(false);
+  };
+  return (
+    <div style={{border:'1px solid var(--line)',borderRadius:10,padding:'10px 12px',display:'flex',flexDirection:'column',gap:6,
+                 borderLeft: myStep ? '3px solid var(--warn)' : undefined}}>
+      <div className="vcenter between" style={{gap:8,flexWrap:'wrap'}}>
+        <div className="vcenter" style={{gap:8,minWidth:0}}>
+          <Icon name="stamp" style={{width:15,height:15,color:'var(--accent)'}}/>
+          <span style={{fontWeight:500,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{r.root_name || 'ไฟล์'}</span>
+          <span className={'badge ' + st.c} style={{fontSize:11}}>{st.l}</span>
+        </div>
+        <div className="vcenter" style={{gap:6}}>
+          {showCase && <button type="button" className="btn btn-ghost btn-sm" onClick={()=>onOpenCase && onOpenCase(r.case_id)}>{r.case_id}</button>}
+          {myStep && onSign && <button type="button" className="btn btn-primary btn-sm" onClick={()=>onSign(r, myStep)}><Icon name="stamp" style={{width:13,height:13}}/> ลงนาม</button>}
+          {myStep && <button type="button" className="btn btn-ghost btn-sm" onClick={()=>setRejecting(true)}>ส่งคืน</button>}
+          {canCancel && <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={cancel}>ยกเลิกคำขอ</button>}
+        </div>
+      </div>
+      <SignChain steps={r.steps}/>
+      <div className="tiny muted">ขอโดย {r.created_by_name || '-'} · {signDT(r.created_at)}{r.message ? ' · ' + r.message : ''}</div>
+      {rejecting && <SignRejectModal fileName={r.root_name} requestId={r.id} onClose={()=>setRejecting(false)}
+        onDone={()=>{ setRejecting(false); onChanged && onChanged(); }}/>}
+    </div>
+  );
+}
+
+/** คำขอลงนามของเรื่อง (แสดงเหนือรายการไฟล์ เมื่อมีคำขอ) */
+function CaseSignRequests({ caseId, reloadKey, currentUser, onSign, onChanged }) {
+  const [items, setItems] = useState([]);
+  const [showAll, setShowAll] = useState(false);
+  const load = () => api.getCaseSignRequests(caseId).then(d => setItems(d.items || [])).catch(() => setItems([]));
+  useEffect(() => { load(); }, [caseId, reloadKey]);
+  if (!items.length) return null;
+  const active = items.filter(r => r.status === 'pending');
+  const shown = showAll ? items : (active.length ? active : items.slice(0, 1));
+  return (
+    <div style={{display:'flex',flexDirection:'column',gap:8}}>
+      <div className="vcenter between">
+        <span className="sm" style={{fontWeight:600}}>คำขอลงนาม <span className="badge" style={{fontSize:10.5}}>ทดลอง</span></span>
+        {items.length > shown.length && <button type="button" className="btn btn-ghost btn-sm" onClick={()=>setShowAll(true)}>ดูทั้งหมด ({items.length})</button>}
+      </div>
+      {shown.map(r => <SignRequestCard key={r.id} r={r} currentUser={currentUser} onSign={onSign}
+        onChanged={()=>{ load(); onChanged && onChanged(); }}/>)}
+    </div>
+  );
+}
+
+/** หน้า "เอกสารรอลงนาม": รอฉันลงนาม + คำขอที่ฉันส่ง */
+function SignQueuePage({ currentUser, onOpenCase, onChanged }) {
+  const [data, setData] = useState(null);
+  const [err, setErr] = useState('');
+  const [signing, setSigning] = useState(null);     // item ของ pending
+  const [rejecting, setRejecting] = useState(null);
+  const load = () => api.getMySignRequests().then(d => { setData(d); setErr(''); }).catch(e => setErr(e.message));
+  useEffect(() => { load(); }, []);
+  const changed = () => { load(); onChanged && onChanged(); };
+
+  return (
+    <div className="grid" style={{gap:18}}>
+      <div>
+        <h2 style={{margin:0,fontSize:20}}>เอกสารรอลงนาม <span className="badge" style={{fontSize:11,verticalAlign:'middle'}}>ทดลอง</span></h2>
+        <div className="sm muted">เอกสารที่ถึงลำดับลงนามของท่าน และคำขอลงนามที่ท่านส่ง</div>
+      </div>
+      {err && <div className="notice notice-err"><Icon name="alert"/><div>{err}</div></div>}
+      {data && data.ready === false && <div className="notice notice-info"><Icon name="info"/><div>ระบบกำลังปรับโครงสร้างฐานข้อมูล — โหลดหน้าใหม่อีกครั้ง</div></div>}
+
+      <div className="card" style={{padding:16}}>
+        <h3 style={{fontSize:15,margin:'0 0 10px'}}>รอท่านลงนาม {data && <span className="badge badge-warn" style={{fontSize:11}}>{data.pending.length}</span>}</h3>
+        {!data ? <Skel h={70}/> : data.pending.length === 0 ? <div className="sm muted">ไม่มีเอกสารรอลงนาม</div> :
+          <div style={{display:'flex',flexDirection:'column',gap:8}}>
+            {data.pending.map(p => (
+              <div key={p.step_id} style={{border:'1px solid var(--line)',borderLeft:'3px solid var(--warn)',borderRadius:10,padding:'10px 12px',display:'flex',gap:10,alignItems:'center',flexWrap:'wrap'}}>
+                <Icon name="file" style={{width:18,height:18,color:/\.pdf$/i.test(p.file.sn || '') ? '#ef4444' : 'var(--maroon)'}}/>
+                <div style={{flex:1,minWidth:220}}>
+                  <div style={{fontWeight:500}}>{p.file.n}</div>
+                  <div className="tiny muted">{p.case_id}{p.subject ? ' · ' + p.subject : ''}</div>
+                  <div className="tiny muted">ขอโดย {p.created_by_name || '-'} · {signDT(p.created_at)} · ลำดับที่ {p.step_no}/{p.total_steps}{p.message ? ' · ' + p.message : ''}</div>
+                </div>
+                <button type="button" className="btn btn-primary btn-sm" onClick={()=>setSigning(p)}><Icon name="stamp" style={{width:13,height:13}}/> ลงนาม</button>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={()=>setRejecting(p)}>ส่งคืน</button>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={()=>onOpenCase && onOpenCase(p.case_id)}>เปิดเรื่อง</button>
+              </div>))}
+          </div>}
+      </div>
+
+      <div className="card" style={{padding:16}}>
+        <h3 style={{fontSize:15,margin:'0 0 10px'}}>คำขอที่ท่านส่ง</h3>
+        {!data ? <Skel h={70}/> : data.sent.length === 0 ? <div className="sm muted">ยังไม่มีคำขอ — ขอลงนามได้จากแท็บไฟล์ของเรื่อง (ปุ่ม <Icon name="send" style={{width:12,height:12,verticalAlign:'-2px'}}/>)</div> :
+          <div style={{display:'flex',flexDirection:'column',gap:8}}>
+            {data.sent.map(r => <SignRequestCard key={r.id} r={r} currentUser={currentUser} showCase onOpenCase={onOpenCase} onChanged={changed}/>)}
+          </div>}
+      </div>
+
+      {signing && <SignFileModal file={signing.file} currentUser={currentUser} prior={signing.prior} requestStep={signing.step_id}
+        onClose={()=>setSigning(null)} onDone={()=>{ setSigning(null); changed(); }}/>}
+      {rejecting && <SignRejectModal fileName={rejecting.file.n} requestId={rejecting.request_id}
+        onClose={()=>setRejecting(null)} onDone={()=>{ setRejecting(null); changed(); }}/>}
+    </div>
+  );
+}
+
+Object.assign(window, { SignatureManagerModal, SignFileModal, orderSignedFiles, signCanSign, signPriorFromFiles,
+  SignRequestModal, CaseSignRequests, SignQueuePage });
