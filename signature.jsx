@@ -6,6 +6,9 @@
    ระยะ 2:
    - SignRequestModal / CaseSignRequests / SignQueuePage : ขอให้ลงนามต่อกันหลายคนตามลำดับ (api/sign_requests.php)
    - กล่องลงนามมี QR + รหัสตรวจสอบ → verify.php?c=  · จำตำแหน่งกล่องล่าสุด · วางต่อใต้กล่องของผู้ลงนามก่อนหน้า
+   ระยะ 3:
+   - ลายเซ็นดิจิทัล PAdES: เบราว์เซอร์เพิ่มช่องลายเซ็นสำรอง (signAddSigPlaceholder) แล้วเซิร์ฟเวอร์ลงนามด้วยใบรับรอง
+     (api/_pades.php — กุญแจส่วนตัวไม่ออกจากเซิร์ฟเวอร์) · DsigPersonalCard (ใบรับรองของฉัน) · DigitalSignSettingsPage (admin)
    ไฟล์ต้นฉบับไม่ถูกแก้ไข — ฉบับลงนามถูกสร้างใหม่ทุกครั้ง (api/file_sign.php)
    ข้อความภาษาไทยในกล่องลงนามวาดด้วย canvas ของเบราว์เซอร์ (จัดสระ/วรรณยุกต์ถูกต้อง) แล้วฝังเป็นภาพ
    ============================================================ */
@@ -218,6 +221,260 @@ function signPlaceAfter(prev, w, h) {
   return null;
 }
 
+/* ─────────────── ลายเซ็นดิจิทัล PAdES (ระยะ 3) ─────────────── */
+const SIGN_PH_HEX = 32768;   // ต้องตรงกับ PADES_PLACEHOLDER_HEX ใน api/_pades.php
+
+/** field/widget ลายเซ็นดิจิทัลที่ลงนามแล้ว (FT /Sig และมี /V) — ดูถึง Parent */
+function signIsSignedSigField(PDFLib, dict) {
+  const { PDFName, PDFDict } = PDFLib;
+  let ft = false, v = false;
+  for (let d = dict, i = 0; d instanceof PDFDict && i < 6; i++) {
+    if (d.get(PDFName.of('FT')) === PDFName.of('Sig')) ft = true;
+    if (d.get(PDFName.of('V'))) v = true;
+    d = d.lookup(PDFName.of('Parent'));
+  }
+  return ft && v;
+}
+
+/** นำลายเซ็นดิจิทัลเดิมออก — ฉบับใหม่ถูกบันทึกทั้งไฟล์ ลายเซ็นเดิมจะใช้ไม่ได้อยู่แล้ว (ฉบับเดิมยังตรวจสอบได้ในระบบ) */
+function signStripSigFields(pdf, PDFLib) {
+  const { PDFName, PDFDict, PDFArray } = PDFLib;
+  let removed = 0;
+  const af = pdf.catalog.lookup(PDFName.of('AcroForm'));
+  if (af instanceof PDFDict) {
+    const fields = af.lookup(PDFName.of('Fields'));
+    if (fields instanceof PDFArray)
+      for (let i = fields.size() - 1; i >= 0; i--) if (signIsSignedSigField(PDFLib, fields.lookup(i))) { fields.remove(i); removed++; }
+  }
+  for (const pg of pdf.getPages()) {
+    const annots = pg.node.lookup(PDFName.of('Annots'));
+    if (!(annots instanceof PDFArray)) continue;
+    for (let i = annots.size() - 1; i >= 0; i--) if (signIsSignedSigField(PDFLib, annots.lookup(i))) annots.remove(i);
+  }
+  if (removed) {
+    pdf.catalog.delete(PDFName.of('Perms'));
+    if (af instanceof PDFDict) af.delete(PDFName.of('SigFlags'));
+  }
+  return removed;
+}
+
+/** เพิ่ม signature field (มองไม่เห็น — ภาพลงนามอยู่ในเนื้อหน้าแล้ว) พร้อมช่อง ByteRange/Contents สำรองให้เซิร์ฟเวอร์เติม */
+function signAddSigPlaceholder(pdf, PDFLib, pageIndex, { name, reason }) {
+  const { PDFName, PDFNumber, PDFHexString, PDFString, PDFArray, PDFDict } = PDFLib;
+  const ctx = pdf.context;
+  const byteRange = PDFArray.withContext(ctx);
+  byteRange.push(PDFNumber.of(0));
+  for (let i = 0; i < 3; i++) byteRange.push(PDFName.of('**********'));
+  const sig = ctx.obj({ Type: 'Sig', Filter: 'Adobe.PPKLite', SubFilter: 'ETSI.CAdES.detached', ByteRange: byteRange,
+                        Contents: PDFHexString.of('0'.repeat(SIGN_PH_HEX)), M: PDFString.fromDate(new Date()) });
+  if (name) sig.set(PDFName.of('Name'), PDFHexString.fromText(name));
+  if (reason) sig.set(PDFName.of('Reason'), PDFHexString.fromText(reason));
+  const sigRef = ctx.register(sig);
+  const page = pdf.getPage(pageIndex);
+  const wRef = ctx.register(ctx.obj({ Type: 'Annot', Subtype: 'Widget', FT: 'Sig', Rect: [0, 0, 0, 0], V: sigRef,
+                                      T: PDFHexString.fromText('ลายเซ็นดิจิทัล ' + Date.now()), F: 132, P: page.ref }));
+  page.node.addAnnot(wRef);
+  let af = pdf.catalog.lookup(PDFName.of('AcroForm'));
+  if (!(af instanceof PDFDict)) { af = ctx.obj({}); pdf.catalog.set(PDFName.of('AcroForm'), ctx.register(af)); }
+  let fields = af.lookup(PDFName.of('Fields'));
+  if (!(fields instanceof PDFArray)) { fields = PDFArray.withContext(ctx); af.set(PDFName.of('Fields'), fields); }
+  fields.push(wRef);
+  af.set(PDFName.of('SigFlags'), PDFNumber.of(3));
+}
+
+const signDateOnly = (v) => v ? thDate(String(v).slice(0, 10)) : '-';
+
+/** สรุปใบรับรอง 1 ใบ */
+function DsigCertSummary({ info, label }) {
+  if (!info) return null;
+  return (
+    <div style={{border:'1px solid var(--line)',borderRadius:10,padding:'10px 12px',display:'flex',gap:10,alignItems:'flex-start'}}>
+      <Icon name="shieldCheck" style={{width:20,height:20,color: info.expired ? 'var(--danger)' : 'var(--ok)',flexShrink:0,marginTop:2}}/>
+      <div style={{minWidth:0,flex:1}}>
+        <div style={{fontWeight:600}}>{label ? label + ': ' : ''}{info.subject_cn || '-'}</div>
+        <div className="tiny muted" style={{wordBreak:'break-all'}}>{info.subject}</div>
+        <div className="tiny muted">ออกโดย {info.issuer_cn || '-'} · ใช้ได้ {signDateOnly(info.valid_from)} – {signDateOnly(info.valid_to)} · Serial {info.serial}</div>
+        <div className="vcenter" style={{gap:6,marginTop:4,flexWrap:'wrap'}}>
+          {info.expired && <span className="badge badge-danger" style={{fontSize:11}}>หมดอายุแล้ว</span>}
+          {info.self_signed && <span className="badge badge-warn" style={{fontSize:11}} title="ไม่ได้ออกโดยผู้ให้บริการออกใบรับรอง (CA) — โปรแกรมอ่าน PDF จะแสดงว่าไม่รู้จักผู้ลงนาม">ใบรับรองทดสอบ (self-signed)</span>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** ใบรับรองดิจิทัลของฉัน (.p12 / .pfx) — แสดงในหน้าต่าง "ลายเซ็นของฉัน" */
+function DsigPersonalCard() {
+  const [st, setSt] = useState(null);
+  const [mode, setMode] = useState('');          // upload | test | delete
+  const [certPass, setCertPass] = useState('');
+  const [certPass2, setCertPass2] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const fileRef = useRef(null);
+  useEffect(() => { api.getDsig().then(setSt).catch(e => setErr(e.message)); }, []);
+  const reset = () => { setMode(''); setCertPass(''); setCertPass2(''); setPassword(''); setErr(''); };
+  const run = async (fn) => {
+    setBusy(true); setErr('');
+    try { setSt(await fn()); reset(); } catch (e) { setErr(e.message || 'ไม่สำเร็จ'); }
+    setBusy(false);
+  };
+  const submit = () => {
+    if (!password) { setErr('กรุณากรอกรหัสผ่านเข้าระบบ'); return; }
+    if (mode === 'upload') {
+      const f = fileRef.current?.files?.[0];
+      if (!f) { setErr('กรุณาเลือกไฟล์ .p12 หรือ .pfx'); return; }
+      const fd = new FormData();
+      fd.append('action', 'personal_upload'); fd.append('file', f); fd.append('cert_password', certPass); fd.append('password', password);
+      run(() => api.dsigUpload(fd));
+    } else if (mode === 'test') {
+      if (certPass.length < 6) { setErr('รหัสผ่านของใบรับรองต้องยาวอย่างน้อย 6 ตัวอักษร'); return; }
+      if (certPass !== certPass2) { setErr('รหัสผ่านของใบรับรองไม่ตรงกัน'); return; }
+      run(() => api.dsigAction({ action: 'personal_test', cert_password: certPass, password }));
+    } else if (mode === 'delete') {
+      run(() => api.dsigAction({ action: 'personal_delete', password }));
+    }
+  };
+  if (st && st.ready === false) return null;
+  return (
+    <div style={{display:'flex',flexDirection:'column',gap:10}}>
+      <div className="vcenter between" style={{gap:8,flexWrap:'wrap'}}>
+        <b className="sm">ใบรับรองดิจิทัลของฉัน (PAdES)</b>
+        {st && !mode && <div className="vcenter" style={{gap:6}}>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={()=>setMode('upload')}>{st.personal ? 'เปลี่ยนใบรับรอง' : 'เพิ่มใบรับรอง (.p12/.pfx)'}</button>
+          {!st.personal && <button type="button" className="btn btn-ghost btn-sm" onClick={()=>setMode('test')}>สร้างใบรับรองทดสอบ</button>}
+          {st.personal && <button type="button" className="btn btn-ghost btn-sm" onClick={()=>setMode('delete')}>ลบ</button>}
+        </div>}
+      </div>
+      <div className="tiny muted">ใช้ลงลายมือชื่อดิจิทัลในไฟล์ PDF (ตรวจได้ใน Adobe Acrobat Reader) — ไฟล์ใบรับรองเก็บแบบเข้ารหัส ไม่เก็บรหัสผ่านของไฟล์ ท่านต้องกรอกทุกครั้งที่ลงนาม</div>
+      {err && <div className="notice notice-err"><Icon name="alert"/><div>{err}</div></div>}
+      {!st ? <Skel h={50}/> : st.personal ? <DsigCertSummary info={st.personal}/> : !mode && <div className="sm muted">ยังไม่มีใบรับรอง</div>}
+      {mode && (
+        <div style={{border:'1px dashed var(--line)',borderRadius:10,padding:12,display:'flex',flexDirection:'column',gap:8}}>
+          {mode === 'upload' && <>
+            <input ref={fileRef} type="file" accept=".p12,.pfx,application/x-pkcs12"/>
+            <input className="input" type="password" placeholder="รหัสผ่านของไฟล์ใบรับรอง" value={certPass} onChange={e=>setCertPass(e.target.value)} autoComplete="off"/>
+            <span className="hint">ใบรับรองจากผู้ให้บริการออกใบรับรอง (CA) — ไฟล์ที่ export ด้วยการเข้ารหัสแบบเก่า (RC2/3DES) ต้อง export ใหม่ด้วย AES-256</span>
+          </>}
+          {mode === 'test' && <>
+            <div className="notice notice-warn"><Icon name="alert"/><div className="sm">ใบรับรองทดสอบแบบ self-signed ใช้ศึกษาแนวทางเท่านั้น — โปรแกรมอ่าน PDF จะแสดงว่า "ไม่รู้จักผู้ลงนาม" และไม่ใช่ลายมือชื่ออิเล็กทรอนิกส์ที่เชื่อถือได้</div></div>
+            <input className="input" type="password" placeholder="ตั้งรหัสผ่านของใบรับรอง (อย่างน้อย 6 ตัว)" value={certPass} onChange={e=>setCertPass(e.target.value)} autoComplete="new-password"/>
+            <input className="input" type="password" placeholder="ยืนยันรหัสผ่านของใบรับรอง" value={certPass2} onChange={e=>setCertPass2(e.target.value)} autoComplete="new-password"/>
+          </>}
+          {mode === 'delete' && <div className="sm">ลบใบรับรองดิจิทัลของท่านออกจากระบบ (ไฟล์ที่ลงนามไปแล้วไม่ได้รับผลกระทบ)</div>}
+          <input className="input" type="password" placeholder="รหัสผ่านเข้าระบบ (ยืนยันตัวตน)" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password"
+            onKeyDown={e=>{ if (e.key === 'Enter') submit(); }}/>
+          <div className="vcenter" style={{gap:6,justifyContent:'flex-end'}}>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={reset} disabled={busy}>ยกเลิก</button>
+            <button type="button" className={'btn btn-sm ' + (mode === 'delete' ? 'btn-danger' : 'btn-primary')} onClick={submit} disabled={busy}>
+              {busy ? <LoadingSpinner/> : mode === 'upload' ? 'บันทึกใบรับรอง' : mode === 'test' ? 'สร้างใบรับรองทดสอบ' : 'ลบใบรับรอง'}</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** ตั้งค่าระบบ → ลายเซ็นดิจิทัล (admin): ตราประทับดิจิทัลของหน่วยงาน + TSA */
+function DigitalSignSettingsPage() {
+  const [st, setSt] = useState(null);
+  const [tsa, setTsa] = useState('');
+  const [scope, setScope] = useState('exec');
+  const [orgMode, setOrgMode] = useState('');   // upload | test
+  const [certPass, setCertPass] = useState('');
+  const [orgName, setOrgName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [err, setErr] = useState('');
+  const fileRef = useRef(null);
+  const apply = (d) => { setSt(d); setTsa(d.admin?.tsa_url || ''); setScope(d.admin?.org_scope || 'exec'); };
+  useEffect(() => { api.getDsig().then(apply).catch(e => setErr(e.message)); }, []);
+  const run = async (fn, okMsg) => {
+    setBusy(true); setErr(''); setMsg('');
+    try { const r = await fn(); if (r && r.admin) apply(r); setMsg(okMsg || 'บันทึกแล้ว'); setOrgMode(''); setCertPass(''); return r; }
+    catch (e) { setErr(e.message || 'ไม่สำเร็จ'); }
+    finally { setBusy(false); }
+  };
+  const uploadOrg = () => {
+    const f = fileRef.current?.files?.[0];
+    if (!f) { setErr('กรุณาเลือกไฟล์ .p12 หรือ .pfx'); return; }
+    const fd = new FormData();
+    fd.append('action', 'org_upload'); fd.append('file', f); fd.append('cert_password', certPass);
+    run(() => api.dsigUpload(fd), 'บันทึกตราประทับดิจิทัลของหน่วยงานแล้ว');
+  };
+  const testTsa = async () => {
+    setBusy(true); setErr(''); setMsg('');
+    try { const r = await api.dsigAction({ action: 'tsa_test', tsa_url: tsa.trim() }); setMsg('TSA ตอบกลับสำเร็จ — เวลา ' + (r.tsa_time || '-')); }
+    catch (e) { setErr(e.message); }
+    setBusy(false);
+  };
+  if (!st) return <SkeletonCard lines={5}/>;
+  if (st.ready === false) return <div className="notice notice-info"><Icon name="info"/><div>ระบบกำลังปรับโครงสร้างฐานข้อมูล — โหลดหน้าใหม่อีกครั้ง</div></div>;
+  const org = st.admin?.org;
+  return (
+    <div style={{display:'flex',flexDirection:'column',gap:16}}>
+      <div className="notice notice-info"><Icon name="info"/><div className="sm">
+        <b>ลายเซ็นดิจิทัล PAdES (ทดลอง)</b> — เมื่อลงนามในไฟล์ PDF ผู้ลงนามเลือกเพิ่มลายเซ็นดิจิทัลได้ ระบบลงนามที่เซิร์ฟเวอร์ (กุญแจส่วนตัวไม่ออกจากเซิร์ฟเวอร์)
+        ด้วย <b>ใบรับรองส่วนตัว</b> ของผู้ลงนาม (เพิ่มได้ที่ "ลายเซ็นของฉัน") หรือ <b>ตราประทับดิจิทัลของหน่วยงาน</b> ด้านล่าง
+        · ตรวจสอบได้ใน Adobe Acrobat Reader · ความน่าเชื่อถือตาม พ.ร.บ.ธุรกรรมทางอิเล็กทรอนิกส์ มาตรา 26 ขึ้นกับใบรับรองที่ออกโดยผู้ให้บริการออกใบรับรอง (CA)</div></div>
+      {err && <div className="notice notice-err"><Icon name="alert"/><div>{err}</div></div>}
+      {msg && <div className="notice notice-ok"><Icon name="check"/><div>{msg}</div></div>}
+
+      <div className="card card-pad" style={{display:'flex',flexDirection:'column',gap:12}}>
+        <h3 style={{fontSize:15,margin:0}}>ตราประทับดิจิทัลของหน่วยงาน (e-Seal)</h3>
+        {org ? <DsigCertSummary info={org}/> : <div className="sm muted">ยังไม่ได้ตั้งค่า</div>}
+        <div className="field">
+          <label>ผู้ที่ใช้ตราประทับของหน่วยงานได้</label>
+          <select className="input" value={scope} onChange={e=>setScope(e.target.value)}>
+            <option value="exec">ผู้บริหารและผู้ดูแลระบบ (ผอ.กลุ่ม, ผอ.สำนัก, รองเลขาธิการ, เลขาธิการ, admin)</option>
+            <option value="all">ผู้ลงนามทุกบทบาท</option>
+          </select>
+        </div>
+        {!orgMode ? (
+          <div className="vcenter" style={{gap:8,flexWrap:'wrap'}}>
+            <button type="button" className="btn btn-outline btn-sm" onClick={()=>setOrgMode('upload')} disabled={busy}>{org ? 'เปลี่ยนใบรับรอง (.p12/.pfx)' : 'อัปโหลดใบรับรอง (.p12/.pfx)'}</button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={()=>setOrgMode('test')} disabled={busy}>สร้างตราประทับทดสอบ (self-signed)</button>
+            {org && <button type="button" className="btn btn-ghost btn-sm" disabled={busy}
+              onClick={()=>{ if (confirm('ลบตราประทับดิจิทัลของหน่วยงาน?')) run(() => api.dsigAction({ action: 'org_delete' }), 'ลบแล้ว'); }}>ลบ</button>}
+          </div>
+        ) : (
+          <div style={{border:'1px dashed var(--line)',borderRadius:10,padding:12,display:'flex',flexDirection:'column',gap:8}}>
+            {orgMode === 'upload' ? <>
+              <input ref={fileRef} type="file" accept=".p12,.pfx,application/x-pkcs12"/>
+              <input className="input" type="password" placeholder="รหัสผ่านของไฟล์ใบรับรอง" value={certPass} onChange={e=>setCertPass(e.target.value)} autoComplete="off"/>
+              <span className="hint">ระบบเก็บทั้งไฟล์และรหัสผ่านแบบเข้ารหัส เพื่อให้ลงนามในนามหน่วยงานได้โดยไม่ต้องกรอกรหัสผ่านทุกครั้ง</span>
+            </> : <>
+              <div className="notice notice-warn"><Icon name="alert"/><div className="sm">ใบรับรองทดสอบใช้ศึกษาแนวทางเท่านั้น — ใช้งานจริงควรขอใบรับรองจากผู้ให้บริการออกใบรับรอง (CA)</div></div>
+              <input className="input" placeholder="ชื่อบนใบรับรอง เช่น สำนักนิติการ (ตราประทับทดสอบ)" value={orgName} onChange={e=>setOrgName(e.target.value)} maxLength={60}/>
+            </>}
+            <div className="vcenter" style={{gap:6,justifyContent:'flex-end'}}>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={()=>{ setOrgMode(''); setCertPass(''); }} disabled={busy}>ยกเลิก</button>
+              <button type="button" className="btn btn-primary btn-sm" disabled={busy}
+                onClick={()=> orgMode === 'upload' ? uploadOrg() : run(() => api.dsigAction({ action: 'org_test', name: orgName.trim() }), 'สร้างตราประทับทดสอบแล้ว')}>
+                {busy ? <LoadingSpinner/> : orgMode === 'upload' ? 'บันทึกใบรับรอง' : 'สร้างตราประทับทดสอบ'}</button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="card card-pad" style={{display:'flex',flexDirection:'column',gap:12}}>
+        <h3 style={{fontSize:15,margin:0}}>เวลาประทับ (Timestamp — RFC 3161)</h3>
+        <div className="field">
+          <label>URL ของผู้ให้บริการประทับเวลา (TSA)</label>
+          <input className="input" value={tsa} onChange={e=>setTsa(e.target.value)} placeholder="เช่น http://timestamp.digicert.com — เว้นว่าง = ไม่ประทับเวลา (PAdES B-B)"/>
+          <span className="hint">มี TSA = ลายเซ็นระดับ PAdES B-T (เวลาลงนามรับรองโดยบุคคลที่สาม) · เซิร์ฟเวอร์ต้องออกอินเทอร์เน็ตได้</span>
+        </div>
+        <div className="vcenter" style={{gap:8,justifyContent:'flex-end'}}>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={testTsa} disabled={busy || !tsa.trim()}>ทดสอบ TSA</button>
+          <button type="button" className="btn btn-primary btn-sm" disabled={busy}
+            onClick={()=>run(() => api.dsigAction({ action: 'settings', tsa_url: tsa.trim(), org_scope: scope }))}>บันทึกการตั้งค่า</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /* ───────────────────────── ลายเซ็นของฉัน ───────────────────────── */
 function SignaturePad({ onSave, busy }) {
   const ref = useRef(null);
@@ -351,6 +608,8 @@ function SignatureManagerModal({ onClose }) {
                     <span className="hint">แนะนำ: เซ็นด้วยปากกาหมึกเข้มบนกระดาษขาว แล้วถ่ายภาพให้ชัด</span>
                   </div>}
             </>}
+            <hr className="hr" style={{margin:'2px 0'}}/>
+            <DsigPersonalCard/>
           </>}
         </div>
         <div className="modal-f"><button className="btn btn-primary" onClick={onClose} disabled={busy}>เสร็จสิ้น</button></div>
@@ -378,6 +637,9 @@ function SignFileModal({ file, currentUser, onClose, onDone, prior = [], request
   const [qrReady, setQrReady] = useState(!!window.qrcode);
   const [vcode] = useState(signNewVerifyCode);
   const placedRef = useRef(false);
+  const [dsig, setDsig] = useState(null);          // สถานะใบรับรอง (ระยะ 3)
+  const [dsigMode, setDsigMode] = useState('');    // '' | personal | org
+  const [certPass, setCertPass] = useState('');
   const lastPrior = prior.length ? prior[prior.length - 1] : null;
   const [stamp, setStamp] = useState(null);       // { url, aspect }
   const [docState, setDocState] = useState({ loading: true });
@@ -397,6 +659,16 @@ function SignFileModal({ file, currentUser, onClose, onDone, prior = [], request
   }).catch(e => setErr(e.message));
 
   useEffect(() => { loadSigs(); }, []);
+  const loadDsig = () => {
+    if (!isPdf) return;
+    api.getDsig().then(d => {
+      setDsig(d);
+      const pref = localStorage.getItem('cgts_sign_dsig') || '';
+      if (pref === 'personal' && d.personal && !d.personal.expired) setDsigMode('personal');
+      else if (pref === 'org' && d.org?.available) setDsigMode('org');
+    }).catch(() => {});
+  };
+  useEffect(() => { loadDsig(); }, []);
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape' && !busy) { e.stopPropagation(); onClose(); } };
     window.addEventListener('keydown', onKey, true);
@@ -506,11 +778,13 @@ function SignFileModal({ file, currentUser, onClose, onDone, prior = [], request
     setErr('');
     if (!sig) { setErr('กรุณาเลือกลายเซ็น'); return; }
     if (!password) { setErr('กรุณายืนยันรหัสผ่าน'); return; }
+    if (dsigMode === 'personal' && !certPass) { setErr('กรุณากรอกรหัสผ่านของใบรับรองดิจิทัล'); return; }
     setBusy(true);
     try {
       localStorage.setItem('cgts_sign_position', position.trim());
       localStorage.setItem('cgts_sign_box', JSON.stringify({ x: box.x, y: box.y, w: box.w }));
       localStorage.setItem('cgts_sign_qr', withQr ? '1' : '0');
+      if (isPdf && dsig) localStorage.setItem('cgts_sign_dsig', dsigMode);
       const im = await signLoadImage(sig.image);
       const stampCv = signComposeStamp({ sigImg: im, note: note.trim(), name: name.trim(), position: position.trim(), dateText: withDate ? signThaiDate() : '', verify, scale: 4 });
       const aspect = stampCv.height / stampCv.width;
@@ -533,7 +807,12 @@ function SignFileModal({ file, currentUser, onClose, onDone, prior = [], request
                   : { x: u1, y: ph - v1 - bh };
         const png = await pdf.embedPng(await new Promise(r => stampCv.toBlob(b => b.arrayBuffer().then(r), 'image/png')));
         pg.drawImage(png, { x: pos.x + cb.x, y: pos.y + cb.y, width: bw, height: bh, rotate: PDFLib.degrees(rot) });
-        blob = new Blob([await pdf.save()], { type: 'application/pdf' });
+        signStripSigFields(pdf, PDFLib);
+        if (dsigMode) signAddSigPlaceholder(pdf, PDFLib, page - 1, {
+          name: name.trim() || currentUser?.display_name || '',
+          reason: note.trim() ? note.trim().slice(0, 200) : 'ลงนามพร้อมข้อสั่งการ',
+        });
+        blob = new Blob([await pdf.save({ useObjectStreams: !dsigMode, updateFieldAppearances: false })], { type: 'application/pdf' });
         outName = 'signed.pdf';
       } else {
         const src = imgRef.current;
@@ -555,6 +834,7 @@ function SignFileModal({ file, currentUser, onClose, onDone, prior = [], request
       fd.append('file', blob, outName);
       if (verify) fd.append('verify_code', vcode);
       if (requestStep) fd.append('request_step', requestStep);
+      if (dsigMode) { fd.append('digital', dsigMode); if (dsigMode === 'personal') fd.append('cert_password', certPass); }
       const r = await api.signFile(fd);
       onDone && onDone(r);
     } catch (e) {
@@ -635,6 +915,25 @@ function SignFileModal({ file, currentUser, onClose, onDone, prior = [], request
               <label>ขนาดกล่องลงนาม</label>
               <input type="range" min="0.16" max="0.7" step="0.01" value={box.w} onChange={e=>{ const w = +e.target.value; setBox(b => ({ ...b, w, x: Math.min(b.x, 1 - w) })); }}/>
             </div>
+            {isPdf && dsig && dsig.ready !== false && (dsig.personal || dsig.org?.available) && (
+              <div className="field">
+                <label>ลายเซ็นดิจิทัล (PAdES{dsig.tsa ? ' B-T' : ' B-B'})</label>
+                <div style={{display:'flex',flexDirection:'column',gap:4}}>
+                  <label className="vcenter sm" style={{gap:6}}><input type="radio" name="dsig" checked={!dsigMode} onChange={()=>setDsigMode('')}/> ไม่ใช้ (ภาพลงนามอย่างเดียว)</label>
+                  {dsig.personal && <label className="vcenter sm" style={{gap:6,opacity: dsig.personal.expired ? .5 : 1}}>
+                    <input type="radio" name="dsig" disabled={dsig.personal.expired} checked={dsigMode==='personal'} onChange={()=>setDsigMode('personal')}/>
+                    ใบรับรองของฉัน — {dsig.personal.subject_cn}{dsig.personal.self_signed ? ' (ทดสอบ)' : ''}{dsig.personal.expired ? ' · หมดอายุ' : ''}</label>}
+                  {dsig.org?.available && <label className="vcenter sm" style={{gap:6}}>
+                    <input type="radio" name="dsig" checked={dsigMode==='org'} onChange={()=>setDsigMode('org')}/>
+                    ตราประทับดิจิทัลของหน่วยงาน — {dsig.org.info?.subject_cn}{dsig.org.info?.self_signed ? ' (ทดสอบ)' : ''}</label>}
+                </div>
+                {dsigMode === 'personal' && <input className="input" type="password" style={{marginTop:6}} placeholder="รหัสผ่านของใบรับรอง (.p12)" value={certPass}
+                  onChange={e=>setCertPass(e.target.value)} autoComplete="off"/>}
+                {dsigMode && <span className="hint">ตรวจลายเซ็นได้ใน Adobe Acrobat Reader · ถ้าไฟล์ต้นทางมีลายเซ็นดิจิทัลอยู่ ลายเซ็นเดิมจะไม่ติดมาในฉบับใหม่ (ฉบับเดิมยังเก็บและตรวจสอบได้)</span>}
+              </div>
+            )}
+            {isPdf && dsig && dsig.ready !== false && !dsig.personal && !dsig.org?.available &&
+              <span className="tiny muted">ลายเซ็นดิจิทัล PAdES: เพิ่มใบรับรองได้ที่ "ลายเซ็นของฉัน" → ใบรับรองดิจิทัลของฉัน</span>}
             <div className="field">
               <label>ยืนยันรหัสผ่าน <span className="req">*</span></label>
               <input className="input" type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password"
@@ -649,7 +948,7 @@ function SignFileModal({ file, currentUser, onClose, onDone, prior = [], request
           </button>
         </div>
       </div>
-      {showMgr && <SignatureManagerModal onClose={()=>{ setShowMgr(false); loadSigs(); }}/>}
+      {showMgr && <SignatureManagerModal onClose={()=>{ setShowMgr(false); loadSigs(); loadDsig(); }}/>}
     </div>, document.body);
 }
 
@@ -918,4 +1217,4 @@ function SignQueuePage({ currentUser, onOpenCase, onChanged }) {
 }
 
 Object.assign(window, { SignatureManagerModal, SignFileModal, orderSignedFiles, signCanSign, signPriorFromFiles,
-  SignRequestModal, CaseSignRequests, SignQueuePage });
+  SignRequestModal, CaseSignRequests, SignQueuePage, DigitalSignSettingsPage });

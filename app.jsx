@@ -451,6 +451,7 @@ const ADMIN_TAB_GROUPS = [
     {v:"sla",             ic:"clock",       l:"กำหนดเวลา (SLA)"},
     {v:"system-database", ic:"database",    l:"ฐานข้อมูล"},
     {v:"ai-settings",     ic:"sparkle",     l:"ผู้ช่วย AI"},
+    {v:"system-dsig",     ic:"stamp",       l:"ลายเซ็นดิจิทัล"},
   ]},
   {key:"data",     ic:"shieldCheck", l:"ข้อมูลและความปลอดภัย", tabs:[
     {v:"backup",       ic:"download",    l:"สำรองข้อมูล"},
@@ -1213,7 +1214,7 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
     circulars:"หนังสือเวียน",
     "sign-queue":"เอกสารรอลงนาม",
     "ai-settings":"ตั้งค่าระบบ · ผู้ช่วย AI", system:"ตั้งค่าระบบ", "system-security":"ตั้งค่าระบบ · ความปลอดภัย",
-    "system-upload":"ตั้งค่าระบบ · ไฟล์อัปโหลด", "system-case":"ตั้งค่าระบบ · รหัสสำนวน / เลขรับ", "system-database":"ตั้งค่าระบบ · ฐานข้อมูล",
+    "system-upload":"ตั้งค่าระบบ · ไฟล์อัปโหลด", "system-dsig":"ตั้งค่าระบบ · ลายเซ็นดิจิทัล", "system-case":"ตั้งค่าระบบ · รหัสสำนวน / เลขรับ", "system-database":"ตั้งค่าระบบ · ฐานข้อมูล",
     "agencies":"หน่วยงานที่ส่งเรื่อง", "ext-agencies":"หน่วยงานภายนอก (ส่งรายงาน)",
     "audit-log":"บันทึกการใช้งาน (Audit log)",
   }[view] || "";

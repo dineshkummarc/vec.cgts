@@ -1915,6 +1915,8 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
                 const fileUrl = f.sn ? base + '/api/file.php?case=' + encodeURIComponent(f.sn) : null;
                 const isImg = /\.(jpe?g|png|gif|webp|bmp)$/i.test(f.sn || f.n || '');
                 const signed = f.kind === 'signed';
+                let dg = null;   // ลายเซ็นดิจิทัล PAdES (ระยะ 3)
+                if (signed && f.stamp_meta) { try { dg = JSON.parse(f.stamp_meta).digital || null; } catch {} }
                 return (
                   <React.Fragment key={f.id || i}>
                   <div className="file-row" style={child ? {marginLeft:28,borderLeft:'3px solid var(--accent)'} : undefined}>
@@ -1926,6 +1928,9 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
                       {signed && <span className="tiny muted" style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}} title={f.sign_note ? 'ข้อสั่งการ: ' + f.sign_note : undefined}>
                         ลงนามโดย {f.signed_by_name || '-'}{f.signed_at ? ' · ' + thDate(String(f.signed_at).slice(0,10)) + ' ' + String(f.signed_at).slice(11,16) + ' น.' : ''}{f.sign_note ? ' · ' + f.sign_note : ''}</span>}
                     </span>
+                    {dg && <span className="badge badge-ok" style={{fontSize:11}}
+                      title={`ลายเซ็นดิจิทัล ${dg.level || 'PAdES'} · ${dg.subject_cn || ''}${dg.mode === 'org' ? ' (ตราประทับของหน่วยงาน)' : ''} · ออกโดย ${dg.issuer_cn || '-'}${dg.self_signed ? ' (ใบรับรองทดสอบ)' : ''}${dg.tsa_time ? ' · TSA ' + dg.tsa_time : ''}`}>
+                      <Icon name="shieldCheck" style={{width:11,height:11}}/> ดิจิทัล</span>}
                     {signed && f.verify_code && <a href={base + '/verify.php?c=' + f.verify_code} target="_blank" rel="noopener noreferrer" className="badge badge-info"
                       style={{fontSize:11,textDecoration:'none'}} title={'เปิดหน้าตรวจสอบเอกสาร · รหัส ' + String(f.verify_code).replace(/(.{4})(?=.)/g, '$1-')}>ตรวจสอบ</a>}
                     {signed ? <span className="badge badge-ok" style={{fontSize:11}} title={f.sha256 ? 'SHA-256: ' + f.sha256 : undefined}>ฉบับลงนาม</span>

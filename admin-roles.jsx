@@ -257,6 +257,7 @@ const SETTINGS_TABS = [
   { id: 'case',     label: 'รหัสสำนวน / เลขรับ', icon: 'hash' },
   { id: 'database', label: 'ฐานข้อมูล',          icon: 'database' },
   { id: 'ai',       label: 'ผู้ช่วย AI',          icon: 'sparkle' },
+  { id: 'dsig',     label: 'ลายเซ็นดิจิทัล',       icon: 'stamp' },
 ];
 
 /* tab: ส่วนที่จะแสดง — ส่งมาจากแท็บหลักของเมนู "ตั้งค่าระบบ" (แท็บชั้นเดียว ไม่มีแท็บซ้อนในหน้า) */
@@ -316,6 +317,7 @@ function SystemSettingsPage({ tab: fixedTab }) {
     <div className="fade-in">
       <PageHead title={"ตั้งค่าระบบ — " + tabInfo.label} sub="การตั้งค่าสำหรับผู้ดูแลระบบ"/>
       {tab === 'ai' ? <div style={{maxWidth:980}}><AiSettingsPage embedded/></div>
+       : tab === 'dsig' ? <div style={{maxWidth:820}}><DigitalSignSettingsPage/></div>
        : tab === 'database' ? <div style={{maxWidth:720}}><SchemaMigrationCard/></div> : (
       <div className="card card-pad" style={{maxWidth:720}}>
         {tab === 'general' && <>

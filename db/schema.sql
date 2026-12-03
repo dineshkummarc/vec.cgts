@@ -615,3 +615,25 @@ CREATE TABLE IF NOT EXISTS sign_request_steps (
   CONSTRAINT fk_sign_step_req FOREIGN KEY (request_id) REFERENCES sign_requests (id) ON DELETE CASCADE,
   CONSTRAINT fk_sign_step_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ----------------------------------------------------------------
+-- user_certificates: ใบรับรองดิจิทัลส่วนตัว (.p12/.pfx) สำหรับลายเซ็นดิจิทัล PAdES (ฟีเจอร์ทดลอง — ระยะ 3)
+--   เก็บไฟล์ .p12 แบบเข้ารหัส (AES-256-GCM) — ไม่เก็บรหัสผ่านของไฟล์ ผู้ใช้กรอกทุกครั้งที่ลงนาม
+--   ตราประทับดิจิทัลของหน่วยงานเก็บใน app_settings (dsig_org_*)
+-- ----------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS user_certificates (
+  id          INT          NOT NULL AUTO_INCREMENT,
+  user_id     INT          NOT NULL,
+  p12_enc     MEDIUMTEXT   NOT NULL,
+  subject     VARCHAR(500) DEFAULT NULL,
+  issuer      VARCHAR(500) DEFAULT NULL,
+  serial      VARCHAR(100) DEFAULT NULL,
+  valid_from  DATETIME     DEFAULT NULL,
+  valid_to    DATETIME     DEFAULT NULL,
+  self_signed TINYINT(1)   NOT NULL DEFAULT 0,
+  info_json   TEXT         DEFAULT NULL,
+  created_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_user_cert_user (user_id),
+  CONSTRAINT fk_user_cert_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

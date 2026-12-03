@@ -235,6 +235,10 @@ const api = {
   createSignRequest: (data)      => apiFetch('/api/sign_requests.php', { method:'POST', body: JSON.stringify(data) }),
   cancelSignRequest: (id)        => apiFetch('/api/sign_requests.php?id=' + id, { method:'PATCH', body: JSON.stringify({ action:'cancel' }) }),
   rejectSignRequest: (id, note)  => apiFetch('/api/sign_requests.php?id=' + id, { method:'PATCH', body: JSON.stringify({ action:'reject', note }) }),
+  // ลายเซ็นดิจิทัล PAdES (ทดลอง — ระยะ 3)
+  getDsig:           ()          => apiFetch('/api/dsig.php'),
+  dsigAction:        (data)      => apiFetch('/api/dsig.php', { method:'POST', body: JSON.stringify(data) }),
+  dsigUpload:        (formData)  => apiFetch('/api/dsig.php', { method:'POST', body: formData }),
   getSendRecipients: ()          => apiFetch('/api/case_report.php?action=recipients'),
   getClerks:         ()          => apiFetch('/api/case_report.php?action=clerks'),
   getBackupLog:     ()           => apiFetch('/api/backup.php?action=log'),

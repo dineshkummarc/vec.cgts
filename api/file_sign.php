@@ -11,12 +11,15 @@
      file          — ไฟล์ที่ประทับกล่องลงนามแล้ว (ประกอบในเบราว์เซอร์ด้วย pdf-lib / canvas)
      verify_code   — (ระยะ 2) รหัสตรวจสอบ 16 ตัวที่ฝังใน QR ของกล่องลงนาม → verify.php?c=
      request_step  — (ระยะ 2) ลงนามตามคำขอลงนาม: id ของขั้น (sign_request_steps) ที่ถึงลำดับผู้ใช้
+     digital       — (ระยะ 3) personal | org : เติมลายเซ็นดิจิทัล PAdES ในช่องที่เบราว์เซอร์สำรองไว้ (เฉพาะ PDF)
+     cert_password — (ระยะ 3) รหัสผ่านของใบรับรองส่วนตัว (.p12) — ใช้ครั้งเดียว ไม่จัดเก็บ
 
    ไฟล์ต้นฉบับไม่ถูกแก้ไขหรือเขียนทับเด็ดขาด — ทุกการลงนามสร้าง "ฉบับลงนาม" ใหม่ใน case_files
    (kind='signed', parent_file_id = ต้นฉบับ, source_file_id = ไฟล์ที่นำมาลงนาม) พร้อม SHA-256 ของทั้งสองไฟล์
    ============================================================ */
 require_once __DIR__ . '/_common.php';
 require_once __DIR__ . '/_sign.php';
+require_once __DIR__ . '/_dsig.php';
 
 $auth = require_auth();
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') err('Method not allowed', 405);
@@ -32,6 +35,8 @@ $pass   = (string)($_POST['password'] ?? '');
 $note   = trim((string)($_POST['note'] ?? ''));
 $metaIn = json_decode((string)($_POST['meta'] ?? '{}'), true);
 $stepId = (int)($_POST['request_step'] ?? 0);
+$digital = (string)($_POST['digital'] ?? '');
+if ($digital !== '' && !in_array($digital, ['personal', 'org'], true)) err('รูปแบบลายเซ็นดิจิทัลไม่ถูกต้อง', 422);
 $vcode  = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string)($_POST['verify_code'] ?? '')));
 $phase2 = sign_phase2_ready($db);
 if (!$fileId) err('ต้องระบุไฟล์ที่ลงนาม', 422);
@@ -94,6 +99,7 @@ if ($srcExt === 'pdf') {
     if (strncmp($head, '%PDF-', 5) !== 0) err('ไฟล์ที่ลงนามไม่ใช่ PDF', 422);
     $outExt = 'pdf';
 } else {
+    if ($digital !== '') err('ลายเซ็นดิจิทัลใช้ได้เฉพาะไฟล์ PDF', 422);
     $info = @getimagesize($tmp);
     $outExt = match ($info['mime'] ?? '') { 'image/jpeg' => 'jpg', 'image/png' => 'png', default => null };
     if (!$outExt) err('ไฟล์ที่ลงนามต้องเป็น JPEG หรือ PNG', 422);
@@ -101,7 +107,18 @@ if ($srcExt === 'pdf') {
 
 $uploadDir  = __DIR__ . '/../uploads/';
 $storedName = bin2hex(random_bytes(16)) . '.' . $outExt;
-if (!move_uploaded_file($tmp, $uploadDir . $storedName)) err('บันทึกไฟล์ล้มเหลว', 500);
+$dsigInfo = null;
+if ($digital !== '') {
+    // ลายเซ็นดิจิทัล PAdES — ลงนามที่เซิร์ฟเวอร์ (กุญแจส่วนตัวไม่ออกจากเซิร์ฟเวอร์) แล้วจึงบันทึกไฟล์
+    try {
+        [$signedPdf, $dsigInfo] = dsig_sign_pdf($db, $auth, $digital, (string)($_POST['cert_password'] ?? ''), (string)file_get_contents($tmp));
+    } catch (RuntimeException $e) {
+        if (str_contains($e->getMessage(), 'รหัสผ่านใบรับรอง')) audit('file_sign_denied', $caseId, "file={$fileId} รหัสผ่านใบรับรองไม่ถูกต้อง");
+        err($e->getMessage(), 422);
+    }
+    if (file_put_contents($uploadDir . $storedName, $signedPdf) === false) err('บันทึกไฟล์ล้มเหลว', 500);
+    @unlink($tmp);
+} elseif (!move_uploaded_file($tmp, $uploadDir . $storedName)) err('บันทึกไฟล์ล้มเหลว', 500);
 
 $srcPath = $uploadDir . basename((string)$src['stored_name']);
 $srcHash = is_file($srcPath) ? hash_file('sha256', $srcPath) : null;
@@ -128,6 +145,7 @@ $meta = [
     'signer_position' => mb_substr((string)($metaIn['position'] ?? ''), 0, 200),
     'version' => $ver,
     'request_step' => $step ? (int)$step['id'] : null,
+    'digital' => $dsigInfo,
 ];
 
 if ($phase2) {
@@ -144,8 +162,10 @@ if ($phase2) {
 $newId = (int)$db->lastInsertId();
 
 sign_timeline($db, $caseId, 'ลงนามเอกสาร', $me['display_name'],
-    "ไฟล์: {$rootName} → {$filename}" . ($note !== '' ? "\nข้อสั่งการ: {$note}" : ''));
+    "ไฟล์: {$rootName} → {$filename}" . ($note !== '' ? "\nข้อสั่งการ: {$note}" : '')
+    . ($dsigInfo ? "\nลายเซ็นดิจิทัล {$dsigInfo['level']}: {$dsigInfo['subject_cn']}" . ($dsigInfo['mode'] === 'org' ? ' (ตราประทับของหน่วยงาน)' : '') : ''));
 if ($step) sign_request_advance($db, $step, $newId, $me['display_name']);
 
-audit('file_sign', $caseId, "file={$src['id']} → {$newId} sha256={$newHash}" . ($step ? " request_step={$step['id']}" : ''));
+audit('file_sign', $caseId, "file={$src['id']} → {$newId} sha256={$newHash}" . ($step ? " request_step={$step['id']}" : '')
+    . ($dsigInfo ? " digital={$dsigInfo['level']} cert={$dsigInfo['serial']}" : ''));
 json_out(['ok' => true, 'id' => $newId, 'filename' => $filename, 'sha256' => $newHash], 201);

@@ -127,6 +127,12 @@ $fmt  = fn($c) => implode('-', str_split($c, 4));
 <?php endif; ?>
       <dt>ลงนามเมื่อ</dt><dd><?= h(th_dt($doc['signed_at'])) ?></dd>
       <dt>ชนิดเอกสาร</dt><dd><?= h($type) ?><?= !empty($meta['version']) ? ' · ฉบับลงนามที่ ' . (int)$meta['version'] : '' ?></dd>
+<?php if (!empty($meta['digital']) && is_array($meta['digital'])): $dg = $meta['digital']; ?>
+      <dt>ลายเซ็นดิจิทัล</dt><dd><?= h($dg['level'] ?? 'PAdES') ?> · <?= h($dg['subject_cn'] ?? '-') ?><?= ($dg['mode'] ?? '') === 'org' ? ' (ตราประทับดิจิทัลของหน่วยงาน)' : '' ?>
+        <div class="muted">ออกโดย <?= h($dg['issuer_cn'] ?? '-') ?><?= !empty($dg['self_signed']) ? ' — ใบรับรองทดสอบแบบ self-signed (ไม่ได้ออกโดยผู้ให้บริการออกใบรับรอง)' : '' ?></div>
+        <?php if (!empty($dg['tsa_time'])): ?><div class="muted">เวลาประทับจาก TSA: <?= h(th_dt($dg['tsa_time'])) ?></div><?php endif; ?>
+        <div class="muted">ตรวจลายเซ็นในไฟล์ได้ด้วย Adobe Acrobat Reader (แผงลายเซ็น)</div></dd>
+<?php endif; ?>
       <dt>SHA-256</dt><dd class="mono"><?= h($doc['sha256']) ?></dd>
     </dl>
   </div>
