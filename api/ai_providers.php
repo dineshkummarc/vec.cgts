@@ -56,6 +56,14 @@ function aip_clean(array $b, bool $partial): array {
         $m = array_values(array_unique(array_filter(array_map(fn($x) => mb_substr(trim((string)$x), 0, 200), (array)$b['enabled_models']), fn($x) => $x !== '')));
         $out['enabled_models'] = json_encode(array_slice($m, 0, 200), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
+    if (array_key_exists('model_caps', $b)) {
+        $caps = [];
+        foreach ((array)$b['model_caps'] as $m => $c) {
+            $m = mb_substr(trim((string)$m), 0, 200);
+            if ($m !== '' && in_array($c, AI_CAPS, true)) $caps[$m] = $c;
+        }
+        $out['model_caps'] = $caps ? json_encode(array_slice($caps, 0, 200, true), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : null;
+    }
     if (array_key_exists('default_model', $b)) $out['default_model'] = mb_substr(trim((string)$b['default_model']), 0, 200) ?: null;
     if (!empty($b['clear_key'])) $out['api_key'] = null;
     elseif (isset($b['api_key']) && trim((string)$b['api_key']) !== '') $out['api_key'] = ai_encrypt(trim((string)$b['api_key']));
@@ -86,6 +94,11 @@ if ($method === 'POST' && $action === 'ping') {
     $model = trim((string)($body['model'] ?? ''));
     if ($model === '') err('กรุณาเลือกโมเดล');
     $t0 = microtime(true);
+    if (ai_model_cap($p, $model) === 'ocr') {
+        // โมเดล OCR: ส่งรูปข้อความทดสอบ (PNG 1 บรรทัด) ให้ถอด
+        $r = ai_ocr_call(['prov' => $p, 'key' => ai_decrypt($p['api_key']), 'model' => $model], 'data:image/png;base64,' . AI_OCR_TEST_PNG);
+        $r = $r['ok'] ? ['ok' => true, 'message' => ['content' => 'OCR: ' . $r['text']]] : $r;
+    } else
     $r = ai_chat_call($p, ai_decrypt($p['api_key']), $model,
         [['role' => 'user', 'content' => 'ตอบกลับสั้น ๆ ว่า "พร้อมใช้งาน"']], [], ['max_tokens' => 50]);
     $ms = (int)round((microtime(true) - $t0) * 1000);

@@ -22,13 +22,19 @@ if ($method === 'GET') {
         $rows = $db->query('SELECT * FROM ai_providers WHERE active = 1 ORDER BY sort_order, id')->fetchAll();
     } catch (Throwable) { $rows = []; }
     $list = [];
+    $hasOcr = false;
     foreach ($rows as $r) {
         $p = ai_provider_public($r);
+        // โมเดล OCR ไม่แสดงให้เลือกสนทนา — ระบบใช้อ่านไฟล์แนบเบื้องหลัง
+        $caps = (array)$p['model_caps'];
+        $p['ocr_models'] = array_values(array_filter($p['enabled_models'], fn($m) => ($caps[$m] ?? '') === 'ocr'));
+        if ($p['ocr_models']) $hasOcr = true;
+        $p['enabled_models'] = array_values(array_filter($p['enabled_models'], fn($m) => ($caps[$m] ?? '') !== 'ocr'));
         if (!$p['enabled_models']) continue;
         if (!$p['default_model'] || !in_array($p['default_model'], $p['enabled_models'], true)) $p['default_model'] = $p['enabled_models'][0];
         $list[] = $p;
     }
-    json_out(['providers' => $list]);
+    json_out(['providers' => $list, 'has_ocr' => $hasOcr]);
 }
 
 if ($method !== 'POST') err('Method not allowed', 405);
@@ -53,6 +59,8 @@ $enabled = json_decode((string)$prov['enabled_models'], true) ?: [];
 $model = trim((string)($body['model'] ?? ''));
 if ($model === '' || !in_array($model, $enabled, true)) err('โมเดลนี้ไม่ได้รับอนุญาตให้ใช้งาน');
 $apiKey = ai_decrypt($prov['api_key']);
+$cap = ai_model_cap($prov, $model);
+if ($cap === 'ocr') err('โมเดล ' . $model . ' เป็นโมเดล OCR (ถอดข้อความจากรูป) ใช้สนทนาไม่ได้ — กรุณาเลือกโมเดลอื่น');
 
 /* ---------- ข้อมูลผู้ใช้สำหรับ system prompt ---------- */
 $u = $db->prepare('SELECT display_name, job_title, group_name FROM users WHERE id = ?');
@@ -98,7 +106,8 @@ if ($mode === 'form') {
     $user = "ค่าปัจจุบันในแบบฟอร์ม:\n" . $clip((object)($body['values'] ?? []), 4000)
           . (!empty($body['context']) ? "\n\nบริบทเพิ่มเติม:\n" . $clip($body['context'], 12000) : '')
           . "\n\nข้อความ/คำขอจากผู้ใช้:\n" . ($clip(trim((string)($body['input'] ?? '')), 15000) ?: '(ไม่มี — ให้เสนอจากบริบทและค่าปัจจุบัน)');
-    $att = ai_read_attachments((array)($body['files'] ?? []), $prov);
+    $files = (array)($body['files'] ?? []);
+    $att = ai_read_attachments($files, $prov, ['vision' => $cap === 'vision', 'ocr' => $files ? ai_find_ocr($db, $prov) : null]);
     if ($att['text'] !== '') $user .= "\n\nเนื้อหาจากไฟล์แนบ (อ่านแล้ววิเคราะห์ประกอบการเสนอค่า):\n" . $att['text'];
     $userMsg = ['role' => 'user', 'content' => $att['images'] ? array_merge([['type' => 'text', 'text' => $user]], $att['images']) : $user];
     $r = ai_chat_call($prov, $apiKey, $model, [['role' => 'system', 'content' => $sys], $userMsg], [], ['temperature' => 0.2]);
@@ -106,12 +115,12 @@ if ($mode === 'form') {
         // โมเดลอาจไม่รองรับรูปภาพ — ลองใหม่แบบข้อความล้วน
         $r = ai_chat_call($prov, $apiKey, $model, [['role' => 'system', 'content' => $sys],
             ['role' => 'user', 'content' => $user . "\n\n(หมายเหตุ: โมเดลนี้อ่านรูปภาพ/PDF สแกนไม่ได้ — วิเคราะห์จากข้อความเท่านั้น)"]], [], ['temperature' => 0.2]);
-        if ($r['ok']) $r['no_vision'] = true;
+        if ($r['ok']) $att['notes'][] = 'โมเดลที่เลือกไม่รองรับรูปภาพ — วิเคราะห์จากข้อความเท่านั้น (ตั้งค่าความสามารถโมเดลหรือเพิ่มโมเดล OCR ได้ที่ ตั้งค่าระบบ → ผู้ช่วย AI)';
     }
     audit('ai_form_assist', (string)$prov['id'], $clip(($form['id'] ?? '') . ' model=' . $model . ($r['ok'] ? '' : ' fail'), 250));
     if (!$r['ok']) err('เรียก AI ไม่สำเร็จ: ' . $r['error'], 502);
     $j = ai_extract_json($r['message']['content']);
-    if (!$j) json_out(['values' => (object)[], 'advice' => $r['message']['content'], 'raw' => true]);
+    if (!$j) json_out(['values' => (object)[], 'advice' => $r['message']['content'], 'raw' => true, 'notes' => $att['notes']]);
     $vals = is_array($j['values'] ?? null) ? $j['values'] : array_diff_key($j, ['advice' => 1]);
     $clean = [];
     foreach ($vals as $k => $v) {
@@ -122,7 +131,7 @@ if ($mode === 'form') {
     }
     $advice = $j['advice'] ?? '';
     if (is_array($advice)) $advice = implode("\n", array_map('strval', $advice));
-    json_out(['values' => (object)$clean, 'advice' => (string)$advice]);
+    json_out(['values' => (object)$clean, 'advice' => (string)$advice, 'notes' => $att['notes']]);
 }
 
 /* ================================================================

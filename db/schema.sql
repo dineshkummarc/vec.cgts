@@ -520,6 +520,7 @@ CREATE TABLE IF NOT EXISTS ai_providers (
   enabled_models   TEXT         DEFAULT NULL,   -- JSON array ของ model id ที่เปิดให้ผู้ใช้เลือก
   available_models MEDIUMTEXT   DEFAULT NULL,   -- JSON array ที่ได้จากการทดสอบการเชื่อมต่อครั้งล่าสุด
   default_model    VARCHAR(200) DEFAULT NULL,
+  model_caps       TEXT         DEFAULT NULL,   -- JSON {model_id: "chat"|"vision"|"ocr"} ความสามารถของแต่ละโมเดล (ไม่ระบุ = เดาจากชื่อ)
   sort_order       INT          NOT NULL DEFAULT 0,
   last_test_at     DATETIME     DEFAULT NULL,
   last_test_ok     TINYINT(1)   DEFAULT NULL,

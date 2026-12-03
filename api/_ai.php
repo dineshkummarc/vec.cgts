@@ -187,6 +187,56 @@ function ai_extract_json(string $text): ?array {
     return null;
 }
 
+/* ---------- ความสามารถของโมเดล ----------
+   chat   = สนทนา/วิเคราะห์ข้อความอย่างเดียว
+   vision = สนทนา + อ่านรูปภาพได้ (multimodal)
+   ocr    = แปลงรูปเอกสารเป็นข้อความเท่านั้น (เช่น typhoon-ocr) — ไม่ใช้สนทนา แต่ระบบใช้อ่านไฟล์แนบให้โมเดลแชต */
+const AI_CAPS = ['chat', 'vision', 'ocr'];
+/** รูปทดสอบ OCR (ข้อความ "HELLO CGTS 2569") ใช้กับปุ่มทดสอบโมเดล */
+const AI_OCR_TEST_PNG = 'iVBORw0KGgoAAAANSUhEUgAAALQAAAAoCAIAAADYC0ddAAAACXBIWXMAAA7EAAAOxAGVKw4bAAABnUlEQVR4nO3a0XKDIBCFYej0/V/ZXjjNMLBnWQgqyfzfVUeEbvQgxDYfx5EAy8/TBWBfhAMS4YBEOCARDkiEAxLhgEQ4IBEOSIQDEuGARDggEQ5IhAPSb+SknHNKqfzj/uvI+UPlPLPt5QxonlCOFq/T7Gg2mcU7rcFKzOKdC+X06jZdKhSOrrUVl9HJOeecI+NXgSs7qqbqzpnpL49EKvGLV92dXnNXY4ntlpXqrvhTXPVKzZStmiaub6TXkuKdjAYHXGXNk2NP9/+TW/wJ55+8yb/nDYTDCexTi+J1zu2Us4mJMNcmZ4Foc/Mq4+ZnxmkgHN393UeITFzzhNH13lksUnPXk85NGVP1DeAi2+05rnZPjrtfx1rOxuL4t7TGvm8Ox80P4er3mg+e6dEesV04qnkTnILtbKuWj9FL/Oa9bAt2Plf3I49ejVVmXiGUR7ovwUabyvHb45E6uwO2Y6q57lQYKaDtOPem66n9/n1vVPBxtltWsA/CAYlwQCIckAgHJMIBiXBAIhyQCAckwgGJcEAiHJAIByTCAekPciBEYV2z6VUAAAAASUVORK5CYII=';
+
+/** เดาความสามารถจากชื่อโมเดล (ใช้เมื่อผู้ดูแลยังไม่ได้ระบุ) */
+function ai_guess_cap(string $model): string {
+    $m = strtolower($model);
+    if (preg_match('/ocr/', $m)) return 'ocr';
+    if (preg_match('/vision|[-_.\/]vl\b|\bvl[-_.]|-vl-|gpt-4o|gpt-4\.1|gpt-5|chatgpt-4o|\bo[34]\b|gemini|gemma-?3|claude|llava|pixtral|llama-?4|llama-3\.2-(11|90)b|internvl|minicpm-v|molmo|phi-?[34].*vision|mistral-(small|medium)-3|grok-(2-vision|4)|typhoon.*vision/', $m)) return 'vision';
+    return 'chat';
+}
+
+/** ความสามารถที่ใช้จริงของ model ใน provider (ค่าที่ผู้ดูแลตั้ง > เดาจากชื่อ) */
+function ai_model_cap(array $p, string $model): string {
+    $caps = json_decode((string)($p['model_caps'] ?? ''), true);
+    $c = is_array($caps) ? ($caps[$model] ?? '') : '';
+    return in_array($c, AI_CAPS, true) ? $c : ai_guess_cap($model);
+}
+
+/** หาโมเดล OCR ที่เปิดใช้งาน (เลือก provider เดียวกันก่อน) → ['prov'=>row, 'model'=>id, 'key'=>apiKey] | null */
+function ai_find_ocr(PDO $db, ?array $prefer = null): ?array {
+    try { $rows = $db->query('SELECT * FROM ai_providers WHERE active = 1 ORDER BY sort_order, id')->fetchAll(); }
+    catch (Throwable) { return null; }
+    if ($prefer) usort($rows, fn($a, $b) => ((int)$b['id'] === (int)$prefer['id']) <=> ((int)$a['id'] === (int)$prefer['id']));
+    foreach ($rows as $r) {
+        foreach ((json_decode((string)$r['enabled_models'], true) ?: []) as $m) {
+            if (is_string($m) && ai_model_cap($r, $m) === 'ocr') return ['prov' => $r, 'model' => $m, 'key' => ai_decrypt($r['api_key'])];
+        }
+    }
+    return null;
+}
+
+/** ส่งรูป/PDF (data URL) ให้โมเดล OCR → ['ok'=>bool, 'text'=>..., 'error'=>...] */
+function ai_ocr_call(array $ocr, string $dataUrl): array {
+    $prompt = 'อ่านและถอดข้อความทั้งหมดจากเอกสารนี้ให้ครบถ้วนตามต้นฉบับ (ภาษาไทย/อังกฤษ) รักษาลำดับ หัวเรื่อง ย่อหน้า และตารางไว้ในรูปแบบ markdown — ตอบเฉพาะข้อความที่ถอดได้ ไม่ต้องอธิบายเพิ่ม';
+    $r = ai_chat_call($ocr['prov'], $ocr['key'], $ocr['model'], [['role' => 'user', 'content' => [
+        ['type' => 'text', 'text' => $prompt],
+        ['type' => 'image_url', 'image_url' => ['url' => $dataUrl]],
+    ]]], [], ['temperature' => 0, 'max_tokens' => 4096]);
+    if (!$r['ok']) return ['ok' => false, 'error' => $r['error']];
+    $t = trim((string)$r['message']['content']);
+    // บางโมเดล (เช่น typhoon-ocr) ตอบเป็น JSON {"natural_text": "..."}
+    if ($t !== '' && $t[0] === '{') { $j = json_decode($t, true); if (is_array($j) && isset($j['natural_text'])) $t = trim((string)$j['natural_text']); }
+    return $t === '' ? ['ok' => false, 'error' => 'ไม่พบข้อความ'] : ['ok' => true, 'text' => $t];
+}
+
 /** แปลงแถว ai_providers → ข้อมูลที่ส่งให้เบราว์เซอร์ได้ (ไม่มี api_key) */
 function ai_provider_public(array $r, bool $admin = false): array {
     $enabled = json_decode((string)($r['enabled_models'] ?? ''), true) ?: [];
@@ -196,6 +246,9 @@ function ai_provider_public(array $r, bool $admin = false): array {
         'enabled_models' => array_values(array_filter($enabled, 'is_string')),
         'default_model'  => $r['default_model'] ?: null,
     ];
+    $caps = [];
+    foreach ($out['enabled_models'] as $m) $caps[$m] = ai_model_cap($r, $m);
+    $out['model_caps'] = (object)$caps;
     if ($admin) {
         $key = ai_decrypt($r['api_key'] ?? '');
         $out += [
@@ -294,9 +347,24 @@ function ai_pdf_text(string $raw): string {
     }
     return trim(implode(' ', $out));
 }
-function ai_read_attachments(array $files, array $prov): array {
+/**
+ * $opts: ['vision' => โมเดลแชตอ่านรูปได้หรือไม่, 'ocr' => ผลจาก ai_find_ocr() หรือ null]
+ * รูปภาพ/PDF สแกน: มีโมเดล OCR → ถอดเป็นข้อความก่อน · ไม่มี/OCR ล้มเหลว → ส่งรูปให้โมเดลแชตถ้าอ่านรูปได้
+ */
+function ai_read_attachments(array $files, array $prov, array $opts = []): array {
     $dir = realpath(__DIR__ . '/../uploads/tmp');
-    $text = []; $images = []; $names = [];
+    $text = []; $images = []; $names = []; $notes = [];
+    $vision = $opts['vision'] ?? true;
+    $ocr    = $opts['ocr'] ?? null;
+    $ocrUsed = 0;
+    // ลองถอดข้อความด้วยโมเดล OCR → ข้อความ หรือ null
+    $tryOcr = function (string $dataUrl, string $name) use ($ocr, &$notes, &$ocrUsed): ?string {
+        if (!$ocr) return null;
+        $r = ai_ocr_call($ocr, $dataUrl);
+        if ($r['ok']) { $ocrUsed++; return mb_substr($r['text'], 0, 12000); }
+        $notes[] = "OCR ไฟล์ {$name} ไม่สำเร็จ: " . mb_substr($r['error'], 0, 150);
+        return null;
+    };
     $budget = 6 * 1048576; // รวมรูป/PDF ที่ส่งไม่เกิน ~6MB
     foreach (array_slice($files, 0, 8) as $f) {
         $tmp  = is_array($f) ? (string)($f['tmp'] ?? '') : (string)$f;
@@ -308,8 +376,16 @@ function ai_read_attachments(array $files, array $prov): array {
         $mimes = ['jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'gif' => 'image/gif', 'webp' => 'image/webp', 'bmp' => 'image/bmp'];
         if (isset($mimes[$ext])) {
             if ($size > $budget) { $text[] = "[ไฟล์ {$name}: รูปใหญ่เกินกว่าจะส่งให้ AI]"; continue; }
+            $dataUrl = 'data:' . $mimes[$ext] . ';base64,' . base64_encode(file_get_contents($path));
+            $t = $tryOcr($dataUrl, $name);
+            if ($t !== null) { $text[] = "[ไฟล์ {$name}: รูปภาพ — ข้อความที่ถอดด้วย OCR]\n" . $t; continue; }
+            if (!$vision) {
+                $text[] = "[ไฟล์ {$name}: รูปภาพ — โมเดลที่เลือกอ่านรูปไม่ได้]";
+                $notes[] = "โมเดลที่เลือกอ่านรูปภาพไม่ได้" . ($ocr ? '' : ' และยังไม่มีโมเดล OCR ที่เปิดใช้งาน') . " — ไฟล์ {$name} จึงไม่ได้ถูกอ่าน";
+                continue;
+            }
             $budget -= $size;
-            $images[] = ['type' => 'image_url', 'image_url' => ['url' => 'data:' . $mimes[$ext] . ';base64,' . base64_encode(file_get_contents($path))]];
+            $images[] = ['type' => 'image_url', 'image_url' => ['url' => $dataUrl]];
             $text[] = "[ไฟล์ {$name}: รูปภาพ — แนบมาให้อ่านด้วย]";
         } elseif ($ext === 'docx' || $ext === 'xlsx') {
             $z = new ZipArchive(); $t = '';
@@ -323,10 +399,14 @@ function ai_read_attachments(array $files, array $prov): array {
             $t = ai_pdf_text((string)file_get_contents($path));
             if (mb_strlen($t) >= 40) {
                 $text[] = "[ไฟล์ {$name}]\n" . mb_substr($t, 0, 12000);
-            } elseif (($prov['type'] ?? '') === 'gemini' && $size <= $budget) {
-                // PDF สแกน/ไม่มีชั้นข้อความ — Gemini อ่าน PDF ได้โดยตรง
+            } elseif ($size <= $budget && (($ocr && ($ocr['prov']['type'] ?? '') === 'gemini') || (($prov['type'] ?? '') === 'gemini' && $vision))) {
+                // PDF สแกน/ไม่มีชั้นข้อความ — Gemini อ่าน PDF ได้โดยตรง (ผ่าน OCR ก่อนถ้ามี)
+                $dataUrl = 'data:application/pdf;base64,' . base64_encode(file_get_contents($path));
+                $t = ($ocr && ($ocr['prov']['type'] ?? '') === 'gemini') ? $tryOcr($dataUrl, $name) : null;
+                if ($t !== null) { $text[] = "[ไฟล์ {$name}: PDF สแกน — ข้อความที่ถอดด้วย OCR]\n" . $t; continue; }
+                if (($prov['type'] ?? '') !== 'gemini' || !$vision) { $text[] = "[ไฟล์ {$name}: PDF ไม่มีชั้นข้อความ — อ่านไม่ได้]"; continue; }
                 $budget -= $size;
-                $images[] = ['type' => 'image_url', 'image_url' => ['url' => 'data:application/pdf;base64,' . base64_encode(file_get_contents($path))]];
+                $images[] = ['type' => 'image_url', 'image_url' => ['url' => $dataUrl]];
                 $text[] = "[ไฟล์ {$name}: PDF — แนบมาให้อ่านด้วย]";
             } else {
                 $text[] = "[ไฟล์ {$name}: PDF ไม่มีชั้นข้อความ (อาจเป็นภาพสแกน) — แนะนำแนบเป็นรูปภาพแทน]";
@@ -335,5 +415,6 @@ function ai_read_attachments(array $files, array $prov): array {
             $text[] = "[ไฟล์ {$name}: ประเภท {$ext} อ่านเนื้อหาไม่ได้]";
         }
     }
-    return ['text' => implode("\n\n", $text), 'images' => $images, 'names' => $names];
+    if ($ocrUsed) $notes[] = "ถอดข้อความจากรูป/เอกสารสแกน {$ocrUsed} ไฟล์ด้วยโมเดล OCR ({$ocr['model']})";
+    return ['text' => implode("\n\n", $text), 'images' => $images, 'names' => $names, 'notes' => $notes];
 }

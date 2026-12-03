@@ -572,7 +572,7 @@ function AiFormAssistModal({ spec, providers, onClose }) {
         const v = aiCoerce(f, (r.values || {})[f.key]);
         if (v !== undefined && String(v) !== String((spec.values || {})[f.key] ?? '')) vals[f.key] = v;
       }
-      setRes({ values: vals, advice: r.advice || '' });
+      setRes({ values: vals, advice: r.advice || '', notes: r.notes || [] });
       setPick(Object.fromEntries(Object.keys(vals).map(k => [k, true])));
     } catch (e) { setErr(e.message || 'เกิดข้อผิดพลาด'); }
     setBusy(false);
@@ -633,6 +633,7 @@ function AiFormAssistModal({ spec, providers, onClose }) {
                 <div className="sm" dangerouslySetInnerHTML={{ __html: aiMarkdown(res.advice) }}/>
               </div>
             )}
+            {(res.notes || []).map((n, i) => <div key={i} className="faint tiny vcenter" style={{gap:5}}><Icon name="info" style={{width:12,height:12,flexShrink:0}}/>{n}</div>)}
             <div className="faint tiny">ค่าที่เลือกจะถูกกรอกลงแบบฟอร์ม — โปรดตรวจสอบความถูกต้องก่อนกดบันทึกทุกครั้ง</div>
           </>}
         </div>
@@ -717,7 +718,7 @@ function AiSettingsPage({ embedded }) {
                 <div className="faint tiny" style={{marginTop:4,wordBreak:'break-all'}}>{p.base_url} · {p.has_key ? 'API key ' + p.key_hint : (p.key_unreadable ? <span style={{color:'var(--danger)'}}>อ่าน API key ไม่ได้ (คีย์เข้ารหัสเปลี่ยน) — กรุณาใส่ใหม่</span> : 'ไม่มี API key')}</div>
                 <div className="sm" style={{marginTop:8}}>
                   โมเดลที่เปิดให้เลือก: {p.enabled_models.length
-                    ? p.enabled_models.slice(0, 6).map(m => <span key={m} className="badge badge-info" style={{fontSize:11,marginRight:4}}>{m}{m === p.default_model ? ' ★' : ''}</span>)
+                    ? p.enabled_models.slice(0, 6).map(m => { const cb = AI_CAP_BADGE[(p.model_caps || {})[m]]; return <span key={m} className="badge badge-info" style={{fontSize:11,marginRight:4}}>{m}{m === p.default_model ? ' ★' : ''}{cb ? ' · ' + cb.l : ''}</span>; })
                     : <span style={{color:'var(--danger)'}}>ยังไม่ได้เลือก — ผู้ใช้จะยังไม่เห็นการเชื่อมต่อนี้</span>}
                   {p.enabled_models.length > 6 && <span className="faint tiny">+{p.enabled_models.length - 6}</span>}
                 </div>
@@ -740,6 +741,20 @@ function AiSettingsPage({ embedded }) {
   );
 }
 
+/* ความสามารถโมเดล — ต้องตรงกับ ai_guess_cap() ใน api/_ai.php */
+const AI_CAP_OPTS = [
+  { v:'chat',   l:'แชต (ข้อความ)',  hint:'สนทนา/วิเคราะห์ข้อความ อ่านรูปไม่ได้' },
+  { v:'vision', l:'แชต + อ่านรูป', hint:'สนทนาและอ่านรูปภาพ/เอกสารสแกนได้เอง' },
+  { v:'ocr',    l:'OCR',            hint:'ถอดข้อความจากรูปเท่านั้น — ไม่แสดงในหน้าต่างแชต ระบบใช้อ่านไฟล์แนบให้โมเดลแชต' },
+];
+function aiGuessCap(model) {
+  const m = String(model || '').toLowerCase();
+  if (/ocr/.test(m)) return 'ocr';
+  if (/vision|[-_.\/]vl\b|\bvl[-_.]|-vl-|gpt-4o|gpt-4\.1|gpt-5|chatgpt-4o|\bo[34]\b|gemini|gemma-?3|claude|llava|pixtral|llama-?4|llama-3\.2-(11|90)b|internvl|minicpm-v|molmo|phi-?[34].*vision|mistral-(small|medium)-3|grok-(2-vision|4)|typhoon.*vision/.test(m)) return 'vision';
+  return 'chat';
+}
+const AI_CAP_BADGE = { vision: { l:'อ่านรูป', c:'badge-ok' }, ocr: { l:'OCR', c:'badge-warn' } };
+
 function AiProviderModal({ prov, onClose, onSaved }) {
   const isNew = !prov.id;
   const [id, setId] = useState(prov.id || null);
@@ -752,6 +767,9 @@ function AiProviderModal({ prov, onClose, onSaved }) {
   const [models, setModels] = useState(prov.available_models || []);
   const [enabled, setEnabled] = useState(prov.enabled_models || []);
   const [defModel, setDefModel] = useState(prov.default_model || '');
+  const [caps, setCaps] = useState(prov.model_caps || {});
+  const capOf = (m) => caps[m] || aiGuessCap(m);
+  const chatEnabled = enabled.filter(m => capOf(m) !== 'ocr');
   const [q, setQ] = useState('');
   const [onlyOn, setOnlyOn] = useState(false);
   const [test, setTest] = useState(null);       // {ok,msg}
@@ -767,7 +785,8 @@ function AiProviderModal({ prov, onClose, onSaved }) {
   };
   const payload = () => ({
     name: f.name, type: f.type, base_url: f.base_url, extra_headers: f.extra_headers, supports_tools: f.supports_tools, active: f.active,
-    enabled_models: enabled, default_model: enabled.includes(defModel) ? defModel : (enabled[0] || ''),
+    enabled_models: enabled, default_model: chatEnabled.includes(defModel) ? defModel : (chatEnabled[0] || ''),
+    model_caps: Object.fromEntries(enabled.map(m => [m, capOf(m)])),
     ...(f.api_key.trim() ? { api_key: f.api_key.trim() } : {}), ...(f.clear_key ? { clear_key: true } : {}),
   });
   const doTest = async () => {
@@ -788,13 +807,13 @@ function AiProviderModal({ prov, onClose, onSaved }) {
       setBusy(''); return r;
     } catch (e) { setErr(e.message); setBusy(''); return null; }
   };
-  const doPing = async () => {
-    const m = defModel || enabled[0];
+  const doPing = async (pm) => {
+    const m = pm || (chatEnabled.includes(defModel) ? defModel : chatEnabled[0]) || enabled[0];
     if (!m) return;
-    setPing({ busy: true });
+    setPing({ busy: true, model: m });
     const r = await save(false);
     if (!r) { setPing(null); return; }
-    try { setPing(await aiApi.adminPing(r.id, m)); } catch (e) { setPing({ ok: false, msg: e.message }); }
+    try { setPing({ ...(await aiApi.adminPing(r.id, m)), model: m }); } catch (e) { setPing({ ok: false, msg: e.message, model: m }); }
   };
 
   const kw = q.trim().toLowerCase();
@@ -872,6 +891,7 @@ function AiProviderModal({ prov, onClose, onSaved }) {
                       <input type="checkbox" checked={enabled.includes(m.id)} onChange={() => toggleM(m.id)}/>
                       <span style={{fontFamily:'monospace',fontSize:12.5,wordBreak:'break-all'}}>{m.id}</span>
                       {m.name && <span className="faint tiny">{m.name}</span>}
+                      {AI_CAP_BADGE[capOf(m.id)] && <span className={"badge " + AI_CAP_BADGE[capOf(m.id)].c} style={{fontSize:10.5,marginLeft:'auto'}}>{AI_CAP_BADGE[capOf(m.id)].l}</span>}
                     </label>
                   ))}
                   {shown.length === 0 && <div className="faint sm" style={{padding:12}}>ไม่พบโมเดล</div>}
@@ -881,14 +901,32 @@ function AiProviderModal({ prov, onClose, onSaved }) {
               {models.length === 0 && !test && <div className="faint sm" style={{marginTop:8}}>กด "ทดสอบการเชื่อมต่อ" เพื่อดึงรายชื่อโมเดลจากผู้ให้บริการ</div>}
               {extra.length > 0 && <div className="tiny" style={{marginTop:6}}>เปิดไว้แต่ไม่พบในรายการล่าสุด: {extra.map(m => <span key={m} className="badge" style={{fontSize:11,marginRight:4,cursor:'pointer'}} onClick={() => toggleM(m)} title="คลิกเพื่อเอาออก">{m} ✕</span>)}</div>}
               {enabled.length > 0 && (
-                <div className="vcenter" style={{gap:8,marginTop:10,flexWrap:'wrap'}}>
-                  <span className="sm">โมเดลเริ่มต้น</span>
-                  <select className="select" style={{flex:'1 1 220px',maxWidth:360}} value={enabled.includes(defModel) ? defModel : enabled[0]} onChange={e => setDefModel(e.target.value)}>
-                    {enabled.map(m => <option key={m} value={m}>{m}</option>)}
-                  </select>
-                  <button type="button" className="btn btn-ghost btn-sm" onClick={doPing} disabled={!!busy || (ping && ping.busy) || !canSave} title="บันทึกแล้วส่งข้อความทดสอบไปยังโมเดลเริ่มต้น">
-                    {ping && ping.busy ? 'กำลังทดสอบโมเดล…' : 'ทดสอบโมเดล'}</button>
-                  {ping && !ping.busy && <span className="tiny" style={{color: ping.ok ? 'var(--ok)' : 'var(--danger)'}}>{ping.ok ? `ตอบกลับ (${ping.ms} ms): ${ping.reply}` : ping.msg}</span>}
+                <div style={{marginTop:12}}>
+                  <div className="sm" style={{fontWeight:600}}>ความสามารถของโมเดลที่เลือก</div>
+                  <div className="faint tiny" style={{marginBottom:6}}>ระบบเดาจากชื่อโมเดลให้ก่อน — แก้ได้ · โมเดล OCR จะไม่แสดงในหน้าต่างแชต แต่ใช้ถอดข้อความจากรูป/เอกสารสแกนที่แนบ ก่อนส่งให้โมเดลแชตวิเคราะห์ (ใช้กับโมเดลแชตทุกการเชื่อมต่อ)</div>
+                  <div style={{border:'1px solid var(--line)',borderRadius:8,maxHeight:220,overflowY:'auto'}}>
+                    {enabled.map(m => (
+                      <div key={m} className="vcenter ai-model-row" style={{gap:8}}>
+                        <span style={{fontFamily:'monospace',fontSize:12.5,wordBreak:'break-all',flex:1}}>{m}{m === defModel && capOf(m) !== 'ocr' ? ' ★' : ''}</span>
+                        <select className="select" style={{width:150,padding:'3px 8px',fontSize:12.5}} value={capOf(m)} title={(AI_CAP_OPTS.find(o => o.v === capOf(m)) || {}).hint}
+                          onChange={e => setCaps(c => ({ ...c, [m]: e.target.value }))}>
+                          {AI_CAP_OPTS.map(o => <option key={o.v} value={o.v}>{o.l}</option>)}
+                        </select>
+                        <button type="button" className="btn btn-ghost btn-sm" style={{padding:'2px 8px'}} onClick={() => doPing(m)} disabled={!!busy || (ping && ping.busy) || !canSave}
+                          title={capOf(m) === 'ocr' ? 'บันทึกแล้วส่งรูปข้อความทดสอบให้ถอด' : 'บันทึกแล้วส่งข้อความทดสอบ'}>ทดสอบ</button>
+                      </div>
+                    ))}
+                  </div>
+                  {ping && <div className="tiny" style={{marginTop:6,color: ping.busy ? undefined : (ping.ok ? 'var(--ok)' : 'var(--danger)')}}>
+                    <span style={{fontFamily:'monospace'}}>{ping.model}</span>: {ping.busy ? 'กำลังทดสอบโมเดล…' : (ping.ok ? `ตอบกลับ (${ping.ms} ms): ${ping.reply}` : ping.msg)}</div>}
+                  {chatEnabled.length > 0 ? (
+                    <div className="vcenter" style={{gap:8,marginTop:10,flexWrap:'wrap'}}>
+                      <span className="sm">โมเดลแชตเริ่มต้น</span>
+                      <select className="select" style={{flex:'1 1 220px',maxWidth:360}} value={chatEnabled.includes(defModel) ? defModel : chatEnabled[0]} onChange={e => setDefModel(e.target.value)}>
+                        {chatEnabled.map(m => <option key={m} value={m}>{m}</option>)}
+                      </select>
+                    </div>
+                  ) : <div className="faint tiny" style={{marginTop:8}}>การเชื่อมต่อนี้มีเฉพาะโมเดล OCR — จะไม่แสดงในหน้าต่างแชต แต่ใช้อ่านไฟล์แนบให้โมเดลแชตของการเชื่อมต่ออื่น</div>}
                 </div>
               )}
             </div>
