@@ -1688,6 +1688,7 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
   const [sendReportOpen, setSendReportOpen] = useState(false);
   const [returnOpen, setReturnOpen] = useState(false);
   const [forwardUpOpen, setForwardUpOpen] = useState(false);
+  const [reviseOpen, setReviseOpen] = useState(false);
   const [clerkForwardOpen, setClerkForwardOpen] = useState(false);
   const [viewReportOpen, setViewReportOpen] = useState(false);
   const [orderFormOpen, setOrderFormOpen] = useState(false);
@@ -1973,6 +1974,13 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
             {!isGeneral && c.lawyer_sent_at && !c.has_report &&
               <div className="notice notice-ok" style={{marginTop:14}}><Icon name="checkCircle"/><div>ส่งเรื่องให้{workerTitle}ผู้ดำเนินการแล้ว — ล็อกการเปลี่ยน{workerTitle}</div></div>}
 
+            {/* ผู้ดำเนินการ (นิติกร): ผอ.กลุ่มส่งรายงานกลับให้แก้ไข */}
+            {viewerIsLawyer && c.revise_note && !c.report_sent_at &&
+              <div className="notice notice-warn" style={{marginTop:14}}><Icon name="flag"/><div>
+                <b>{leadTitle}ส่งรายงานกลับให้แก้ไข</b>{c.revise_note.by ? ` (${c.revise_note.by})` : ''}
+                <div className="sm" style={{whiteSpace:'pre-wrap',marginTop:4}}>{c.revise_note.text}</div>
+              </div></div>}
+
             {/* ผู้ดำเนินการ (นิติกร): รายงานผล (ร่าง แก้ได้) / ส่งรายงาน / เกษียนกลับ */}
             {viewerIsLawyer && c.status!=="closed" && !c.report_sent_at && <>
               <button className="btn btn-primary btn-block" style={{marginTop:14}} onClick={()=>setReportOpen(true)}><Icon name="checkCircle" style={{width:16,height:16}}/> {(c.report_note || c.status==='reporting') ? 'แก้ไขรายงานผล' : 'รายงานผลการดำเนินการ'}</button>
@@ -1984,8 +1992,14 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
               <div className="notice notice-ok" style={{marginTop:14}}><Icon name="checkCircle"/><div>ส่งรายงานผลให้ {leadTitle}แล้ว</div></div>}
 
             {/* สายนิติการ: ผอ.กลุ่ม ส่งรายงานผลกลับให้ธุรการ เพื่อเกษียนต่อ ผอ.สำนัก */}
-            {!isGeneral && isGroupLead && c.status!=="closed" && c.has_report && !investigateDone &&
-              <button className="btn btn-primary btn-block" style={{marginTop:14}} onClick={()=>setForwardUpOpen(true)}><Icon name="send" style={{width:16,height:16}}/> รายงานผู้อำนวยการสำนักนิติการ</button>}
+            {!isGeneral && isGroupLead && c.status!=="closed" && c.has_report && !investigateDone && <>
+              <button className="btn btn-primary btn-block" style={{marginTop:14}} onClick={()=>setForwardUpOpen(true)}><Icon name="send" style={{width:16,height:16}}/> รายงานผู้อำนวยการสำนักนิติการ</button>
+              {c.report_sent_at && <button className="btn btn-outline btn-block" style={{marginTop:10,borderColor:'var(--sla-a)',color:'var(--sla-a)'}} onClick={()=>setReviseOpen(true)}><Icon name="flag" style={{width:16,height:16}}/> ส่งกลับให้{workerTitle}แก้ไขรายงาน</button>}
+            </>}
+
+            {/* ผอ.กลุ่ม: ส่งกลับให้แก้ไขแล้ว รอรายงานใหม่ */}
+            {!isGeneral && isGroupLead && c.revise_note && !c.report_sent_at &&
+              <div className="notice notice-warn" style={{marginTop:14}}><Icon name="flag"/><div>ส่งรายงานกลับให้ {c.lawyer_name || workerTitle} แก้ไขแล้ว — รอรายงานฉบับแก้ไข</div></div>}
 
             {/* ธุรการ: เกษียนรายงานผลต่อ ผอ.สำนัก (เฉพาะสายนิติการ — หลัง ผอ.กลุ่มส่งกลับ) */}
             {!isGeneral && viewerIsClerk && c.status!=="closed" && investigateDone && !proposeBossStarted &&
@@ -2146,6 +2160,11 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
         if (onRefresh) onRefresh();
       }}/>}
       {viewReportOpen && <ViewReportModal c={c} close={()=>setViewReportOpen(false)}/>}
+      {reviseOpen && <ReviseReportModal c={c} officers={officers} close={()=>setReviseOpen(false)} onDone={async ()=>{
+        setReviseOpen(false);
+        const fresh = await api.getCase(c.id); setC(fresh); bumpMemos();
+        if (onRefresh) onRefresh();
+      }}/>}
       {orderFormOpen && (() => {
         const orderStep = (c.steps||[]).find(s=>s.step_key===kOrder);
         const fakeStep = { label: isGeneral?'สั่งการ':'ออกคำสั่ง', step_key:kOrder, event_id: orderStep?.event_id, order_items: orderStep?.order_items, _case_id: c.id };
@@ -2355,6 +2374,59 @@ function AssignLawyerModal({ c, officers, close, onAssign }) {
         <div className="modal-f">
           <button className="btn btn-outline" onClick={close} disabled={saving}>ยกเลิก</button>
           <button className="btn btn-primary" disabled={saving} onClick={submit}><Icon name="check" style={{width:16,height:16}}/> {saving?'กำลังบันทึก…':'ยืนยันมอบหมาย'}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- ผอ.กลุ่ม ส่งรายงานกลับให้แก้ไข — ค่าเริ่มต้นนิติกรคนเดิม เลือกคนอื่นดำเนินการต่อได้ ---------------- */
+function ReviseReportModal({ c, officers, close, onDone }) {
+  const wt = c.work_track === 'general' ? 'เจ้าหน้าที่ธุรการ' : 'นิติกร';
+  const grp = c.assigned_group || null;
+  const inGroup = grp ? (officers||[]).filter(o => o.group === grp) : [];
+  let pool = inGroup.length ? inGroup : (officers||[]);
+  const cur = (officers||[]).find(o => String(o.id) === String(c.lawyer));
+  if (cur && !pool.some(o => String(o.id) === String(cur.id))) pool = [cur, ...pool];
+  const [sel, setSel] = useState(c.lawyer || '');
+  const [note, setNote] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [err, setErr] = useState('');
+  const changed = sel && String(sel) !== String(c.lawyer || '');
+  const submit = async () => {
+    if (!sel) { setErr('กรุณาเลือก' + wt + 'ผู้ดำเนินการ'); return; }
+    if (note.trim().length < 3) { setErr('กรุณาระบุประเด็นที่ต้องแก้ไขอย่างน้อย 3 ตัวอักษร'); return; }
+    setSaving(true); setErr('');
+    try { await api.caseReport({ action:'revise', case_id:c.id, note:note.trim(), lawyer_id:sel }); await onDone(); }
+    catch (e) { setErr(e.message); }
+    setSaving(false);
+  };
+  return (
+    <div className="overlay">
+      <div className="modal" onClick={e=>e.stopPropagation()}>
+        <div className="modal-h">
+          <div className="vcenter"><Icon name="flag" style={{width:20,height:20,color:"var(--maroon)"}}/><h3 style={{fontSize:17}}>ส่งกลับให้แก้ไขรายงาน</h3></div>
+          <button className="icon-btn" onClick={close} disabled={saving}><Icon name="x"/></button>
+        </div>
+        <div className="modal-b">
+          <div className="notice notice-info" style={{marginBottom:16}}><Icon name="info"/><div>
+            ส่งรายงานกลับเพื่อแก้ไข — ร่างรายงานเดิมยังอยู่ให้แก้ต่อได้ · ค่าเริ่มต้นคือ{wt}คนเดิม{c.lawyer_name ? <> (<b>{c.lawyer_name}</b>)</> : ''} หรือเลือก{wt}คนอื่นให้ดำเนินการต่อ
+          </div></div>
+          <label style={{fontSize:13,fontWeight:600,display:'block',marginBottom:6}}>{wt}ผู้ดำเนินการ <span style={{color:'var(--danger)'}}>*</span></label>
+          <OfficerPicker value={sel} onChange={setSel} placeholder={"พิมพ์ชื่อ" + wt + "เพื่อค้นหา…"}
+            items={pool.map(o => ({ id: o.id, name: o.name + (String(o.id) === String(c.lawyer) ? ' (คนเดิม)' : ''), init: o.init, sub: o.duty || o.role, load: o.load || 0 }))}/>
+          {changed && <div className="tiny" style={{marginTop:6,color:'var(--sla-a)'}}>จะเปลี่ยนผู้ดำเนินการเป็นคนใหม่ — {c.lawyer_name || wt + 'คนเดิม'} จะได้รับแจ้งว่ามอบหมายให้ผู้อื่นดำเนินการต่อ</div>}
+          <div style={{marginTop:16}}>
+            <label style={{fontSize:13,fontWeight:600,display:'block',marginBottom:6}}>ประเด็นที่ต้องแก้ไข / ข้อสั่งการ <span style={{color:'var(--danger)'}}>*</span></label>
+            <textarea className="input" rows={5} value={note} onChange={e=>setNote(e.target.value)}
+              placeholder="ระบุสิ่งที่ต้องปรับแก้ในรายงาน (อย่างน้อย 3 ตัวอักษร)"
+              style={{width:'100%',resize:'vertical',fontFamily:'inherit',lineHeight:1.7,fontSize:13}}/>
+          </div>
+          {err && <div className="notice notice-danger" style={{marginTop:12}}><Icon name="alert"/><div>{err}</div></div>}
+        </div>
+        <div className="modal-f">
+          <button className="btn btn-outline" onClick={close} disabled={saving}>ยกเลิก</button>
+          <button className="btn btn-primary" disabled={saving} onClick={submit}><Icon name="send" style={{width:16,height:16}}/> {saving ? 'กำลังส่ง…' : (changed ? 'ส่งให้ผู้ดำเนินการคนใหม่' : 'ส่งกลับให้แก้ไข')}</button>
         </div>
       </div>
     </div>

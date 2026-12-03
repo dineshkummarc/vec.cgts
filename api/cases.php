@@ -292,8 +292,22 @@ function buildCase(array $row, PDO $db): array {
     try {
         $hr = $db->prepare("SELECT 1 FROM case_events WHERE case_id=? AND title IN ('รายงานผลการดำเนินการ','รายงานการดำเนินงาน') LIMIT 1");
         $hr->execute([$row['id']]);
-        $row['has_report'] = (bool)$hr->fetchColumn();
+        // ถูกส่งกลับให้แก้ไข (report_sent_at = NULL) → ถือว่ายังไม่มีรายงานจนกว่านิติกรจะส่งใหม่
+        $row['has_report'] = (bool)$hr->fetchColumn()
+            && (!array_key_exists('report_sent_at', $row) || !empty($row['report_sent_at']) || ($row['work_track'] ?? '') === 'general');
     } catch (Throwable $e) { $row['has_report'] = false; }
+
+    // ข้อสั่งการให้แก้ไขรายงานล่าสุด (ยังไม่ได้ส่งรายงานใหม่) — แสดงให้นิติกรเห็น
+    $row['revise_note'] = null;
+    if (array_key_exists('report_sent_at', $row) && empty($row['report_sent_at'])) {
+        try {
+            $rv = $db->prepare("SELECT detail, actor, started_at FROM case_events WHERE case_id = ? AND title = 'ผอ.กลุ่มส่งกลับให้แก้ไขรายงาน'
+                                  AND id > COALESCE((SELECT MAX(id) FROM case_events WHERE case_id = ? AND title = 'รายงานผลการดำเนินการ'), 0)
+                                ORDER BY id DESC LIMIT 1");
+            $rv->execute([$row['id'], $row['id']]);
+            if ($r = $rv->fetch()) $row['revise_note'] = ['text' => trim(preg_replace('/\n— ส่งถึง: .+$/u', '', (string)$r['detail'])), 'by' => $r['actor'], 'at' => $r['started_at']];
+        } catch (Throwable) {}
+    }
 
     // หัวหน้าธุรการเก็บเรื่องแล้วหรือยัง (หลังออกคำสั่งเสร็จ)
     try {

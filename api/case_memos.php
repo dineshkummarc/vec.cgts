@@ -137,7 +137,7 @@ try {
 try {
     $eq = $db->prepare("SELECT title, actor, detail, started_at
         FROM case_events
-        WHERE case_id = ? AND title IN ('เกษียนกลับ ผอ.กลุ่ม','รายงานผลการดำเนินการ','รายงานการดำเนินงาน','ผอ.กลุ่มส่งรายงานให้ธุรการ','ผอ.กลุ่มเสนอรายงานถึง ผอ.สำนัก','ธุรการเกษียนรายงานถึง ผอ.สำนัก','หัวหน้าธุรการเสนอรายงานถึง ผอ.สำนัก','เก็บเรื่องเสร็จสิ้น','ดำเนินการเป็นเรื่องใหม่','จัดทำหนังสือส่ง')
+        WHERE case_id = ? AND title IN ('เกษียนกลับ ผอ.กลุ่ม','รายงานผลการดำเนินการ','รายงานการดำเนินงาน','ผอ.กลุ่มส่งรายงานให้ธุรการ','ผอ.กลุ่มเสนอรายงานถึง ผอ.สำนัก','ธุรการเกษียนรายงานถึง ผอ.สำนัก','หัวหน้าธุรการเสนอรายงานถึง ผอ.สำนัก','ผอ.กลุ่มส่งกลับให้แก้ไขรายงาน','เก็บเรื่องเสร็จสิ้น','ดำเนินการเป็นเรื่องใหม่','จัดทำหนังสือส่ง')
           AND detail IS NOT NULL AND detail <> ''
         ORDER BY id");
     $eq->execute([$caseId]);
@@ -146,6 +146,12 @@ try {
         'ผอ.กลุ่มส่งรายงานให้ธุรการ' => $clerkName,
     ];
     foreach ($eq->fetchAll() as $e) {
+        if ($e['title'] === 'ผอ.กลุ่มส่งกลับให้แก้ไขรายงาน' && preg_match('/\n— ส่งถึง: (.+)$/u', (string)$e['detail'], $mm)) {
+            $memos[] = ['to_name' => trim(preg_replace('/\s*\(เปลี่ยนผู้ดำเนินการ\)$/u', '', $mm[1])), 'when' => $e['started_at'] ?: $case['created_at'],
+                'kind' => $e['title'], 'actor_name' => $e['actor'] ?: '—', 'actor_title' => null, 'actor_role' => null,
+                'text' => trim(preg_replace('/\n— ส่งถึง: .+$/u', '', (string)$e['detail'])), 'extra' => null];
+            continue;
+        }
         $to = $evTo[$e['title']] ?? ((str_contains($e['title'], 'ผอ.สำนัก') || $e['title'] === 'รายงานการดำเนินงาน')
             ? ($dirAdminName ?: $anyDirAdmin()) : null);
         $memos[] = [

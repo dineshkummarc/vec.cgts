@@ -5,6 +5,7 @@
      action = 'return'     → นิติกรเกษียนกลับให้ ผอ.กลุ่ม ทบทวน (ปลดล็อกการเปลี่ยนนิติกร)
      action = 'report'     → นิติกรรายงานผลการดำเนินการ (ข้อความ/แนบไฟล์)
      action = 'forward_up' → ผอ.กลุ่ม เกษียนรายงานผลถึง ผอ.สำนัก ผ่านธุรการ
+     action = 'revise'     → ผอ.กลุ่ม ส่งรายงานกลับให้แก้ไข { note, lawyer_id? } (ค่าเริ่มต้น = นิติกรคนเดิม)
    ============================================================ */
 require_once __DIR__ . '/_common.php';
 
@@ -141,6 +142,50 @@ if ($action === 'report_send') {
         "📄 นิติกรส่งรายงานผลการดำเนินการ: {$subjShort}", $detail);
     audit('lawyer_report_send', $caseId, $detail);
     json_out(['ok' => true]);
+}
+
+/* ── ผอ.กลุ่ม ส่งรายงานกลับให้นิติกรแก้ไข (นิติกรคนเดิม หรือเลือกนิติกรคนอื่นดำเนินการต่อ) ── */
+if ($action === 'revise') {
+    if (!in_array('report_sent_at', $caseCols) || !in_array('lawyer_id', $caseCols)) err('ระบบยังไม่รองรับการส่งกลับให้แก้ไข', 409);
+    $leader = groupLeaderUserId($db, $case['assigned_group'] ?? null);
+    if ((int)$leader !== (int)$auth['id'] && !in_array($auth['role'], ['admin', 'dir_legal'], true)) err('เฉพาะผู้อำนวยการกลุ่มที่รับผิดชอบเรื่องนี้', 403);
+    if (empty($case['report_sent_at'])) err('ยังไม่มีรายงานที่ส่งมา หรือส่งกลับให้แก้ไขไปแล้ว', 409);
+    if (in_array($case['status'], ['closed', 'rejected'], true)) err('เรื่องนี้สิ้นสุดแล้ว', 409);
+    $done = $db->prepare("SELECT 1 FROM case_events WHERE case_id = ? AND title IN ('ผอ.กลุ่มส่งรายงานให้ธุรการ','ผอ.กลุ่มเสนอรายงานถึง ผอ.สำนัก','หัวหน้าธุรการเสนอรายงานถึง ผอ.สำนัก')
+                          AND id > COALESCE((SELECT MAX(id) FROM case_events WHERE case_id = ? AND title = 'รายงานผลการดำเนินการ'), 0) LIMIT 1");
+    $done->execute([$caseId, $caseId]);
+    if ($done->fetchColumn()) err('เสนอรายงานต่อ ผอ.สำนัก แล้ว ไม่สามารถส่งกลับให้แก้ไขได้', 409);
+
+    $note = trim($body['note'] ?? '');
+    if (mb_strlen($note) < 3) err('กรุณาระบุประเด็นที่ต้องแก้ไขอย่างน้อย 3 ตัวอักษร', 422);
+    $oldLawyer = (string)($case['lawyer_id'] ?? '');
+    $newLawyer = trim((string)($body['lawyer_id'] ?? '')) ?: $oldLawyer;
+    if ($newLawyer === '') err('กรุณาเลือกนิติกรผู้ดำเนินการ', 422);
+    $on = $db->prepare("SELECT name FROM officers WHERE id = ?");
+    $on->execute([$newLawyer]);
+    $newName = $on->fetchColumn();
+    if (!$newName) err('ไม่พบนิติกรที่เลือก', 404);
+    $changed = $newLawyer !== $oldLawyer;
+
+    // ปลดล็อกรายงาน (ร่างเดิมยังอยู่ให้แก้ต่อ) · ถ้าเปลี่ยนคน ส่งเรื่องให้นิติกรคนใหม่ทันที (ล็อกการเปลี่ยนไว้เหมือนเดิม)
+    $db->prepare("UPDATE cases SET report_sent_at = NULL, status = 'reporting'"
+        . ($changed ? ', lawyer_id = ?' . (in_array('lawyer_sent_at', $caseCols) ? ', lawyer_sent_at = NOW()' : '') : '')
+        . " WHERE id = ?")->execute($changed ? [$newLawyer, $caseId] : [$caseId]);
+
+    $detail = $note . "\n— ส่งถึง: {$newName}" . ($changed ? ' (เปลี่ยนผู้ดำเนินการ)' : '');
+    addEvent($db, $caseId, 'ผอ.กลุ่มส่งกลับให้แก้ไขรายงาน', $actorName, $moment, $detail, 'flag');
+
+    $lu = $db->prepare("SELECT id FROM users WHERE officer_id = ? AND active = 1 LIMIT 1");
+    $lu->execute([$newLawyer]);
+    notifyUser($db, $lu->fetchColumn() ?: null, $caseId, 'revise',
+        ($changed ? "⚖️ ได้รับมอบหมายให้ดำเนินการต่อและแก้ไขรายงาน: " : "✏️ ผอ.กลุ่มส่งรายงานกลับให้แก้ไข: ") . $subjShort, $note);
+    if ($changed && $oldLawyer !== '') {
+        $lu->execute([$oldLawyer]);
+        notifyUser($db, $lu->fetchColumn() ?: null, $caseId, 'revise',
+            "ℹ️ ผอ.กลุ่มมอบหมายให้ {$newName} ดำเนินการต่อ: {$subjShort}", $note);
+    }
+    audit('report_revise', $caseId, ($changed ? "lawyer {$oldLawyer}->{$newLawyer} " : '') . $note);
+    json_out(['ok' => true, 'lawyer_changed' => $changed]);
 }
 
 /* ── ผอ.กลุ่ม ส่งรายงานผลกลับให้ธุรการ (เสร็จสิ้นขั้นตรวจข้อเท็จจริง) ── */
