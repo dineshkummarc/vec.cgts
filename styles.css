@@ -317,6 +317,10 @@ table.tbl tbody tr:last-child td { border-bottom: none; }
 .tab { padding: 11px 16px; font-size: 14px; font-weight: 500; color: var(--ink-2); border: none; background: none; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all .15s; }
 .tab:hover { color: var(--ink); }
 .tab.active { color: var(--accent); border-bottom-color: var(--maroon); font-weight: 600; }
+/* แท็บของหน้าที่รวมเมนู (Admin: ผู้ใช้และบุคลากร / ข้อมูลอ้างอิง / ตั้งค่าระบบ / ข้อมูลและความปลอดภัย) */
+.page-tabs { margin-bottom: 22px; overflow-x: auto; scrollbar-width: none; }
+.page-tabs::-webkit-scrollbar { display: none; }
+.page-tabs .tab { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; flex: none; }
 
 /* ---------- Modal ---------- */
 .overlay { position: fixed; inset: 0; background: rgba(20,10,12,.5); backdrop-filter: blur(3px); display: grid; place-items: center; z-index: 100; padding: 24px; animation: fade .2s ease; }

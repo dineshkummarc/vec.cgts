@@ -420,25 +420,40 @@ function navFor(role, counts, user) {
   return list;
 }
 
+/* เมนูระบบของ Admin — หน้าที่เกี่ยวข้องกันรวมเป็นเมนูเดียว แยกแต่ละหน้าด้วยแท็บ
+   (view เดิมยังใช้ได้ทุกตัว เช่น setView("sla") จะเปิดกลุ่ม "ตั้งค่าระบบ" แท็บ SLA) */
+const ADMIN_TAB_GROUPS = [
+  {key:"people",   ic:"users",       l:"ผู้ใช้และบุคลากร", tabs:[
+    {v:"users",        ic:"users",    l:"ผู้ใช้งาน"},
+    {v:"officers-mgt", ic:"gavel",    l:"บุคลากร"},
+    {v:"groups",       ic:"users",    l:"กลุ่มงาน"},
+    {v:"roles",        ic:"flag",     l:"ชื่อบทบาท"},
+  ]},
+  {key:"refdata",  ic:"building",    l:"ข้อมูลอ้างอิง", tabs:[
+    {v:"agencies",     ic:"building", l:"ประเภท & รายชื่อหน่วยงาน"},
+    {v:"lookup",       ic:"filter",   l:"รายการอ้างอิง"},
+  ]},
+  {key:"settings", ic:"settings",    l:"ตั้งค่าระบบ", tabs:[
+    {v:"system",       ic:"settings", l:"ทั่วไป"},
+    {v:"sla",          ic:"clock",    l:"กำหนดเวลา (SLA)"},
+  ]},
+  {key:"data",     ic:"shieldCheck", l:"ข้อมูลและความปลอดภัย", tabs:[
+    {v:"backup",       ic:"download",    l:"สำรองข้อมูล"},
+    {v:"audit-log",    ic:"shieldCheck", l:"บันทึกการใช้งาน"},
+    {v:"testdata",     ic:"alert",       l:"ข้อมูลทดสอบ"},
+  ]},
+];
+const adminTabGroupOf = (view) => ADMIN_TAB_GROUPS.find(g => g.tabs.some(t => t.v === view));
+
 function navForRole(role, counts, user) {
   if (role === "admin") return [
     {v:"dashboard", ic:"pie",         l:"ภาพรวม"},
     {v:"cases",     ic:"inbox",       l:"หนังสือเข้าทั้งหมด"},
     {v:"calendar",  ic:"calendar",    l:"ปฏิทินการดำเนินงาน"},
     {v:"reports",   ic:"chart",       l:"รายงาน"},
+    {v:"todos",     ic:"checkCircle", l:"รายการที่ต้องทำ"},
     {sec:"ระบบ"},
-    {v:"users",        ic:"users",       l:"จัดการผู้ใช้"},
-    {v:"officers-mgt", ic:"gavel",      l:"จัดการบุคลากร"},
-    {v:"groups",       ic:"users",      l:"จัดการกลุ่ม"},
-    {v:"agencies",     ic:"building",   l:"ประเภท & รายชื่อหน่วยงาน"},
-    {v:"lookup",       ic:"filter",     l:"รายการอ้างอิง"},
-    {v:"roles",        ic:"flag",       l:"ชื่อบทบาท"},
-    {v:"todos",        ic:"checkCircle",l:"รายการที่ต้องทำ"},
-    {v:"sla",          ic:"settings",   l:"ตั้งค่า SLA"},
-    {v:"system",       ic:"settings",   l:"ตั้งค่าระบบ"},
-    {v:"backup",       ic:"download",    l:"สำรองข้อมูล"},
-    {v:"audit-log",    ic:"shieldCheck", l:"บันทึกการใช้งาน (Audit log)"},
-    {v:"testdata",     ic:"alert",      l:"จัดการข้อมูลทดสอบ"},
+    ...ADMIN_TAB_GROUPS.map(g => ({v:g.tabs[0].v, ic:g.ic, l:g.l, group:g.key})),
   ];
   if (role === "officer") return [
     {v:"dashboard", ic:"home",     l:"แดชบอร์ด"},
@@ -1100,6 +1115,10 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
     circularsUnread: circUnread,
   };
   const nav    = navFor(role, counts, user);
+  /* แท็บล่าสุดของแต่ละกลุ่มเมนู Admin — กลับมาที่กลุ่มเดิมจะเปิดแท็บที่ดูค้างไว้ */
+  const lastTabRef = React.useRef({});
+  const tabGroup = role === "admin" ? adminTabGroupOf(view) : null;
+  if (tabGroup) lastTabRef.current[tabGroup.key] = view;
   const [detailFrom, setDetailFrom] = useState(null);
   const openCase = (id) => { setSel(id); setDetailFrom(view === "my-history" ? "my-history" : null); setView("case-detail"); };
   const openCircular = (id) => { setCircOpenId(id); setView("circulars"); };
@@ -1305,8 +1324,8 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
           {nav.map((n,i) => n.sec
             ? <div key={i} className="sb-section">{n.sec}</div>
             : <button key={i}
-                className={"nav-item " + ((view===n.v || (view==="case-detail" && n.v==="cases")) ? "active" : "")}
-                onClick={() => setView(n.v)}>
+                className={"nav-item " + ((view===n.v || (view==="case-detail" && n.v==="cases") || (n.group && adminTabGroupOf(view)?.key === n.group)) ? "active" : "")}
+                onClick={() => setView(n.group ? (lastTabRef.current[n.group] || n.v) : n.v)}>
                 <Icon name={n.ic}/> <span>{n.l}</span>
                 {n.count ? <span className="count" style={{flex:"none"}}>{n.count}</span> : null}
               </button>
@@ -1329,7 +1348,18 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
             <UserMenu user={user} role={role} roleLabels={roleLabels} onEditProfile={()=>setShowProfile(true)} onSecurity={()=>setShowSecurity(true)} onDelegate={()=>setShowDelegate(true)} onLogout={handleLogout} onSwitchRole={handleSwitchRole} size="sm"/>
           </div>
         </div>
-        <div className="content">{content}</div>
+        <div className="content">
+          {tabGroup && !loading && (
+            <div className="tabs page-tabs" role="tablist" aria-label={tabGroup.l}>
+              {tabGroup.tabs.map(t => (
+                <button key={t.v} role="tab" aria-selected={view === t.v} className={"tab" + (view === t.v ? " active" : "")} onClick={() => setView(t.v)}>
+                  <Icon name={t.ic} style={{width:15,height:15}}/> {t.l}
+                </button>
+              ))}
+            </div>
+          )}
+          {content}
+        </div>
       </main>
 
       <AiChatWidget user={user} pages={nav.filter(n => n.v)} currentView={sectionTitle} currentCaseId={view === "case-detail" ? sel : null} onNavigate={setView} onOpenCase={openCase}/>
