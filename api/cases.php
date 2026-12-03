@@ -424,7 +424,9 @@ if ($method === 'GET') {
     $params = [];
 
     // กรองตาม role
-    if ($auth['role'] === 'head_secretary') {
+    if ($auth['role'] === 'head_secretary' && ($_GET['scope'] ?? '') === 'all') {
+        // หัวหน้าธุรการสืบค้นสำนวนได้ทุกเรื่อง (หน้าคลังสำนวน) — ไม่กรอง
+    } elseif ($auth['role'] === 'head_secretary') {
         // หัวหน้าธุรการ: เห็นสำนวนที่ยังไม่ได้มอบหมาย + เรื่องที่ดำเนินการเสร็จแล้ว (รอเก็บเรื่อง/เรื่องใหม่)
         // (เรื่องที่ ผอ.สำนักส่งตรงถึง ผอ.กลุ่มแล้ว อาจไม่มี assignee — ไม่ต้องแสดงในคิวเกษียน)
         $where[] = "((c.assignee_id IS NULL AND c.status NOT IN ('assigned','investigating','reporting')) OR c.status = 'closed')";

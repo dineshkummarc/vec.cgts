@@ -1114,7 +1114,7 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
   } else if (view === "circulars") {
     content = <CircularsPage user={user} openId={circOpenId} onOpened={() => setCircOpenId(null)} onChanged={loadCircUnread} openCase={openCase}/>;
   } else if (view === "vault") {
-    content = <VaultPage cases={cases} openCase={openCase} refresh={refreshCases}/>;
+    content = <VaultPage cases={cases} role={role} openCase={openCase} refresh={refreshCases}/>;
   } else if (view === "reports") {
     content = <ReportCenter role={role}/>;
   } else if (view === "users" && canManageUsers(user)) {
@@ -1410,12 +1410,23 @@ function CircularsPage({ user, openId, onOpened, onChanged, openCase }) {
   );
 }
 
-function VaultPage({ cases, openCase, refresh }) {
+function VaultPage({ cases: propCases, role, openCase, refresh }) {
+  // หัวหน้าธุรการ: สืบค้นได้ทุกสำนวน (รายการหลักของหัวหน้าธุรการมีเฉพาะเรื่องรอเกษียน/เสร็จแล้ว)
+  const allScope = role === "head_secretary";
+  const [allCases, setAllCases] = useState(null);
   // โหลดรายการใหม่ทุกครั้งที่เปิดหน้า (เช่น เพิ่งนำเข้าเรื่องจากหน้าอื่น)
-  useEffect(() => { refresh && refresh(); }, []);
+  useEffect(() => {
+    if (allScope) api.getCases({ scope: "all" }).then(setAllCases).catch(() => setAllCases([]));
+    else refresh && refresh();
+  }, []);
+  const cases = allScope ? (allCases || []) : propCases;
   const [q, setQ] = useState("");
+  const [src, setSrc] = useState("all");
+  const [st, setSt]   = useState("all");
   const kw = q.trim().toLowerCase();
-  const match = c => !kw || [c.id, c.subject, c.reg_number, c.orig_doc_no].some(v => (v || "").toLowerCase().includes(kw));
+  const match = c => (src === "all" || caseSource(c) === src) && (st === "all" || c.status === st) &&
+    (!kw || [c.id, c.subject, c.reg, c.reg_number, c.orig_doc_no, c.agency, c.complainant, c.channel].some(v => (v || "").toLowerCase().includes(kw)));
+  const stOpts = [["all","ทุกสถานะ"],["received","รับเรื่อง"],["screening","คัดกรอง"],["assigned","มอบหมายแล้ว"],["investigating","สอบสวน"],["reporting","รายงานผล"],["closed","เสร็จสิ้น"]];
   // สำนวนที่ยังไม่มีไฟล์แนบก็แสดงด้วย (1 แถว) เพื่อให้เห็นทุกสำนวนในคลัง
   const rows = cases.filter(match).flatMap(c => (c.files && c.files.length)
     ? c.files.map(f => ({...f, cid:c.id, subject:c.subject}))
@@ -1427,8 +1438,15 @@ function VaultPage({ cases, openCase, refresh }) {
       <div className="fbar" style={{marginBottom:12}}>
         <div className="fbar-search" style={{flex:'0 1 320px'}}>
           <Icon name="search"/>
-          <input className="input" placeholder="ค้นหารหัส / หัวข้อเรื่อง…" value={q} onChange={e=>setQ(e.target.value)}/>
+          <input className="input" placeholder="ค้นหารหัส / เลขรับ / หัวข้อ / หน่วยงาน / ผู้ร้อง…" value={q} onChange={e=>setQ(e.target.value)}/>
         </div>
+        <select className="input" value={src} onChange={e=>setSrc(e.target.value)} title="ช่องทางที่รับเรื่อง">
+          {CASE_SOURCE_OPTS.map(([v,l]) => <option key={v} value={v}>{l} ({v==="all" ? cases.length : cases.filter(c=>caseSource(c)===v).length})</option>)}
+        </select>
+        <select className="input" value={st} onChange={e=>setSt(e.target.value)} title="สถานะ">
+          {stOpts.map(([v,l]) => <option key={v} value={v}>{l}</option>)}
+        </select>
+        {allScope && allCases === null && <span className="faint sm">กำลังโหลด…</span>}
         <span className="fbar-meta">{cases.filter(match).length} สำนวน · {rows.filter(r => r.n).length} ไฟล์</span>
       </div>
       <div className="card">

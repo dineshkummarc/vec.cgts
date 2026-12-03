@@ -278,6 +278,10 @@ if (window.__APP_BASE__ === undefined) console.warn('[API] __APP_BASE__ ไม�
 /* ---------------- Helpers ---------------- */
 function officerById(officers, id) { return (officers||[]).find(o => o.id === id); }
 
+/* ช่องทางที่รับเรื่อง: web = ประชาชนแจ้งผ่านเว็บไซต์ (ระบบนี้ — api ตั้ง channel "เว็บไซต์ (...)") · doc = นำเข้าโดยเจ้าหน้าที่ */
+function caseSource(c) { return /^เว็บไซต์/.test((c && c.channel) || '') ? 'web' : 'doc'; }
+const CASE_SOURCE_OPTS = [["all","ทุกช่องทาง"],["web","แจ้งผ่านเว็บไซต์ (ระบบนี้)"],["doc","นำเข้าจากหนังสือ/ช่องทางอื่น"]];
+
 function thDate(iso) {
   if (!iso || iso === "—") return "—";
   const m = ["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];

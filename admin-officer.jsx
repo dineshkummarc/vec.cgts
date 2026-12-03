@@ -688,6 +688,7 @@ function CaseListPage({ cases, officers, openCase, title="จัดการเ�
   const [scope, setScope]   = useState("all");
   const [track, setTrack]   = useState(lockTrack||"all");
   const [status, setStatus] = useState(defaultStatus);
+  const [src, setSrc]       = useState("all");   // ช่องทาง: all | web (แจ้งผ่านเว็บไซต์) | doc
   const [grp, setGrp]       = useState("all");   // กลุ่มงานที่ได้รับมอบหมาย: all | __none__ | ชื่อกลุ่ม
   const [sysGroups, setSysGroups] = useState([]);
   useEffect(() => { api.getGroups().then(gs => setSysGroups((gs || []).map(g => g.name))).catch(() => {}); }, []);
@@ -711,6 +712,7 @@ function CaseListPage({ cases, officers, openCase, title="จัดการเ�
   const list = cases.filter(c=>{
     if(track!=="all" && c.track!==track) return false;
     if(status!=="all" && c.status!==status) return false;
+    if(src!=="all" && caseSource(c)!==src) return false;
     if(grp==="__none__" ? !!c.assigned_group : (grp!=="all" && !inGrp(c, grp))) return false;
     if(keywords.length > 0) {
       const text = caseText(c, scope);
@@ -749,13 +751,16 @@ function CaseListPage({ cases, officers, openCase, title="จัดการเ�
             {grpOpts.map(g => <option key={g} value={g}>{g} ({grpCount(g)})</option>)}
             <option value="__none__">ยังไม่ได้มอบหมายกลุ่ม ({grpCount("__none__")})</option>
           </select>
+          <select className="input" value={src} onChange={e=>setSrc(e.target.value)} title="ช่องทางที่รับเรื่อง">
+            {CASE_SOURCE_OPTS.map(([v,l]) => <option key={v} value={v}>{l} ({v==="all" ? cases.length : cases.filter(c=>caseSource(c)===v).length})</option>)}
+          </select>
           {!lockTrack &&
             <select className="input" value={track} onChange={e=>setTrack(e.target.value)} title="สายงาน">
               {[["all","ทุกสายงาน"],["discipline","ด้านวินัย"],["legal","ด้านกฎหมาย"],["general","บริหารงานทั่วไป"]].map(([v,l])=><option key={v} value={v}>{l}</option>)}
             </select>}
           <span className="fbar-meta">{list.length} / {cases.length} เรื่อง</span>
-          {(q || status!=="all" || grp!=="all" || (!lockTrack && track!=="all")) &&
-            <button className="btn btn-ghost btn-sm" onClick={()=>{ setQ(""); setStatus("all"); setGrp("all"); if (!lockTrack) setTrack("all"); }}>ล้าง</button>}
+          {(q || status!=="all" || grp!=="all" || src!=="all" || (!lockTrack && track!=="all")) &&
+            <button className="btn btn-ghost btn-sm" onClick={()=>{ setQ(""); setStatus("all"); setGrp("all"); setSrc("all"); if (!lockTrack) setTrack("all"); }}>ล้าง</button>}
         </div>
         {keywords.length > 1 && (
           <div className="fbar-tags">
