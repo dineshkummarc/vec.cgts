@@ -198,9 +198,29 @@ if ($initialUser) {
 <link rel="stylesheet" href="styles.css?v=<?= @filemtime(__DIR__ . '/styles.css') ?: time() ?>">
 </head>
 <body>
-<div id="root"><div id="app-boot" style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:'IBM Plex Sans Thai',sans-serif;color:#8C8084">
-  <img src="assets/ovec-logo.svg" alt="" style="width:56px;height:56px;opacity:.9">
-  <div style="font-size:14px">กำลังโหลดระบบ…</div>
+<!-- หน้าจอโหลดเริ่มต้น — CSS inline เพื่อให้เคลื่อนไหวได้ทันทีก่อน styles.css / Babel -->
+<style>
+  #app-boot{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;font-family:'IBM Plex Sans Thai',sans-serif;color:#8C8084;animation:bootIn .9s cubic-bezier(.22,.61,.36,1) both}
+  #app-boot .boot-mark{position:relative;width:88px;height:88px;display:flex;align-items:center;justify-content:center}
+  #app-boot .boot-mark img{width:56px;height:56px;position:relative;z-index:1;animation:bootBreath 3.2s ease-in-out infinite}
+  #app-boot .boot-mark::before{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,rgba(122,30,42,.16) 0%,rgba(122,30,42,0) 68%);animation:bootGlow 3.2s ease-in-out infinite}
+  #app-boot .boot-ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,rgba(122,30,42,0) 0deg,rgba(122,30,42,0) 200deg,rgba(176,138,74,.85) 320deg,rgba(122,30,42,.9) 360deg);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 1.5px));mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 1.5px));animation:bootSpin 2.4s cubic-bezier(.55,.15,.45,.85) infinite}
+  #app-boot .boot-text{font-size:14px;letter-spacing:.04em;background:linear-gradient(90deg,#8C8084 0%,#8C8084 40%,#7A1E2A 50%,#8C8084 60%,#8C8084 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:bootShimmer 2.8s linear infinite}
+  #app-boot .boot-bar{width:120px;height:2px;border-radius:2px;background:rgba(122,30,42,.12);overflow:hidden;margin-top:-10px}
+  #app-boot .boot-bar span{display:block;width:40%;height:100%;border-radius:2px;background:linear-gradient(90deg,transparent,#7A1E2A,transparent);animation:bootSlide 1.6s cubic-bezier(.65,0,.35,1) infinite}
+  @keyframes bootIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  @keyframes bootBreath{0%,100%{transform:scale(1);opacity:.92}50%{transform:scale(1.04);opacity:1}}
+  @keyframes bootGlow{0%,100%{transform:scale(.85);opacity:.6}50%{transform:scale(1.15);opacity:1}}
+  @keyframes bootSpin{to{transform:rotate(360deg)}}
+  @keyframes bootShimmer{from{background-position:100% 0}to{background-position:-150% 0}}
+  @keyframes bootSlide{from{transform:translateX(-110%)}to{transform:translateX(280%)}}
+  @media (prefers-color-scheme:dark){#app-boot{color:#A89DA0}}
+  @media (prefers-reduced-motion:reduce){#app-boot,#app-boot *,#app-boot .boot-mark::before{animation:none!important}#app-boot .boot-text{-webkit-text-fill-color:#8C8084}}
+</style>
+<div id="root"><div id="app-boot">
+  <div class="boot-mark"><span class="boot-ring"></span><img src="assets/ovec-logo.svg" alt=""></div>
+  <div class="boot-text">กำลังโหลดระบบ…</div>
+  <div class="boot-bar"><span></span></div>
 </div></div>
 
 <!-- overlay ระหว่างสลับบทบาท — inline style เพื่อให้แสดงทันทีตอนรีโหลด (ก่อน Babel/CSS) กัน FOUC -->
