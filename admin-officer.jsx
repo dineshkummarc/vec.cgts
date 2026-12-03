@@ -1101,7 +1101,20 @@ function CaseSlaModal({ c, onClose, onSaved }) {
   );
 }
 
-function CaseTimeline({ steps = [], onRefresh, canEdit, canEditStep, role }) {
+/* ชื่อผู้ดำรงตำแหน่งที่ชื่อขั้นตอนอ้างถึง (ผอ.สำนัก / ผอ.กลุ่ม / นิติกร / หัวหน้าธุรการ / เจ้าหน้าที่) */
+function stepPersonName(label, pp) {
+  if (!pp || !label) return null;
+  const l = String(label);
+  if (/เจ้าหน้าที่ธุรการ|ดำเนินการตามข้อสั่งการ/.test(l)) return pp.clerk || null;
+  if (/ผอ\.?\s*สำนัก|ผู้อำนวยการสำนัก|ผู้บังคับบัญชา|ออกคำสั่ง|สั่งการ/.test(l)) return pp.dir_admin || null;
+  if (/ผอ\.?\s*กลุ่ม|ผู้อำนวยการกลุ่ม|หัวหน้ากลุ่ม/.test(l)) return pp.group_leader || null;
+  if (/นิติกร|ตรวจข้อเท็จจริง|สอบสวน/.test(l)) return pp.lawyer || null;
+  if (/หัวหน้าธุรการ/.test(l)) return pp.head_secretary || null;
+  if (/^รับเรื่อง/.test(l)) return pp.head_secretary || null;
+  return null;
+}
+
+function CaseTimeline({ steps = [], onRefresh, canEdit, canEditStep, role, people }) {
   // canEditStep(step_key) → bool ต่อขั้น; ถ้าไม่ส่งมา ใช้ canEdit รวม
   const canDo = (stepKey) => canEditStep ? canEditStep(stepKey) : !!canEdit;
   const isDirAdmin = role === 'dir_admin' || role === 'admin';
@@ -1276,6 +1289,7 @@ function CaseTimeline({ steps = [], onRefresh, canEdit, canEditStep, role }) {
                   color: isPending ? 'var(--ink-3)' : 'var(--ink)',
                 }}>
                   {s.label}
+                  {stepPersonName(s.label, people) && <span style={{fontWeight:400,color:'var(--ink-3)',fontSize:13}}> · {stepPersonName(s.label, people)}</span>}
                 </span>
 
                 <div className="vcenter" style={{gap:6}}>
@@ -1806,7 +1820,7 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
             {tab==="timeline" && <CaseTimeline
               steps={(c.steps||[]).map(s=>({...s, _case_id: c.id}))}
               onRefresh={()=>{ api.getCase(c.id).then(full=>setC(full)); }}
-              canEditStep={canEditStep} role={role}/>}
+              canEditStep={canEditStep} role={role} people={c.position_people}/>}
           </div>
         </div>
 

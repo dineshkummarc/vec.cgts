@@ -213,6 +213,31 @@ function buildCase(array $row, PDO $db): array {
     }
     $row['steps'] = $steps;
 
+    // ชื่อผู้ดำรงตำแหน่งของเรื่องนี้ — แสดงต่อท้ายชื่อขั้นตอนในไทม์ไลน์ (เช่น "เสนอ ผอ.กลุ่ม · นายวรวุฒิ")
+    $row['position_people'] = (function () use ($db, $row) {
+        $pp = [];
+        $one = function (string $sql, array $p = []) use ($db) {
+            try { $s = $db->prepare($sql); $s->execute($p); return $s->fetchColumn() ?: null; } catch (Throwable) { return null; }
+        };
+        $prop = null;
+        try {
+            $s = $db->prepare("SELECT u.display_name AS p_name, r.display_name AS r_name
+                               FROM case_task_proposals p LEFT JOIN users u ON u.id = p.proposed_by LEFT JOIN users r ON r.id = p.reviewed_by
+                               WHERE p.case_id = ? AND p.from_task_no = 0 ORDER BY (p.status IN ('approved','changed')) DESC, p.id DESC LIMIT 1");
+            $s->execute([$row['id']]); $prop = $s->fetch() ?: null;
+        } catch (Throwable) {}
+        $pp['dir_admin'] = ($prop['r_name'] ?? null)
+            ?: $one("SELECT display_name FROM users WHERE role = 'dir_admin' AND active = 1 ORDER BY id LIMIT 1");
+        $pp['head_secretary'] = ($prop['p_name'] ?? null)
+            ?: $one("SELECT display_name FROM users WHERE role = 'head_secretary' AND active = 1 ORDER BY id LIMIT 1");
+        if (!empty($row['assigned_group'])) {
+            $pp['group_leader'] = $one("SELECT u.display_name FROM `groups` g JOIN users u ON u.id = g.leader_id WHERE g.name = ? LIMIT 1", [$row['assigned_group']]);
+        }
+        if (!empty($row['lawyer_id']))   $pp['lawyer'] = $one("SELECT name FROM officers WHERE id = ?", [$row['lawyer_id']]);
+        if (!empty($row['assignee_id'])) $pp['clerk']  = $one("SELECT name FROM officers WHERE id = ?", [$row['assignee_id']]);
+        return array_filter($pp);
+    })();
+
     // events ทั่วไป (ไม่มี step_key) + events ที่มี step_key (backward-compat)
     $events = [];
     foreach ($freeEvents as $e) $events[] = $e;
