@@ -5,7 +5,7 @@ require_auth();
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') err('Method not allowed', 405);
 
 $caseId = trim($_POST['case_id'] ?? '');
-$cls    = $_POST['cls'] ?? 'internal';
+$cls    = $_POST['cls'] ?? 'public';
 if (!$caseId) err('ต้องระบุ case_id');
 
 $db   = getDB();
