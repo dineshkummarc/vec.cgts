@@ -846,12 +846,15 @@ function PdfModal({ url, filename, onClose }) {
             fontSize:13, fontWeight:700, letterSpacing:'.5px',
           }}>✕ ปิด</button>
         </div>
-        {/* iframe */}
-        <iframe
-          src={url}
-          style={{flex:1, width:'100%', border:'none', display:'block'}}
-          title={filename}
-        />
+        {/\.(jpe?g|png|gif|webp|bmp)$/i.test(filename||'')
+          ? <div style={{flex:1, overflow:'auto', display:'flex', alignItems:'center', justifyContent:'center', padding:16}}>
+              <img src={url} alt={filename} style={{maxWidth:'100%', maxHeight:'100%', objectFit:'contain', background:'#fff'}}/>
+            </div>
+          : <iframe
+              src={url}
+              style={{flex:1, width:'100%', border:'none', display:'block'}}
+              title={filename}
+            />}
       </div>
     </>
   );
@@ -1789,14 +1792,17 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
                 const base = window.__APP_BASE__ || '';
                 const isPdf = f.sn ? f.sn.toLowerCase().endsWith('.pdf') || f.n.toLowerCase().endsWith('.pdf') : f.n.toLowerCase().endsWith('.pdf');
                 const fileUrl = f.sn ? base + '/api/file.php?case=' + encodeURIComponent(f.sn) : null;
+                const isImg = /\.(jpe?g|png|gif|webp|bmp)$/i.test(f.sn || f.n || '');
                 return (
                   <div key={i} className="file-row">
-                    <Icon name="file" style={{width:18,height:18,color:isPdf?"#ef4444":"var(--maroon)"}}/>
+                    {isImg && fileUrl
+                      ? <img src={fileUrl+'&inline=1'} alt="" loading="lazy" style={{width:40,height:40,objectFit:"cover",borderRadius:6,border:"1px solid var(--line)",cursor:"pointer"}} onClick={()=>setPdfModal({url: fileUrl+'&inline=1', filename: f.n})}/>
+                      : <Icon name="file" style={{width:18,height:18,color:isPdf?"#ef4444":"var(--maroon)"}}/>}
                     <span style={{fontWeight:500,flex:1,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{f.n}</span>
                     <span className={"badge "+(CLASS[f.c]||CLASS.public).c} style={{fontSize:11}}>{(CLASS[f.c]||CLASS.public).l}</span>
                     <span className="fmeta">{f.s}</span>
-                    {isPdf && fileUrl && (
-                      <button className="icon-btn" style={{width:30,height:30}} title="ดูไฟล์ PDF"
+                    {(isPdf || isImg) && fileUrl && (
+                      <button className="icon-btn" style={{width:30,height:30}} title={isImg ? "ดูรูปภาพ" : "ดูไฟล์ PDF"}
                         onClick={()=>setPdfModal({url: fileUrl+'&inline=1', filename: f.n})}>
                         <Icon name="eye" style={{width:15,height:15,color:'var(--accent)'}}/>
                       </button>

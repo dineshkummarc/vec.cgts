@@ -70,13 +70,16 @@ $mime = match($ext) {
     'pdf'  => 'application/pdf',
     'jpg', 'jpeg' => 'image/jpeg',
     'png'  => 'image/png',
+    'gif'  => 'image/gif',
+    'webp' => 'image/webp',
+    'bmp'  => 'image/bmp',
     'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     'zip'  => 'application/zip',
     default => 'application/octet-stream',
 };
 
-$disposition = ($inline && $ext === 'pdf') ? 'inline' : 'attachment';
+$disposition = ($inline && in_array($ext, ['pdf','jpg','jpeg','png','gif','webp','bmp'], true)) ? 'inline' : 'attachment';
 
 header('Content-Type: ' . $mime);
 header('Content-Disposition: ' . $disposition . '; filename="' . rawurlencode($origName) . '"');
