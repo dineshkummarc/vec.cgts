@@ -115,6 +115,7 @@ CREATE TABLE IF NOT EXISTS cases (
   due_date      DATE         DEFAULT NULL,
   created_by    INT          DEFAULT NULL,   -- user id ที่สร้าง (NULL = ประชาชน)
   origin_case_id VARCHAR(20) DEFAULT NULL,   -- เรื่องสืบเนื่องจากสำนวนเดิม
+  parent_case_id VARCHAR(20) DEFAULT NULL,   -- เรื่องย่อยของกลุ่มร่วมดำเนินการ → เรื่องหลัก
   created_at    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),

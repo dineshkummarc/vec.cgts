@@ -17,10 +17,10 @@ if ($method === 'GET' && isset($_GET['next_case_id'])) {
     if ($nextSeq !== null && $nextSeq !== false && (int)$nextSeq > 0) {
         $seq = (int)$nextSeq;
     } else {
-        $last = $db->prepare("SELECT id FROM cases WHERE id LIKE ? ORDER BY id DESC LIMIT 1");
-        $last->execute([$prefix . '%']);
+        $last = $db->prepare("SELECT id FROM cases WHERE id LIKE ? AND LENGTH(id) = ? ORDER BY id DESC LIMIT 1");
+        $last->execute([$prefix . '%', strlen($prefix) + 4]);
         $last = $last->fetchColumn();
-        $seq  = $last ? ((int)substr($last, -4) + 1) : 1;
+        $seq  = $last ? ((int)substr($last, strlen($prefix), 4) + 1) : 1;
     }
     json_out(['next_case_id' => $prefix . str_pad($seq, 4, '0', STR_PAD_LEFT)]);
 }

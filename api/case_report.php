@@ -6,6 +6,7 @@
      action = 'report'     → นิติกรรายงานผลการดำเนินการ (ข้อความ/แนบไฟล์)
      action = 'forward_up' → ผอ.กลุ่ม เกษียนรายงานผลถึง ผอ.สำนัก ผ่านธุรการ
      action = 'revise'     → ผอ.กลุ่ม ส่งรายงานกลับให้แก้ไข { note, lawyer_id? } (ค่าเริ่มต้น = นิติกรคนเดิม)
+     action = 'co_split'   → ผอ.กลุ่มร่วมดำเนินการ แยกเป็นเรื่องย่อยของกลุ่มตน { group? }
    ============================================================ */
 require_once __DIR__ . '/_common.php';
 
@@ -148,7 +149,7 @@ if ($action === 'report_send') {
 if ($action === 'revise') {
     if (!in_array('report_sent_at', $caseCols) || !in_array('lawyer_id', $caseCols)) err('ระบบยังไม่รองรับการส่งกลับให้แก้ไข', 409);
     $leader = groupLeaderUserId($db, $case['assigned_group'] ?? null);
-    if ((int)$leader !== (int)$auth['id'] && !in_array($auth['role'], ['admin', 'dir_legal','dir_legal2','dir_legal3'], true)) err('เฉพาะผู้อำนวยการกลุ่มที่รับผิดชอบเรื่องนี้', 403);
+    if (!can_lead_case($db, $auth, $case)) err('เฉพาะผู้อำนวยการกลุ่มที่รับผิดชอบเรื่องนี้', 403);
     if (empty($case['report_sent_at'])) err('ยังไม่มีรายงานที่ส่งมา หรือส่งกลับให้แก้ไขไปแล้ว', 409);
     if (in_array($case['status'], ['closed', 'rejected'], true)) err('เรื่องนี้สิ้นสุดแล้ว', 409);
     $done = $db->prepare("SELECT 1 FROM case_events WHERE case_id = ? AND title IN ('ผอ.กลุ่มส่งรายงานให้ธุรการ','ผอ.กลุ่มเสนอรายงานถึง ผอ.สำนัก','หัวหน้าธุรการเสนอรายงานถึง ผอ.สำนัก')
@@ -188,8 +189,33 @@ if ($action === 'revise') {
     json_out(['ok' => true, 'lawyer_changed' => $changed]);
 }
 
+/* ── ผอ.กลุ่มร่วมดำเนินการ: แยกเป็นเรื่องย่อยของกลุ่มตน (เรื่องที่มอบกลุ่มร่วมไว้ก่อนมีระบบเรื่องย่อย) ── */
+if ($action === 'co_split') {
+    require_once __DIR__ . '/_group_receipt_lib.php';
+    if (!in_array('parent_case_id', $caseCols, true)) err('ระบบยังไม่รองรับเรื่องย่อย (รอ migrate)', 409);
+    if (!empty($case['parent_case_id'])) err('เรื่องนี้เป็นเรื่องย่อยอยู่แล้ว', 409);
+    $co = cgtsCoGroups($case['co_groups'] ?? null);
+    $want = trim((string)($body['group'] ?? ''));
+    $mine = leader_group_names($db, (int)$auth['id']);
+    $targets = $want !== '' ? [$want] : array_values(array_intersect($co, $mine));
+    if (!$targets) err('ท่านไม่ได้เป็น ผอ.กลุ่มร่วมดำเนินการของเรื่องนี้', 403);
+    $made = [];
+    foreach ($targets as $g) {
+        if (!in_array($g, $co, true)) err('กลุ่ม "' . $g . '" ไม่ได้เป็นกลุ่มร่วมดำเนินการของเรื่องนี้', 422);
+        if ($auth['role'] !== 'admin' && !in_array($g, $mine, true)) err('เฉพาะ ผอ.กลุ่ม "' . $g . '"', 403);
+        $kid = spawnCoGroupCase($db, $caseId, $g, trim($body['note'] ?? '') ?: null, (int)$auth['id'], $actorName);
+        if ($kid) $made[] = $kid;
+    }
+    $ks = $db->prepare("SELECT id FROM cases WHERE parent_case_id = ? AND assigned_group IN (" . implode(',', array_fill(0, count($targets), '?')) . ") ORDER BY id");
+    $ks->execute(array_merge([$caseId], $targets));
+    $ids = $ks->fetchAll(PDO::FETCH_COLUMN);
+    audit('co_split', $caseId, 'groups=' . implode(',', $targets) . ' new=' . implode(',', $made));
+    json_out(['ok' => true, 'created' => $made, 'ids' => $ids]);
+}
+
 /* ── ผอ.กลุ่ม ส่งรายงานผลกลับให้ธุรการ (เสร็จสิ้นขั้นตรวจข้อเท็จจริง) ── */
 if ($action === 'forward_up') {
+    if (is_dir_legal($auth['role']) && !can_lead_case($db, $auth, $case)) err('เฉพาะผู้อำนวยการกลุ่มที่รับผิดชอบเรื่องนี้ (กลุ่มร่วมดำเนินการ ให้รายงานจากเรื่องย่อยของกลุ่มตน)', 403);
     $note = trim($body['note'] ?? '');
     // ต้องมีความเห็น/ข้อสั่งการ นอกเหนือจากบรรทัดคำขึ้นต้น "เรียน ..."
     $lines = explode(chr(10), str_replace(chr(13), '', $note));
@@ -215,13 +241,18 @@ if ($action === 'forward_up') {
         $cu->execute([$case['assignee_id']]);
         $clerkUid = $cu->fetchColumn() ?: null;
     }
-    if (!$clerkUid || (int)$clerkUid === (int)$auth['id']) {
+    // เรื่องย่อยของกลุ่มร่วมดำเนินการ → รายงานตรงถึง ผอ.สำนักเสมอ
+    if (!$clerkUid || (int)$clerkUid === (int)$auth['id'] || !empty($case['parent_case_id'])) {
         // ไม่ต้องผ่านธุรการ → เสนอรายงานถึง ผอ.สำนัก โดยตรง (เริ่มขั้นเสนอผู้บังคับบัญชา)
         addEvent($db, $caseId, 'ผอ.กลุ่มเสนอรายงานถึง ผอ.สำนัก', $actorName, $moment, $note, 'flag');
         try { completeSlaStep($db, $caseId, 'investigate'); } catch (Throwable) {}
         try { startSlaStep($db, $caseId, 'propose_boss'); } catch (Throwable) {}
         foreach ($db->query("SELECT id FROM users WHERE role='dir_admin' AND active=1")->fetchAll(PDO::FETCH_COLUMN) as $daId) {
             notifyUser($db, $daId, $caseId, 'clerk_forward', "📤 ผอ.กลุ่มเสนอรายงานผลถึงท่าน: {$subjShort}", $note);
+        }
+        if (!empty($case['parent_case_id'])) {
+            addEvent($db, $case['parent_case_id'], 'กลุ่มร่วมดำเนินการรายงานผลถึง ผอ.สำนัก', $actorName, $moment,
+                ($case['assigned_group'] ?? '') . ' — เรื่อง ' . $caseId . chr(10) . $note, 'users');
         }
         audit('forward_report_up', $caseId, "[direct] {$note}");
         json_out(['ok' => true, 'direct' => true]);
@@ -312,10 +343,10 @@ if ($action === 'hs_reopen') {
     catch (Throwable) { $pfx = null; }
     $pfx    = preg_replace('/[^A-Za-z0-9ก-๙]/', '', $pfx ?: 'CMP');
     $prefix = "{$pfx}-{$year}-";
-    $last   = $db->prepare("SELECT id FROM cases WHERE id LIKE ? ORDER BY id DESC LIMIT 1");
-    $last->execute([$prefix . '%']);
+    $last   = $db->prepare("SELECT id FROM cases WHERE id LIKE ? AND LENGTH(id) = ? ORDER BY id DESC LIMIT 1");
+    $last->execute([$prefix . '%', strlen($prefix) + 4]);   // ไม่นับเรื่องย่อย (<เลข>-2)
     $lastId = $last->fetchColumn();
-    $newId  = $prefix . str_pad($lastId ? ((int)substr($lastId, -4) + 1) : 1, 4, '0', STR_PAD_LEFT);
+    $newId  = $prefix . str_pad($lastId ? ((int)substr($lastId, strlen($prefix), 4) + 1) : 1, 4, '0', STR_PAD_LEFT);
 
     // track_token ใหม่ (ถ้าคอลัมน์มี)
     $newToken = null;

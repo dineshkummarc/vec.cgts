@@ -158,7 +158,7 @@ if ($method === 'PATCH') {
         foreach ($coGroups as $g) if (!array_key_exists($g, $coLeaders)) err('ไม่พบกลุ่ม "' . $g . '" ในระบบ', 422);
     }
     // บันทึกกลุ่มร่วม + แจ้ง ผอ.กลุ่มร่วม + ไทม์ไลน์ (เรียกหลังอัปเดตเรื่องแล้ว)
-    $applyCoGroups = function () use ($db, $prop, $coGroups, $coLeaders, $finalGroup, $reviewNote) {
+    $applyCoGroups = function () use ($db, $prop, $coGroups, $coLeaders, $finalGroup, $reviewNote, $auth) {
         $hasCo = in_array('co_groups', $db->query("SHOW COLUMNS FROM cases")->fetchAll(PDO::FETCH_COLUMN), true);
         if ($hasCo) {
             $db->prepare("UPDATE cases SET co_groups = ? WHERE id = ?")
@@ -168,13 +168,18 @@ if ($method === 'PATCH') {
         $cs = $db->prepare('SELECT subject FROM cases WHERE id = ?');
         $cs->execute([$prop['case_id']]);
         $subj = mb_substr($cs->fetchColumn() ?: $prop['case_id'], 0, 60);
+        // แต่ละกลุ่มร่วมได้ "เรื่องย่อย" ของตนเอง — มอบหมายนิติกรแยกกันได้ และรายงานตรงถึง ผอ.สำนัก
+        $spawned = [];
         foreach ($coGroups as $g) {
+            $kid = null;
+            try { $kid = spawnCoGroupCase($db, $prop['case_id'], $g, $reviewNote, (int)$auth['id']); }
+            catch (Throwable $e) { error_log('spawnCoGroupCase: ' . $e->getMessage()); }
+            if ($kid) { $spawned[] = $kid; continue; }
             if (empty($coLeaders[$g])) continue;
             $db->prepare("INSERT INTO notifications (user_id, case_id, notif_type, title, body) VALUES (?,?,?,?,?)")
                ->execute([$coLeaders[$g], $prop['case_id'], 'assigned',
                    "📋 มอบหมายร่วมดำเนินการ: {$subj}",
-                   "สำนวน {$prop['case_id']} — กลุ่มหลัก: {$finalGroup} · กลุ่มของท่านร่วมดำเนินการ" . ($reviewNote ? "
-ข้อสั่งการ: {$reviewNote}" : '')]);
+                   "สำนวน {$prop['case_id']} — กลุ่มหลัก: {$finalGroup} · กลุ่มของท่านร่วมดำเนินการ"]);
         }
         $thYear = date('Y') + 543;
         $mo = $db->prepare('SELECT COALESCE(MAX(sort_order),0)+1 FROM case_events WHERE case_id=?');
@@ -182,7 +187,7 @@ if ($method === 'PATCH') {
         $db->prepare("INSERT INTO case_events (case_id, title, actor, moment, detail, ev_status, icon, sort_order) VALUES (?,?,?,?,?,?,?,?)")
            ->execute([$prop['case_id'], 'มอบหมายกลุ่มร่วมดำเนินการ', 'ผอ.สำนักนิติการ',
                date('j') . ' ' . ['','ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'][(int)date('n')] . ' ' . $thYear,
-               'กลุ่มหลัก: ' . $finalGroup . ' · ร่วมดำเนินการ: ' . implode(', ', $coGroups),
+               'กลุ่มหลัก: ' . $finalGroup . ' · ร่วมดำเนินการ: ' . implode(', ', $coGroups) . ($spawned ? ' · แยกเป็นเรื่อง: ' . implode(', ', $spawned) : ''),
                'done', 'users', $mo->fetchColumn()]);
     };
 

@@ -100,3 +100,92 @@ function issueGroupReceipt(PDO $db, string $caseId, ?string $note, int $userId,
 
     return ['recv_no' => $recvNo, 'seq' => $seq, 'group' => $grp];
 }
+
+/**
+ * แยกเรื่องให้กลุ่มร่วมดำเนินการ — สร้าง "เรื่องย่อย" ของกลุ่มนั้น (cases.parent_case_id = เรื่องหลัก)
+ * ผอ.กลุ่มร่วมมอบหมายนิติกรในกลุ่มของตนได้อิสระเหมือนเป็นคนละเรื่อง และรายงานตรงถึง ผอ.สำนัก
+ * - เลขเรื่องย่อย = <เลขเรื่องหลัก>-2, -3, …  · สำเนาข้อมูลเรื่อง ไฟล์แนบ และประวัติที่เสร็จแล้ว
+ * - ออกเลขรับภายในกลุ่มร่วม + แจ้ง ผอ.กลุ่มร่วม (issueGroupReceipt)
+ * @return string|null เลขเรื่องย่อย (null = มีอยู่แล้ว / ระบบยังไม่รองรับ)
+ */
+function spawnCoGroupCase(PDO $db, string $parentId, string $group, ?string $note, int $userId,
+                          string $actor = 'ผอ.สำนักนิติการ'): ?string {
+    $cols = $db->query("SHOW COLUMNS FROM cases")->fetchAll(PDO::FETCH_COLUMN);
+    if (!in_array('parent_case_id', $cols, true) || !in_array('assigned_group', $cols, true)) return null;
+
+    $ex = $db->prepare("SELECT id FROM cases WHERE parent_case_id = ? AND assigned_group = ? LIMIT 1");
+    $ex->execute([$parentId, $group]);
+    if ($ex->fetchColumn()) return null;
+
+    $ps = $db->prepare("SELECT * FROM cases WHERE id = ?");
+    $ps->execute([$parentId]);
+    $p = $ps->fetch();
+    if (!$p) return null;
+
+    $gq = $db->prepare("SELECT g.leader_id, u.officer_id FROM `groups` g LEFT JOIN users u ON u.id = g.leader_id WHERE g.name = ? LIMIT 1");
+    $gq->execute([$group]);
+    $g = $gq->fetch();
+    if (!$g) return null;
+
+    // เลขเรื่องย่อย
+    $n = 2;
+    $chk = $db->prepare("SELECT 1 FROM cases WHERE id = ?");
+    do { $newId = $parentId . '-' . $n++; $chk->execute([$newId]); } while ($chk->fetchColumn() && $n < 100);
+
+    $token = null;
+    if (in_array('track_token', $cols, true)) {
+        $tk = $db->prepare("SELECT 1 FROM cases WHERE track_token = ?");
+        do { $token = strtoupper(bin2hex(random_bytes(5))); $tk->execute([$token]); } while ($tk->fetchColumn());
+    }
+
+    $copy = array_values(array_intersect(
+        ['subject','track','cat','channel','cls','priority','anon','complainant','contact','agency','detail','sla',
+         'received_date','due_date','reg_number','orig_doc_no','created_by'],
+        $cols
+    ));
+    $insCols = array_merge(['id'], $copy, ['status', 'progress', 'assignee_id', 'assigned_group', 'parent_case_id']);
+    $insVals = [$newId];
+    foreach ($copy as $c) $insVals[] = $p[$c];
+    $insVals = array_merge($insVals, ['assigned', (int)$p['progress'], $g['officer_id'] ?: null, $group, $parentId]);
+    if ($token !== null) { $insCols[] = 'track_token'; $insVals[] = $token; }
+    $db->prepare("INSERT INTO cases (" . implode(',', $insCols) . ") VALUES (" .
+        implode(',', array_fill(0, count($insVals), '?')) . ")")->execute($insVals);
+
+    // ไฟล์แนบ — คัดลอกไฟล์จริง (ลบในเรื่องหนึ่งจะไม่กระทบอีกเรื่อง)
+    $dir = __DIR__ . '/../uploads/';
+    $fq = $db->prepare("SELECT filename, stored_name, size_label, cls FROM case_files WHERE case_id = ?");
+    $fq->execute([$parentId]);
+    $fi = $db->prepare("INSERT INTO case_files (case_id, filename, stored_name, size_label, cls) VALUES (?,?,?,?,?)");
+    foreach ($fq->fetchAll() as $f) {
+        $sn = $f['stored_name'];
+        if ($sn && is_file($dir . $sn)) {
+            $ext = pathinfo($sn, PATHINFO_EXTENSION);
+            $new = bin2hex(random_bytes(16)) . ($ext ? '.' . $ext : '');
+            if (@copy($dir . $sn, $dir . $new)) $sn = $new;
+        }
+        $fi->execute([$newId, $f['filename'], $sn, $f['size_label'], $f['cls']]);
+    }
+
+    // ประวัติที่เสร็จแล้วของเรื่องหลัก (รับเรื่อง ฯลฯ)
+    $evCols = array_values(array_diff($db->query("SHOW COLUMNS FROM case_events")->fetchAll(PDO::FETCH_COLUMN), ['id', 'case_id']));
+    $sel = implode(',', array_map(fn($c) => "`$c`", $evCols));
+    $db->prepare("INSERT INTO case_events (case_id, $sel) SELECT ?, $sel FROM case_events WHERE case_id = ? AND ev_status = 'done' ORDER BY sort_order, id")
+       ->execute([$newId, $parentId]);
+
+    $thM = ['','ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'][(int)date('n')];
+    $moment = date('j') . ' ' . $thM . ' ' . (date('Y') + 543);
+    $addEv = function (string $cid, string $title, string $detail, string $icon) use ($db, $actor, $moment) {
+        $mo = $db->prepare('SELECT COALESCE(MAX(sort_order),0)+1 FROM case_events WHERE case_id=?');
+        $mo->execute([$cid]);
+        $db->prepare("INSERT INTO case_events (case_id, title, actor, moment, detail, ev_status, icon, sort_order) VALUES (?,?,?,?,?,?,?,?)")
+           ->execute([$cid, $title, $actor, $moment, $detail, 'done', $icon, $mo->fetchColumn()]);
+    };
+    $addEv($newId, 'แยกเป็นเรื่องของกลุ่มร่วมดำเนินการ',
+        "จากเรื่องหลัก {$parentId} (กลุ่มหลัก: " . ($p['assigned_group'] ?: '-') . ") — {$group} ดำเนินการแยกเป็นอิสระ และรายงานตรงถึง ผอ.สำนัก", 'users');
+
+    try { startSlaStep($db, $newId, slaKeyForCase($db, $newId, 'propose_group')); } catch (Throwable) {}
+    $r = issueGroupReceipt($db, $newId, $note, $userId, 'ส่งเรื่องถึงผู้อำนวยการกลุ่ม (กลุ่มร่วมดำเนินการ)', $actor);
+
+    $addEv($parentId, 'แยกเรื่องให้กลุ่มร่วมดำเนินการ', "{$group} → เรื่อง {$newId} (เลขรับ {$r['recv_no']})", 'users');
+    return $newId;
+}

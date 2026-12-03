@@ -211,6 +211,28 @@ function slaKeyForCase(PDO $db, string $caseId, string $key): string {
 const DIR_LEGAL_ROLES = ['dir_legal', 'dir_legal2', 'dir_legal3'];
 function is_dir_legal(?string $role): bool { return in_array($role, DIR_LEGAL_ROLES, true); }
 
+/** ชื่อกลุ่มที่ผู้ใช้เป็นหัวหน้า (groups.leader_id) */
+function leader_group_names(PDO $db, int $userId): array {
+    try {
+        $s = $db->prepare("SELECT name FROM `groups` WHERE leader_id = ?");
+        $s->execute([$userId]);
+        return $s->fetchAll(PDO::FETCH_COLUMN);
+    } catch (Throwable) { return []; }
+}
+
+/**
+ * ผู้ใช้ดำเนินการในฐานะ ผอ.กลุ่ม ของเรื่องนี้ได้หรือไม่ (มอบหมาย/ส่งกลับ/เสนอรายงาน)
+ * admin ได้ทุกเรื่อง · หัวหน้ากลุ่มของ assigned_group ได้ · ผอ.กลุ่มที่ยังไม่ได้ผูกกลุ่มใดเลย ได้ (แบบเดิม)
+ * ผอ.กลุ่มที่ผูกกลุ่มแล้ว จัดการได้เฉพาะเรื่องของกลุ่มตน — กลุ่มร่วมดำเนินการใช้ "เรื่องย่อย" ของกลุ่มตนเอง
+ */
+function can_lead_case(PDO $db, array $auth, array $case): bool {
+    if (($auth['role'] ?? '') === 'admin') return true;
+    $mine = leader_group_names($db, (int)$auth['id']);
+    $g = trim((string)($case['assigned_group'] ?? ''));
+    if ($g !== '' && in_array($g, $mine, true)) return true;
+    return is_dir_legal($auth['role'] ?? null) && !$mine;
+}
+
 const SLA_EDIT_ROLES = ['admin', 'dir_legal', 'dir_legal2', 'dir_legal3', 'head_secretary'];
 
 /** SLA เฉพาะเรื่อง {step_key: วัน} — ว่าง = ใช้ค่าเริ่มต้นของระบบ */

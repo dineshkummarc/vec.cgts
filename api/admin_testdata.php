@@ -27,10 +27,10 @@ function mainSeqInfo(PDO $db): array {
     catch (Throwable) { $pfx = null; }
     $pfx    = preg_replace('/[^A-Za-z0-9ก-๙]/', '', $pfx ?: 'CMP');
     $prefix = "{$pfx}-{$year}-";
-    $last = $db->prepare("SELECT id FROM cases WHERE id LIKE ? ORDER BY id DESC LIMIT 1");
-    $last->execute([$prefix . '%']);
+    $last = $db->prepare("SELECT id FROM cases WHERE id LIKE ? AND LENGTH(id) = ? ORDER BY id DESC LIMIT 1");
+    $last->execute([$prefix . '%', strlen($prefix) + 4]);
     $lastId = $last->fetchColumn();
-    $maxSeq = $lastId ? (int)substr($lastId, -4) : 0;
+    $maxSeq = $lastId ? (int)substr($lastId, strlen($prefix), 4) : 0;
     try { $override = $db->query("SELECT `value` FROM app_settings WHERE `key`='case_id_next_seq'")->fetchColumn(); }
     catch (Throwable) { $override = null; }
     return ['prefix' => $prefix, 'max_seq' => $maxSeq, 'next_override' => $override !== false && $override !== null ? (int)$override : null];

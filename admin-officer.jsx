@@ -1707,6 +1707,7 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
   const [approveOpen, setApproveOpen] = useState(false);
   const [caseProposal, setCaseProposal] = useState(null); // ข้อเสนอรอพิจารณาของเรื่องนี้ (dir_admin)
   const [pdfModal, setPdfModal] = useState(null); // {url, filename}
+  const [splitBusy, setSplitBusy] = useState(false); // แยกเรื่องย่อยของกลุ่มร่วมดำเนินการ
   const [memosVersion, setMemosVersion] = useState(0); // bump เพื่อให้แท็บการเกษียน refetch
   const bumpMemos = () => setMemosVersion(v => v + 1);
   const [loading, setLoading] = useState(!c || !(c.events));
@@ -1743,7 +1744,23 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
   const leadTitle    = isGeneral ? 'หัวหน้าธุรการ'      : 'ผอ.กลุ่ม';
   const workerTitle  = isGeneral ? 'เจ้าหน้าที่ธุรการ'   : 'นิติกร';
   // หัวหน้ากลุ่มของสายเรื่องนี้ (สาย general = head_secretary ทำหน้าที่แทน ผอ.กลุ่ม)
-  const isGroupLead  = isDirLegal(role) || role==="admin" || (isGeneral && role==="head_secretary");
+  // ผอ.กลุ่มที่ผูกกลุ่มแล้ว จัดการได้เฉพาะเรื่องของกลุ่มตน (กลุ่มร่วมดำเนินการ → ใช้เรื่องย่อยของกลุ่มตน)
+  const myLeadGroups = (currentUser?.leader_groups || []).map(g => g.name);
+  const isGroupLead  = role==="admin" || (isGeneral && role==="head_secretary")
+    || (isDirLegal(role) && (!myLeadGroups.length || myLeadGroups.includes(c.assigned_group)));
+  // กลุ่มร่วมดำเนินการที่ผู้ใช้เป็น ผอ.กลุ่ม (ไม่ใช่กลุ่มหลักของเรื่องนี้)
+  const myCoGroups   = c.parent_case_id ? [] : (c.co_groups || []).filter(g => myLeadGroups.includes(g) && g !== c.assigned_group);
+  const childOf      = (g) => (c.children || []).find(k => k.assigned_group === g);
+  const doCoSplit = async (g) => {
+    setSplitBusy(true);
+    try {
+      const r = await api.caseReport({ action:'co_split', case_id:c.id, group:g });
+      if (onRefresh) await onRefresh();
+      const kid = (r.ids || [])[0];
+      if (kid && onOpenCase) onOpenCase(kid); else setC(await api.getCase(c.id));
+    } catch(e) { alert(e.message); }
+    setSplitBusy(false);
+  };
   // สถานะขั้น SLA (ใช้คุมปุ่มสายรายงาน)
   const stepStatus = (k) => (c.steps||[]).find(s=>s.step_key===k)?.ev_status || 'pending';
   const investigateDone   = stepStatus(kInvestigate) === 'done';
@@ -1812,6 +1829,17 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
             <Icon name="flag" style={{width:14,height:14,color:'var(--maroon)'}}/>
             <span>เรื่องสืบเนื่องจาก <span className="code" style={{cursor:'pointer',color:'var(--maroon)'}} onClick={()=>onOpenCase && onOpenCase(c.origin_case_id)}>{c.origin_case_id}</span>{c.origin_subject ? ` — ${c.origin_subject}` : ''} (ดำเนินการเสร็จแล้ว)</span>
           </div>}
+          {c.parent_case_id && <div className="vcenter" style={{gap:6,marginTop:8,padding:'6px 12px',background:'var(--surface-2)',borderRadius:8,fontSize:13,display:'inline-flex',flexWrap:'wrap'}}>
+            <Icon name="users" style={{width:14,height:14,color:'var(--maroon)'}}/>
+            <span>เรื่องของกลุ่มร่วมดำเนินการ — แยกจากเรื่องหลัก <span className="code" style={{cursor:'pointer',color:'var(--maroon)'}} onClick={()=>onOpenCase && onOpenCase(c.parent_case_id)}>{c.parent_case_id}</span>{c.parent_group ? ` (กลุ่มหลัก: ${c.parent_group})` : ''} · ดำเนินการแยกเป็นอิสระ รายงานตรงถึง ผอ.สำนัก</span>
+          </div>}
+          {myCoGroups.map(g => { const k = childOf(g); return (
+            <div key={g} className="vcenter between" style={{gap:10,marginTop:8,padding:'8px 12px',background:'var(--info-soft, var(--surface-2))',border:'1px solid var(--line)',borderRadius:8,fontSize:13,flexWrap:'wrap'}}>
+              <span className="vcenter" style={{gap:6}}><Icon name="users" style={{width:14,height:14,color:'var(--maroon)'}}/>
+                กลุ่มของท่าน (<b>{g}</b>) เป็นกลุ่มร่วมดำเนินการ — มอบหมายนิติกรและรายงานผลจากเรื่องของกลุ่มท่านเอง</span>
+              {k ? <button className="btn btn-primary btn-sm" onClick={()=>onOpenCase && onOpenCase(k.id)}>เปิดเรื่องของกลุ่ม ({k.id})</button>
+                 : <button className="btn btn-primary btn-sm" disabled={splitBusy} onClick={()=>doCoSplit(g)}>{splitBusy ? 'กำลังสร้าง…' : 'แยกเป็นเรื่องของกลุ่ม'}</button>}
+            </div>); })}
           <div className="vcenter" style={{gap:8,marginTop:16,flexWrap:"wrap"}}>
             <PriBadge p={c.priority}/>
             <span className="badge badge-maroon">{TRACKS[c.track]?.label||c.track} · {c.cat}</span>
@@ -1913,7 +1941,13 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
                 {(c.assigned_group || o.group) && <div style={{fontSize:16,fontWeight:700,color:'var(--maroon)',marginBottom:8,lineHeight:1.3}}>{c.assigned_group || o.group}</div>}
                 {(c.co_groups || []).length > 0 && <div style={{marginBottom:10}}>
                   <div className="faint tiny" style={{marginBottom:4}}>กลุ่มร่วมดำเนินการ</div>
-                  <div style={{display:'flex',flexWrap:'wrap',gap:4}}>{c.co_groups.map(g => <span key={g} className="badge badge-info" style={{fontSize:11.5}}>{g}</span>)}</div>
+                  <div style={{display:'flex',flexDirection:'column',gap:4}}>{c.co_groups.map(g => { const k = childOf(g); return (
+                    <div key={g} className="vcenter" style={{gap:6,flexWrap:'wrap'}}>
+                      <span className="badge badge-info" style={{fontSize:11.5}}>{g}</span>
+                      {k && <span className="tiny muted">
+                        <span className="code" style={{cursor:'pointer',color:'var(--maroon)'}} onClick={()=>onOpenCase && onOpenCase(k.id)}>{k.id}</span>
+                        {' · '}{STATUS[k.status]?.label || k.status}{k.lawyer_name ? ` · ${k.lawyer_name}` : ''}{k.report_sent_at ? ' · รายงานแล้ว' : ''}</span>}
+                    </div>); })}</div>
                 </div>}
                 <div className="faint tiny" style={{marginBottom:6,textTransform:'uppercase',letterSpacing:'.04em'}}>เจ้าหน้าที่ผู้รับผิดชอบ</div>
                 <div className="vcenter" style={{gap:12}}>

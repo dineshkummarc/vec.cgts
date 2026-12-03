@@ -325,6 +325,25 @@ function buildCase(array $row, PDO $db): array {
         } catch (Throwable $e) { $row['origin_subject'] = null; }
     }
 
+    // เรื่องย่อยของกลุ่มร่วมดำเนินการ ↔ เรื่องหลัก
+    $row['children'] = [];
+    if (array_key_exists('parent_case_id', $row)) {
+        try {
+            if (!empty($row['parent_case_id'])) {
+                $pp = $db->prepare("SELECT subject, assigned_group FROM cases WHERE id = ?");
+                $pp->execute([$row['parent_case_id']]);
+                $pr = $pp->fetch() ?: [];
+                $row['parent_subject'] = $pr['subject'] ?? null;
+                $row['parent_group']   = $pr['assigned_group'] ?? null;
+            }
+            $ch = $db->prepare("SELECT c.id, c.assigned_group, c.status, c.group_recv_no, c.report_sent_at, o.name AS lawyer_name
+                                FROM cases c LEFT JOIN officers o ON o.id = c.lawyer_id
+                                WHERE c.parent_case_id = ? ORDER BY c.id");
+            $ch->execute([$row['id']]);
+            $row['children'] = $ch->fetchAll();
+        } catch (Throwable $e) { $row['children'] = []; }
+    }
+
     // cast types
     $row['anon']     = (bool)$row['anon'];
     $row['progress'] = (int)$row['progress'];
@@ -359,10 +378,10 @@ function nextCaseId(PDO $db): string {
         $db->prepare("DELETE FROM app_settings WHERE `key`='case_id_next_seq'")->execute();
     } else {
         // auto-increment จากเลขล่าสุดใน DB
-        $stmt = $db->prepare("SELECT id FROM cases WHERE id LIKE ? ORDER BY id DESC LIMIT 1");
-        $stmt->execute([$prefix . '%']);
+        $stmt = $db->prepare("SELECT id FROM cases WHERE id LIKE ? AND LENGTH(id) = ? ORDER BY id DESC LIMIT 1");
+        $stmt->execute([$prefix . '%', strlen($prefix) + 4]);
         $last = $stmt->fetchColumn();
-        $seq  = $last ? ((int)substr($last, -4) + 1) : 1;
+        $seq  = $last ? ((int)substr($last, strlen($prefix), 4) + 1) : 1;
     }
     return $prefix . str_pad($seq, 4, '0', STR_PAD_LEFT);
 }
@@ -634,6 +653,9 @@ if ($method === 'GET') {
     $groupCol  = in_array('assigned_group', $caseColsList) ? 'c.assigned_group' : 'NULL AS assigned_group';
     $recvCol   = in_array('group_recv_no', $caseColsList) ? 'c.group_recv_no' : 'NULL AS group_recv_no';
     $coCol     = in_array('co_groups', $caseColsList)     ? 'c.co_groups'     : 'NULL AS co_groups';
+    $parCol    = in_array('parent_case_id', $caseColsList)
+        ? "c.parent_case_id, (SELECT GROUP_CONCAT(k.assigned_group SEPARATOR '|') FROM cases k WHERE k.parent_case_id = c.id) AS child_groups"
+        : 'NULL AS parent_case_id, NULL AS child_groups';
     $rptNoteCol = in_array('report_note', $caseColsList)    ? 'c.report_note'    : 'NULL AS report_note';
     $rptSentCol = in_array('report_sent_at', $caseColsList) ? 'c.report_sent_at' : 'NULL AS report_sent_at';
     // วันที่เสร็จสิ้น (ปิดเรื่อง) = เวลาปิดขั้นออกคำสั่ง/สั่งการ — สำหรับกราฟรายเดือน
@@ -644,7 +666,7 @@ if ($method === 'GET') {
     $origCol = (bool)$db->query("SHOW COLUMNS FROM cases LIKE 'orig_doc_no'")->fetch() ? 'c.orig_doc_no' : 'NULL AS orig_doc_no';
     $sql = "SELECT c.id, c.reg_number AS reg, $origCol, c.subject, c.track, c.cat, c.channel,
                    c.cls, c.status, c.priority, c.anon, c.complainant, c.contact,
-                   c.agency, c.assignee_id AS assignee, $lawyerCol, $groupCol, $recvCol, $coCol,
+                   c.agency, c.assignee_id AS assignee, $lawyerCol, $groupCol, $recvCol, $coCol, $parCol,
                    $rptNoteCol, $rptSentCol, $closedCol,
                    EXISTS(SELECT 1 FROM case_events ae WHERE ae.case_id = c.id AND ae.title IN ('เก็บเรื่องเสร็จสิ้น','ดำเนินการเป็นเรื่องใหม่')) AS has_archive,
                    c.progress, c.received_date AS received, c.due_date AS due,
@@ -669,6 +691,7 @@ if ($method === 'GET') {
         }
         $r['progress'] = (int)$r['progress'];
         $r['co_groups'] = cgtsCoGroups($r['co_groups'] ?? null);
+        $r['child_groups'] = array_values(array_filter(explode('|', (string)($r['child_groups'] ?? ''))));
         // คำนวณ SLA แบบ dynamic จาก due_date + sla_days
         $r['sla'] = calcSla($r['due'], (int)$r['sla_days'], $today, $r['status']);
         unset($r['sla_days']);
@@ -867,6 +890,14 @@ if ($method === 'PATCH') {
         $sc->execute([$id]);
         $scRow = $sc->fetch();
         $alreadySent = !empty($scRow['lawyer_sent_at']);
+    }
+
+    // ผอ.กลุ่ม มอบหมาย/ส่งเรื่องให้นิติกรได้เฉพาะเรื่องของกลุ่มตน (กลุ่มร่วมดำเนินการ → ใช้เรื่องย่อยของกลุ่มตน)
+    if ((array_key_exists('lawyer_id', $body) || !empty($body['lawyer_send'])) && is_dir_legal($auth['role'])) {
+        $gc = $db->prepare('SELECT assigned_group FROM cases WHERE id = ?');
+        $gc->execute([$id]);
+        if (!can_lead_case($db, $auth, ['assigned_group' => $gc->fetchColumn() ?: null]))
+            err('เรื่องนี้อยู่ในความรับผิดชอบของกลุ่มอื่น — กลุ่มร่วมดำเนินการให้มอบหมายจากเรื่องย่อยของกลุ่มตน', 403);
     }
 
     // ถ้าเรื่องถูกส่งให้นิติกรแล้ว ห้ามเปลี่ยนนิติกรผู้ดำเนินการอีก
