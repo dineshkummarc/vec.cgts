@@ -415,6 +415,8 @@ function canManageUsers(user) {
 function navFor(role, counts, user) {
   const list = navForRole(role, counts, user).slice();
   list.splice(1, 0, {v:"circulars", ic:"send", l:"หนังสือเวียน", count:counts.circularsUnread});
+  /* เมนู "เรื่องที่ผ่านมือฉัน" ให้บุคลากรทุกบทบาท — ต่อจากเมนูหนังสือเวียน */
+  list.splice(2, 0, {v:"my-history", ic:"clock", l:"เรื่องที่ผ่านมือฉัน"});
   return list;
 }
 
@@ -1031,7 +1033,8 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
     circularsUnread: circUnread,
   };
   const nav    = navFor(role, counts, user);
-  const openCase = (id) => { setSel(id); setView("case-detail"); };
+  const [detailFrom, setDetailFrom] = useState(null);
+  const openCase = (id) => { setSel(id); setDetailFrom(view === "my-history" ? "my-history" : null); setView("case-detail"); };
   const openCircular = (id) => { setCircOpenId(id); setView("circulars"); };
   const updateCase = async (id, patch) => {
     try {
@@ -1045,7 +1048,7 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
   const sectionTitle = {
     exec:"Dashboard ผู้บริหาร",
     dashboard:"แดชบอร์ด", cases:"จัดการเรื่อง", completed:"เรื่องดำเนินการเสร็จแล้ว", archived:"เรื่องที่ถูกจัดเก็บ",
-    "case-detail":"รายละเอียดสำนวน", import:"นำเข้าเรื่อง",
+    "case-detail":"รายละเอียดสำนวน", import:"นำเข้าเรื่อง", "my-history":"เรื่องที่ผ่านมือฉัน",
     vault:"คลังสำนวน", reports:"รายงาน", users:"จัดการผู้ใช้", proposals:"ข้อเสนอรอพิจารณา",
     todos:"รายการที่ต้องทำ", sla:"ตั้งค่า SLA", roles:"ชื่อบทบาท",
     "officers-mgt":"จัดการบุคลากร", lookup:"รายการอ้างอิง", testdata:"จัดการข้อมูลทดสอบ",
@@ -1061,7 +1064,7 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
   if (loading) {
     content = <LoadingSpinner/>;
   } else if (view === "case-detail") {
-    content = <CaseDetail cid={sel} cases={cases} officers={officers} back={()=>setView(role==="dir_legal" ? "proposals" : "cases")} updateCase={updateCase} role={role}
+    content = <CaseDetail cid={sel} cases={cases} officers={officers} back={()=>setView(detailFrom || (role==="dir_legal" ? "proposals" : "cases"))} updateCase={updateCase} role={role}
       currentUser={user} onCaseDeleted={id=>setCases(cs=>cs.filter(c=>c.id!==id))} onRefresh={refreshCases} onOpenCase={openCase}/>;
   } else if (view === "exec") {
     content = <ExecDashboard currentUser={user} onOpenCase={openCase}/>;
@@ -1107,6 +1110,8 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
   } else if (view === "completed") {
     content = <CaseListPage key={view} cases={cases.filter(c => c.status === "closed" && !c.has_archive)} officers={officers} openCase={openCase}
       title="เรื่องดำเนินการเสร็จแล้ว" sub="เรื่องที่ ผอ.สำนัก ออกคำสั่งขั้นสุดท้ายแล้ว — เลือกเพื่อเก็บเรื่องหรือดำเนินการเป็นเรื่องใหม่"/>;
+  } else if (view === "my-history") {
+    content = <MyCaseHistoryPage openCase={openCase}/>;
   } else if (view === "archived") {
     content = <CaseListPage key={view} cases={cases.filter(c => c.status === "closed" && c.has_archive)} officers={officers} openCase={openCase}
       title="เรื่องที่ถูกจัดเก็บ" sub="เรื่องที่เก็บเสร็จสิ้นแล้ว รวมถึงเรื่องเดิมที่ถูกนำไปดำเนินการเป็นเรื่องใหม่"

@@ -447,9 +447,48 @@ if ($method === 'GET') {
 
     $where  = [];
     $params = [];
+    $histJoin = '';
+    $histCols = '';
+    $isHistory = ($_GET['scope'] ?? '') === 'history';
+
+    if ($isHistory) {
+        /* ── เรื่องที่เคยผ่านมือผู้ใช้ (ทุกบทบาท) — รวมเรื่องที่ถูกตีกลับ/ยกเลิก/โอนให้ผู้อื่นแล้ว ──
+           แหล่งข้อมูล: การแจ้งเตือนที่ส่งถึง (ไม่ถูกลบ) · ผู้ลงทะเบียน · ผู้เสนอ/ผู้พิจารณา · ผู้ถูกเสนอชื่อ
+           งานย่อยที่ได้รับ · การดำเนินการบนเรื่อง (audit_log ไม่รวมการเปิดดู) · ผู้รับผิดชอบปัจจุบัน */
+        $uid = (int)$auth['id'];
+        $oid = $myOfficerId ? (string)$myOfficerId : '';
+        $src = [
+            "SELECT n.case_id, 'notified' AS kind, n.created_at AS at FROM notifications n
+              WHERE n.user_id = ? AND n.notif_type NOT IN ('circular','delegate')",
+            "SELECT c2.id, 'created', c2.created_at FROM cases c2 WHERE c2.created_by = ?",
+            "SELECT p.case_id, 'proposed', p.created_at FROM case_task_proposals p WHERE p.proposed_by = ?",
+            "SELECT p.case_id, 'reviewed', p.reviewed_at FROM case_task_proposals p WHERE p.reviewed_by = ?",
+            "SELECT t.case_id, 'task', COALESCE(t.completed_at, t.created_at) FROM case_tasks t WHERE t.completed_by = ?",
+            "SELECT a.target_id, 'acted', a.created_at FROM audit_log a
+              WHERE a.user_id = ? AND a.action NOT IN ('view_case','file_download','ai_chat','ai_form_assist') AND a.target_id IS NOT NULL",
+        ];
+        $hp = [$uid, $uid, $uid, $uid, $uid, $uid];
+        if ($oid !== '') {
+            $src[] = "SELECT p.case_id, 'proposed_to', p.created_at FROM case_task_proposals p WHERE p.proposed_officer = ? OR p.final_officer = ?";
+            $src[] = "SELECT t.case_id, 'task', t.created_at FROM case_tasks t WHERE t.officer_id = ?";
+            $src[] = "SELECT c3.id, 'current', c3.created_at FROM cases c3 WHERE c3.assignee_id = ?" . ($hasLawyerCol ? ' OR c3.lawyer_id = ?' : '');
+            array_push($hp, $oid, $oid, $oid, $oid);
+            if ($hasLawyerCol) $hp[] = $oid;
+        }
+        $histJoin = ' JOIN (SELECT case_id AS hid, MIN(at) AS first_at, MAX(at) AS last_at, GROUP_CONCAT(DISTINCT kind) AS kinds FROM ('
+                  . implode(' UNION ALL ', $src) . ') hx GROUP BY case_id) h ON h.hid = c.id';
+        $histCols = ', h.first_at AS involved_first, h.last_at AS involved_last, h.kinds AS involved_kinds';
+        $params = $hp;
+        // ยังรับผิดชอบอยู่หรือไม่ (ผู้รับผิดชอบ/นิติกรปัจจุบัน)
+        $histCols .= $oid !== ''
+            ? ', (c.assignee_id = ' . $db->quote($oid) . ($hasLawyerCol ? ' OR c.lawyer_id = ' . $db->quote($oid) : '') . ') AS still_mine'
+            : ', 0 AS still_mine';
+    }
 
     // กรองตาม role
-    if ($auth['role'] === 'head_secretary' && ($_GET['scope'] ?? '') === 'all') {
+    if ($isHistory) {
+        // ไม่กรองตามบทบาท — จำกัดด้วยประวัติการผ่านมือ (JOIN h) แล้ว
+    } elseif ($auth['role'] === 'head_secretary' && ($_GET['scope'] ?? '') === 'all') {
         // หัวหน้าธุรการสืบค้นสำนวนได้ทุกเรื่อง (หน้าคลังสำนวน) — ไม่กรอง
     } elseif ($auth['role'] === 'head_secretary') {
         // หัวหน้าธุรการ: เห็นสำนวนที่ยังไม่ได้มอบหมาย + เรื่องที่ดำเนินการเสร็จแล้ว (รอเก็บเรื่อง/เรื่องใหม่)
@@ -595,11 +634,12 @@ if ($method === 'GET') {
                    $rptNoteCol, $rptSentCol, $closedCol,
                    EXISTS(SELECT 1 FROM case_events ae WHERE ae.case_id = c.id AND ae.title IN ('เก็บเรื่องเสร็จสิ้น','ดำเนินการเป็นเรื่องใหม่')) AS has_archive,
                    c.progress, c.received_date AS received, c.due_date AS due,
-                   COALESCE(ss.days, 30) AS sla_days
+                   COALESCE(ss.days, 30) AS sla_days $histCols
             FROM cases c
             LEFT JOIN sla_settings ss ON ss.track = c.track AND ss.cat = c.cat"
+         . $histJoin
          . ($where ? ' WHERE ' . implode(' AND ', $where) : '')
-         . ' ORDER BY c.created_at DESC';
+         . ($isHistory ? ' ORDER BY h.last_at DESC' : ' ORDER BY c.created_at DESC');
 
     $stmt = $db->prepare($sql);
     $stmt->execute($params);
@@ -609,6 +649,10 @@ if ($method === 'GET') {
     foreach ($rows as &$r) {
         $r['anon']        = (bool)$r['anon'];
         $r['has_archive'] = (bool)$r['has_archive'];
+        if ($isHistory) {
+            $r['still_mine']     = (bool)$r['still_mine'];
+            $r['involved_kinds'] = array_values(array_filter(explode(',', (string)$r['involved_kinds'])));
+        }
         $r['progress'] = (int)$r['progress'];
         $r['co_groups'] = cgtsCoGroups($r['co_groups'] ?? null);
         // คำนวณ SLA แบบ dynamic จาก due_date + sla_days

@@ -810,6 +810,71 @@ function CaseListPage({ cases, officers, openCase, title="จัดการเ�
   );
 }
 
+/* ---- เรื่องที่ผ่านมือฉัน — ทุกเรื่องที่เคยส่งถึง/ดำเนินการโดยผู้ใช้ รวมเรื่องที่ถูกตีกลับ ยกเลิก หรือโอนให้ผู้อื่นแล้ว ---- */
+const INVOLVE_LABEL = {
+  created:'ลงทะเบียน/นำเข้า', notified:'ได้รับแจ้ง/ส่งถึง', proposed:'เกษียนเสนอ', reviewed:'พิจารณา/สั่งการ',
+  proposed_to:'ถูกเสนอชื่อ', task:'งานในขั้นตอน', acted:'ดำเนินการในเรื่อง', current:'ผู้รับผิดชอบปัจจุบัน',
+};
+function MyCaseHistoryPage({ openCase }) {
+  const [rows, setRows] = useState(null);
+  const [err, setErr] = useState('');
+  const [q, setQ] = useState('');
+  const [mode, setMode] = useState('all');   // all | mine | passed | ended
+  useEffect(() => {
+    api.getCases({ scope: 'history' }).then(setRows).catch(e => { setErr(e.message); setRows([]); });
+  }, []);
+  const ended = (c) => ['closed', 'rejected'].includes(c.status);
+  const kw = q.trim().toLowerCase();
+  const list = (rows || []).filter(c =>
+    (mode === 'all' || (mode === 'mine' && c.still_mine) || (mode === 'passed' && !c.still_mine && !ended(c)) || (mode === 'ended' && ended(c))) &&
+    (!kw || [c.id, c.subject, c.agency, c.reg, c.orig_doc_no].some(v => String(v || '').toLowerCase().includes(kw))));
+  const cnt = (m) => (rows || []).filter(c => m === 'mine' ? c.still_mine : m === 'passed' ? (!c.still_mine && !ended(c)) : m === 'ended' ? ended(c) : true).length;
+  const fmtAt = (s) => s ? thDate(String(s).slice(0, 10)) + ' ' + String(s).slice(11, 16) : '—';
+  return (
+    <div className="fade-in">
+      <PageHead title="เรื่องที่ผ่านมือฉัน" sub="ติดตามทุกเรื่องที่เคยส่งถึงหรือผ่านการดำเนินการของท่าน — รวมเรื่องที่ถูกตีกลับ ยกเลิก หรือส่งต่อให้ผู้อื่นแล้ว"/>
+      <div className="card">
+        <div className="card-pad vcenter" style={{gap:10,flexWrap:'wrap',borderBottom:'1px solid var(--line)'}}>
+          <div className="seg">
+            {[['all','ทั้งหมด'],['mine','ยังรับผิดชอบอยู่'],['passed','ส่งต่อ/ตีกลับแล้ว'],['ended','ปิด/ยกเลิกแล้ว']].map(([k, l]) => (
+              <button key={k} className={mode === k ? 'active' : ''} onClick={() => setMode(k)}>{l} <span className="faint tnum">({cnt(k)})</span></button>
+            ))}
+          </div>
+          <input className="input" style={{flex:'1 1 220px',maxWidth:320,marginLeft:'auto'}} placeholder="ค้นหารหัส หัวข้อ หน่วยงาน เลขหนังสือ…" value={q} onChange={e => setQ(e.target.value)}/>
+        </div>
+        {err && <div className="card-pad"><div className="notice notice-err" style={{margin:0}}><Icon name="alert"/><div>{err}</div></div></div>}
+        {rows === null ? <LoadingSpinner/> : (
+          <div className="table-wrap">
+            <table className="tbl">
+              <thead><tr><th>เรื่อง</th><th>สถานะปัจจุบัน</th><th>ความเกี่ยวข้องของท่าน</th><th>ล่าสุด</th></tr></thead>
+              <tbody>
+                {list.map(c => (
+                  <tr key={c.id} onClick={() => openCase(c.id)} style={{cursor:'pointer'}}>
+                    <td style={{maxWidth:420}}>
+                      <div className="tiny faint" style={{fontFamily:'monospace'}}>{c.id}{c.orig_doc_no ? ' · ' + c.orig_doc_no : ''}</div>
+                      <div style={{fontWeight:600}}>{c.subject}</div>
+                      {c.agency && <div className="tiny muted">{c.agency}</div>}
+                    </td>
+                    <td>
+                      <StatusBadge s={c.status}/>
+                      <div style={{marginTop:4}}>{c.still_mine
+                        ? <span className="badge badge-ok" style={{fontSize:11}}>ท่านรับผิดชอบอยู่</span>
+                        : <span className="badge" style={{fontSize:11}}>{ended(c) ? 'สิ้นสุดแล้ว' : 'อยู่ที่ผู้อื่น'}</span>}</div>
+                    </td>
+                    <td className="tiny">{(c.involved_kinds || []).filter(k => k !== 'current').map(k => INVOLVE_LABEL[k] || k).join(' · ') || '—'}</td>
+                    <td className="tiny muted tnum" style={{whiteSpace:'nowrap'}}>{fmtAt(c.involved_last)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {list.length === 0 && <div className="card-pad muted" style={{textAlign:'center'}}>{rows.length ? 'ไม่พบเรื่องที่ตรงกับเงื่อนไข' : 'ยังไม่มีเรื่องที่ผ่านมือท่าน'}</div>}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /* ---- PdfModal — แสดง PDF ใน modal ขนาดใหญ่ ---- */
 function PdfModal({ url, filename, onClose }) {
   const downloadUrl = url.replace('&inline=1','').replace('?inline=1','');
@@ -3439,4 +3504,4 @@ function ImportDocument({ back }) {
   );
 }
 
-Object.assign(window, { PageHead, StatCard, OfficerDashboard, HeadSecretaryDashboard, CaseListPage, CaseDetail, AssignModal, ImportDocument, AssignProposalsPage, ChannelManagePage });
+Object.assign(window, { PageHead, StatCard, MyCaseHistoryPage, OfficerDashboard, HeadSecretaryDashboard, CaseListPage, CaseDetail, AssignModal, ImportDocument, AssignProposalsPage, ChannelManagePage });
