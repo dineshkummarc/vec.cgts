@@ -178,7 +178,7 @@ function AccountSecurityModal({ user, onClose }) {
   const others = st ? st.sessions.filter(s => !s.current).length : 0;
 
   return (
-    <div className="overlay" onClick={onClose}>
+    <div className="overlay">
       <div className="modal" style={{maxWidth:620}} onClick={e => e.stopPropagation()}>
         <div className="modal-h">
           <div className="vcenter"><Icon name="shieldCheck" style={{width:20,height:20,color:"var(--maroon)"}}/><h3 style={{fontSize:17}}>ความปลอดภัยบัญชี</h3></div>
@@ -561,7 +561,7 @@ function ProfileModal({ user, onSave, onClose }) {
   };
 
   return (
-    <div style={{position:"fixed",inset:0,background:"rgba(20,10,12,.55)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:200,padding:24}} onClick={onClose}>
+    <div style={{position:"fixed",inset:0,background:"rgba(20,10,12,.55)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:200,padding:24}}>
       <div style={{background:"var(--surface)",borderRadius:12,boxShadow:"0 8px 40px rgba(0,0,0,.35)",width:"100%",maxWidth:440,maxHeight:"90vh",display:"flex",flexDirection:"column"}} onClick={e=>e.stopPropagation()}>
         <div style={{padding:"20px 24px",borderBottom:"1px solid var(--line)",display:"flex",alignItems:"center",justifyContent:"space-between",flexShrink:0}}>
           <h3 style={{margin:0,fontSize:17}}>แก้ไขโปรไฟล์</h3>

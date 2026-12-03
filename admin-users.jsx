@@ -130,7 +130,7 @@ function UserModal({ user, officers, roleLabels, isAdmin, isDirLegal, onSave, on
   const linkedOfficer = (officers||[]).find(o => o.id === form.officer_id);
 
   return (
-    <div style={OVERLAY_STYLE} onClick={onClose}>
+    <div style={OVERLAY_STYLE}>
       <div style={{...BOX_STYLE_BASE, maxWidth:480, overflow:'hidden'}} onClick={e=>e.stopPropagation()}>
         <div style={{padding:'20px 24px',borderBottom:'1px solid var(--line)',display:'flex',alignItems:'center',justifyContent:'space-between',flexShrink:0,background:'var(--surface)',borderRadius:'var(--r-lg) var(--r-lg) 0 0'}}>
           <h3 style={{margin:0,fontSize:17}}>{isNew ? 'เพิ่มผู้ใช้ใหม่' : 'แก้ไขผู้ใช้'}</h3>
@@ -277,7 +277,7 @@ function ResetPassModal({ user, onClose }) {
   };
 
   return (
-    <div style={OVERLAY_STYLE} onClick={onClose}>
+    <div style={OVERLAY_STYLE}>
       <div style={{...BOX_STYLE_BASE, maxWidth:400, overflow:'hidden'}} onClick={e=>e.stopPropagation()}>
         <div style={{padding:'20px 24px',borderBottom:'1px solid var(--line)',display:'flex',alignItems:'center',justifyContent:'space-between',flexShrink:0,background:'var(--surface)',borderRadius:'var(--r-lg) var(--r-lg) 0 0'}}>
           <h3 style={{margin:0,fontSize:17}}>รีเซ็ตรหัสผ่าน</h3>
@@ -380,7 +380,7 @@ function BulkResetPassModal({ users, onClose }) {
   const allOk  = results && okRows.length === results.length;
 
   return (
-    <div style={OVERLAY_STYLE} onClick={running || results ? undefined : onClose}>
+    <div style={OVERLAY_STYLE}>
       <div style={{...BOX_STYLE_BASE, maxWidth:560, overflow:'hidden'}} onClick={e=>e.stopPropagation()}>
         <div style={{padding:'20px 24px',borderBottom:'1px solid var(--line)',display:'flex',alignItems:'center',justifyContent:'space-between',flexShrink:0,background:'var(--surface)',borderRadius:'var(--r-lg) var(--r-lg) 0 0'}}>
           <h3 style={{margin:0,fontSize:17}}>รีเซ็ตรหัสผ่าน {users.length} บัญชี</h3>
@@ -503,7 +503,7 @@ function ImportUsersCsvModal({ roleLabels, onImported, onClose }) {
   const done = result && !result.dry_run;
 
   return (
-    <div className="overlay" onClick={onClose}>
+    <div className="overlay">
       <div className="modal" style={{maxWidth:760}} onClick={e=>e.stopPropagation()}>
         <div className="modal-h">
           <div className="vcenter">
@@ -613,7 +613,7 @@ function UserSecurityAdminModal({ user, onChanged, onClose }) {
   };
 
   return (
-    <div className="overlay" onClick={onClose}>
+    <div className="overlay">
       <div className="modal" style={{maxWidth:620}} onClick={e => e.stopPropagation()}>
         <div className="modal-h">
           <div className="vcenter"><Icon name="shieldCheck" style={{width:20,height:20,color:'var(--maroon)'}}/>
@@ -942,8 +942,7 @@ function UserManagementPage({ currentUser, officers, roleLabels }) {
       )}
 
       {modal?.type === 'impersonate' && (() => { const u = modal.user; return (
-        <div style={{position:'fixed',inset:0,background:'rgba(20,10,12,.55)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:300,padding:24}}
-          onClick={()=>setModal(null)}>
+        <div style={{position:'fixed',inset:0,background:'rgba(20,10,12,.55)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:300,padding:24}}>
           <div style={{background:'var(--surface)',borderRadius:14,boxShadow:'0 8px 40px rgba(0,0,0,.35)',width:'100%',maxWidth:400,padding:'28px 28px 24px'}}
             onClick={e=>e.stopPropagation()}>
             <div style={{display:'flex',flexDirection:'column',alignItems:'center',gap:14,textAlign:'center'}}>
@@ -972,8 +971,7 @@ function UserManagementPage({ currentUser, officers, roleLabels }) {
       ); })()}
 
       {modal?.type === 'deactivate' && (() => { const u = modal.user; return (
-        <div style={{position:'fixed',inset:0,background:'rgba(20,10,12,.55)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:300,padding:24}}
-          onClick={()=>setModal(null)}>
+        <div style={{position:'fixed',inset:0,background:'rgba(20,10,12,.55)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:300,padding:24}}>
           <div style={{background:'var(--surface)',borderRadius:14,boxShadow:'0 8px 40px rgba(0,0,0,.35)',width:'100%',maxWidth:400,padding:'28px 28px 24px'}}
             onClick={e=>e.stopPropagation()}>
             <div style={{display:'flex',flexDirection:'column',alignItems:'center',gap:14,textAlign:'center'}}>

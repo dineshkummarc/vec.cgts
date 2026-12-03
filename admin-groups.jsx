@@ -29,7 +29,7 @@ function GroupFormModal({ group, onSave, onClose }) {
   }
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
+    <div className="modal-overlay">
       <div className="modal" style={{maxWidth:420}} onClick={e=>e.stopPropagation()}>
         <div className="modal-head">
           <h3>{group ? "แก้ไขกลุ่ม" : "เพิ่มกลุ่มใหม่"}</h3>
@@ -91,7 +91,7 @@ function AddMemberModal({ group, allUsers, members, onAdd, onClose }) {
   );
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
+    <div className="modal-overlay">
       <div className="modal" style={{maxWidth:460}} onClick={e=>e.stopPropagation()}>
         <div className="modal-head">
           <h3>เพิ่มสมาชิก <span className="muted">— {group.name}</span></h3>
@@ -436,7 +436,7 @@ function GroupsPage({ currentUser }) {
       )}
 
       {delConfirm && (
-        <div className="modal-overlay" onClick={()=>setDelConfirm(null)}>
+        <div className="modal-overlay">
           <div className="modal" style={{maxWidth:380}} onClick={e=>e.stopPropagation()}>
             <div className="modal-head"><h3>ยืนยันลบกลุ่ม</h3></div>
             <div style={{padding:"20px 24px"}}>

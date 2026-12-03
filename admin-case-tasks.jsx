@@ -27,7 +27,7 @@ function InitTasksModal({ caseId, officers, onDone, onClose }) {
   };
 
   return (
-    <div style={MODAL_OVER} onClick={onClose}>
+    <div style={MODAL_OVER}>
       <div style={{...MODAL_BOX, maxWidth:420}} onClick={e=>e.stopPropagation()}>
         <div style={{padding:'18px 22px',borderBottom:'1px solid var(--line)',display:'flex',alignItems:'center',justifyContent:'space-between',flexShrink:0}}>
           <h3 style={{margin:0,fontSize:16}}>เริ่มต้นรายการงาน</h3>
@@ -74,7 +74,7 @@ function ProgressModal({ task, onDone, onClose }) {
   };
 
   return (
-    <div style={MODAL_OVER} onClick={onClose}>
+    <div style={MODAL_OVER}>
       <div style={{...MODAL_BOX, maxWidth:400}} onClick={e=>e.stopPropagation()}>
         <div style={{padding:'18px 22px',borderBottom:'1px solid var(--line)',display:'flex',alignItems:'center',justifyContent:'space-between',flexShrink:0}}>
           <h3 style={{margin:0,fontSize:16}}>งานที่ {task.task_no}: {task.task_name}</h3>
@@ -125,7 +125,7 @@ function CompleteTaskModal({ task, officers, onDone, onClose }) {
   };
 
   return (
-    <div style={MODAL_OVER} onClick={onClose}>
+    <div style={MODAL_OVER}>
       <div style={{...MODAL_BOX, maxWidth:460}} onClick={e=>e.stopPropagation()}>
         <div style={{padding:'18px 22px',borderBottom:'1px solid var(--line)',display:'flex',alignItems:'center',justifyContent:'space-between',flexShrink:0}}>
           <h3 style={{margin:0,fontSize:16}}>เสร็จสิ้นงานที่ {task.task_no}</h3>
@@ -184,7 +184,7 @@ function ReviewProposalModal({ proposal, officers, onDone, onClose }) {
   };
 
   return (
-    <div style={MODAL_OVER} onClick={onClose}>
+    <div style={MODAL_OVER}>
       <div style={{...MODAL_BOX, maxWidth:480}} onClick={e=>e.stopPropagation()}>
         <div style={{padding:'18px 22px',borderBottom:'1px solid var(--line)',display:'flex',alignItems:'center',justifyContent:'space-between',flexShrink:0}}>
           <h3 style={{margin:0,fontSize:16}}>อนุมัติการมอบหมายงาน</h3>

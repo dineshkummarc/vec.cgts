@@ -149,7 +149,7 @@ function LookupImportModal({ onDone, onClose }) {
   const BOX     = {background:'var(--surface)',borderRadius:12,boxShadow:'0 8px 40px rgba(0,0,0,.35)',width:'100%',maxWidth:420,display:'flex',flexDirection:'column',maxHeight:'90vh',overflow:'hidden'};
 
   return (
-    <div style={OVERLAY} onClick={onClose}>
+    <div style={OVERLAY}>
       <div style={BOX} onClick={e=>e.stopPropagation()}>
         <div style={{padding:'18px 22px',borderBottom:'1px solid var(--line)',display:'flex',alignItems:'center',justifyContent:'space-between',flexShrink:0}}>
           <h3 style={{margin:0,fontSize:16}}>นำเข้ารายการอ้างอิง</h3>

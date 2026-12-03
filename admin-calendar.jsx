@@ -77,7 +77,7 @@ function EventModal({ initial, officers, onSave, onDelete, onClose }) {
   };
 
   return (
-    <div style={MODAL_STYLE.overlay} onClick={onClose}>
+    <div style={MODAL_STYLE.overlay}>
       <div style={MODAL_STYLE.box} onClick={e=>e.stopPropagation()}>
         <div style={MODAL_STYLE.head}>
           <h3 style={{margin:0,fontSize:16}}>{isNew?'เพิ่มกิจกรรม':'แก้ไขกิจกรรม'}</h3>

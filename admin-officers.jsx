@@ -39,7 +39,7 @@ function OfficerModal({ officer, lookupTitles, onSave, onClose }) {
   }
 
   return (
-    <div className="overlay" onClick={onClose}>
+    <div className="overlay">
       <div className="modal" style={{maxWidth:520}} onClick={e=>e.stopPropagation()}>
         <div className="modal-h">
           <div className="vcenter">
@@ -143,7 +143,7 @@ function ImportModal({ onDone, onClose }) {
   }
 
   return (
-    <div className="overlay" onClick={onClose}>
+    <div className="overlay">
       <div className="modal" style={{maxWidth:480}} onClick={e=>e.stopPropagation()}>
         <div className="modal-h">
           <div className="vcenter">
@@ -237,7 +237,7 @@ function CreateUserForOfficerModal({ officer, roleLabels, onCreated, onClose }) 
   }
 
   return (
-    <div className="overlay" onClick={onClose}>
+    <div className="overlay">
       <div className="modal" style={{maxWidth:460}} onClick={e=>e.stopPropagation()}>
         <div className="modal-h">
           <div className="vcenter">

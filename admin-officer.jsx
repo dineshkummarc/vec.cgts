@@ -250,7 +250,7 @@ function ProposeModal({ case_, officers, onClose, onSaved }) {
   );
 
   return (
-    <div style={{position:'fixed',inset:0,background:'rgba(20,10,12,.55)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:200,padding:24}} onClick={result?.ok ? onClose : onClose}>
+    <div style={{position:'fixed',inset:0,background:'rgba(20,10,12,.55)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:200,padding:24}}>
       <div style={{background:'var(--surface)',borderRadius:12,boxShadow:'0 8px 40px rgba(0,0,0,.35)',width:'100%',maxWidth:680,maxHeight:'90vh',display:'flex',flexDirection:'column'}} onClick={e=>e.stopPropagation()}>
         <div style={{padding:'18px 24px',borderBottom:'1px solid var(--line)',display:'flex',alignItems:'center',justifyContent:'space-between',flexShrink:0}}>
           <h3 style={{margin:0,fontSize:16}}>เกษียนเรื่อง</h3>
@@ -470,7 +470,7 @@ function ApproveProposalModal({ proposal, officers, onClose, onApproved }) {
   const pers = (() => { try { return proposal.proposed_personnel ? JSON.parse(proposal.proposed_personnel) : []; } catch { return []; } })();
 
   return (
-    <div style={{position:'fixed',inset:0,background:'rgba(20,10,12,.55)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:200,padding:'20px 16px'}} onClick={onClose}>
+    <div style={{position:'fixed',inset:0,background:'rgba(20,10,12,.55)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:200,padding:'20px 16px'}}>
       <div style={{background:'var(--surface)',borderRadius:14,boxShadow:'0 12px 48px rgba(0,0,0,.38)',width:'100%',maxWidth:680,maxHeight:'92vh',display:'flex',flexDirection:'column'}} onClick={e=>e.stopPropagation()}>
 
         {/* ── Header ── */}
@@ -712,12 +712,6 @@ function CaseListPage({ cases, officers, openCase, title="จัดการเ�
 
 /* ---- PdfModal — แสดง PDF ใน modal ขนาดใหญ่ ---- */
 function PdfModal({ url, filename, onClose }) {
-  React.useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
-
   const downloadUrl = url.replace('&inline=1','').replace('?inline=1','');
 
   return (
@@ -797,8 +791,7 @@ function StepDoneModal({ step, onConfirm, onClose }) {
   }
 
   return (
-    <div style={{position:'fixed',inset:0,background:'rgba(20,10,12,.55)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:300,padding:24}}
-         onClick={onClose}>
+    <div style={{position:'fixed',inset:0,background:'rgba(20,10,12,.55)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:300,padding:24}}>
       <div style={{background:'var(--surface)',borderRadius:12,width:'100%',maxWidth:480,boxShadow:'0 8px 40px rgba(0,0,0,.35)'}}
            onClick={e=>e.stopPropagation()}>
         <div style={{padding:'16px 20px',borderBottom:'1px solid var(--line)',display:'flex',alignItems:'center',justifyContent:'space-between'}}>
@@ -1329,7 +1322,7 @@ function DeleteCaseModal({ c, onDeleted, onClose }) {
   };
 
   return (
-    <div style={{position:'fixed',inset:0,background:'rgba(20,10,12,.6)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:300,padding:24}} onClick={onClose}>
+    <div style={{position:'fixed',inset:0,background:'rgba(20,10,12,.6)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:300,padding:24}}>
       <div style={{background:'var(--surface)',borderRadius:12,boxShadow:'0 8px 40px rgba(0,0,0,.4)',width:'100%',maxWidth:440,display:'flex',flexDirection:'column'}} onClick={e=>e.stopPropagation()}>
         <div style={{padding:'20px 24px',borderBottom:'1px solid var(--line)',display:'flex',alignItems:'center',gap:12}}>
           <Icon name="alert" style={{width:22,height:22,color:'var(--danger)',flexShrink:0}}/>
@@ -1908,7 +1901,7 @@ function AssignLawyerModal({ c, officers, close, onAssign }) {
   };
 
   return (
-    <div className="overlay" onClick={close}>
+    <div className="overlay">
       <div className="modal" onClick={e=>e.stopPropagation()}>
         <div className="modal-h">
           <div className="vcenter"><Icon name="gavel" style={{width:20,height:20,color:"var(--maroon)"}}/><h3 style={{fontSize:17}}>มอบหมาย{wt}ผู้ดำเนินการ</h3></div>
@@ -1968,7 +1961,7 @@ function ConfirmAssignDoneModal({ c, officer, close, onConfirm }) {
     finally { setSaving(false); }
   };
   return (
-    <div className="overlay" onClick={close}>
+    <div className="overlay">
       <div className="modal" style={{maxWidth:440}} onClick={e=>e.stopPropagation()}>
         <div className="modal-h">
           <div className="vcenter"><Icon name="checkCircle" style={{width:20,height:20,color:"var(--maroon)"}}/><h3 style={{fontSize:17}}>ยืนยันมอบหมายผู้ดำเนินการ</h3></div>
@@ -2017,7 +2010,7 @@ function ViewReportModal({ c, close }) {
   const isGen = full.work_track === 'general';
   const files = full.files || [];
   return (
-    <div className="overlay" onClick={close}>
+    <div className="overlay">
       <div className="modal" onClick={e=>e.stopPropagation()}>
         <div className="modal-h">
           <div className="vcenter"><Icon name="checkCircle" style={{width:20,height:20,color:"var(--maroon)"}}/><h3 style={{fontSize:17}}>{isGen ? 'รายงานการดำเนินงาน' : 'รายงานผลการดำเนินการจากนิติกร'}</h3></div>
@@ -2084,7 +2077,7 @@ function ReportResultModal({ c, close, onDone, action='report', title='ราย
   };
 
   return (
-    <div className="overlay" onClick={close}>
+    <div className="overlay">
       <div className="modal" onClick={e=>e.stopPropagation()}>
         <div className="modal-h">
           <div className="vcenter"><Icon name="checkCircle" style={{width:20,height:20,color:"var(--maroon)"}}/><h3 style={{fontSize:17}}>{title}</h3></div>
@@ -2152,7 +2145,7 @@ function SendReportModal({ c, close, onDone, action='report_send', title=null, r
     catch(e) { setErr(e.message); setSaving(false); }
   };
   return (
-    <div className="overlay" onClick={close}>
+    <div className="overlay">
       <div className="modal" style={{maxWidth:440}} onClick={e=>e.stopPropagation()}>
         <div className="modal-h">
           <div className="vcenter"><Icon name="send" style={{width:20,height:20,color:"var(--maroon)"}}/><h3 style={{fontSize:17}}>{title || ('ยืนยันส่งรายงานผลให้ ' + lt)}</h3></div>
@@ -2190,7 +2183,7 @@ function ReturnToDirModal({ c, close, onDone }) {
     catch(e) { setErr(e.message); setSaving(false); }
   };
   return (
-    <div className="overlay" onClick={close}>
+    <div className="overlay">
       <div className="modal" style={{maxWidth:480}} onClick={e=>e.stopPropagation()}>
         <div className="modal-h">
           <div className="vcenter"><Icon name="flag" style={{width:20,height:20,color:"var(--maroon)"}}/><h3 style={{fontSize:17}}>เกษียนกลับให้ {lt} ทบทวน</h3></div>
@@ -2227,7 +2220,7 @@ function ForwardUpModal({ c, close, onDone, action='forward_up', title='รา�
     catch(e) { setErr(e.message); setSaving(false); }
   };
   return (
-    <div className="overlay" onClick={close}>
+    <div className="overlay">
       <div className="modal" style={{maxWidth:480}} onClick={e=>e.stopPropagation()}>
         <div className="modal-h">
           <div className="vcenter"><Icon name="send" style={{width:20,height:20,color:"var(--maroon)"}}/><h3 style={{fontSize:17}}>{title}</h3></div>
@@ -2288,7 +2281,7 @@ function SendLetterModal({ c, close, onDone }) {
   };
 
   return (
-    <div className="overlay" onClick={close}>
+    <div className="overlay">
       <div className="modal" style={{maxWidth:500}} onClick={e=>e.stopPropagation()}>
         <div className="modal-h">
           <div className="vcenter"><Icon name="send" style={{width:20,height:20,color:"var(--maroon)"}}/><h3 style={{fontSize:17}}>จัดทำหนังสือส่ง</h3></div>
@@ -2347,7 +2340,7 @@ function SendToLawyerModal({ c, close, onConfirm }) {
     finally { setSaving(false); }
   };
   return (
-    <div className="overlay" onClick={close}>
+    <div className="overlay">
       <div className="modal" style={{maxWidth:440}} onClick={e=>e.stopPropagation()}>
         <div className="modal-h">
           <div className="vcenter"><Icon name="send" style={{width:20,height:20,color:"var(--maroon)"}}/><h3 style={{fontSize:17}}>ยืนยันส่งเรื่องให้นิติกร</h3></div>
@@ -2408,7 +2401,7 @@ function ForwardToGroupModal({ c, close, onDone }) {
   };
 
   return (
-    <div style={{position:'fixed',inset:0,background:'rgba(20,10,12,.55)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:300,padding:24}} onClick={close}>
+    <div style={{position:'fixed',inset:0,background:'rgba(20,10,12,.55)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:300,padding:24}}>
       <div style={{background:'var(--surface)',borderRadius:12,width:'100%',maxWidth:480,maxHeight:'90vh',display:'flex',flexDirection:'column',boxShadow:'0 8px 40px rgba(0,0,0,.35)'}} onClick={e=>e.stopPropagation()}>
         <div style={{padding:'16px 20px',borderBottom:'1px solid var(--line)',display:'flex',alignItems:'center',justifyContent:'space-between',flexShrink:0}}>
           <div className="vcenter"><Icon name="flag" style={{width:20,height:20,color:'var(--maroon)'}}/><h3 style={{margin:0,fontSize:16,marginLeft:8}}>เกษียนเรื่องถึงผู้อำนวยการกลุ่ม</h3></div>
@@ -2475,7 +2468,7 @@ function AssignModal({ c, officers, close, onAssign }) {
   const [sel, setSel] = useState('');
 
   return (
-    <div className="overlay" onClick={close}>
+    <div className="overlay">
       <div className="modal" onClick={e=>e.stopPropagation()}>
         <div className="modal-h">
           <div className="vcenter"><Icon name="gavel" style={{width:20,height:20,color:"var(--maroon)"}}/><h3 style={{fontSize:17}}>เลือกผู้ดำเนินการ</h3></div>

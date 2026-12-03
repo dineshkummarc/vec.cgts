@@ -28,12 +28,6 @@ function DrillDownModal({ title, params, onClose, onOpenCase }) {
       .finally(() => setLoading(false));
   }, [JSON.stringify(params)]);
 
-  useEffect(() => {
-    const esc = e => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', esc);
-    return () => window.removeEventListener('keydown', esc);
-  }, []);
-
   const filtered = q.trim()
     ? rows.filter(r =>
         (r.id||'').toLowerCase().includes(q.toLowerCase()) ||
@@ -49,7 +43,7 @@ function DrillDownModal({ title, params, onClose, onOpenCase }) {
       position:'fixed', inset:0, background:'rgba(10,5,8,.6)',
       zIndex:10001, display:'flex', alignItems:'flex-start', justifyContent:'flex-end',
       padding:16,
-    }} onClick={onClose}>
+    }}>
       <div style={{
         background:'var(--surface)', borderRadius:14,
         width:'min(900px,95vw)', height:'calc(100vh - 32px)',
