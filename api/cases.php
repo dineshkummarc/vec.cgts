@@ -406,8 +406,11 @@ if ($method === 'GET') {
     } elseif (in_array($auth['role'], ['officer', 'secretary', 'clerk'], true)) {
         // เจ้าหน้าที่/ธุรการทั่วไป: เห็นสำนวนที่มอบหมายให้ตัวเอง (ในฐานะ clerk ผู้รับผิดชอบ)
         // หรือในฐานะนิติกรผู้ดำเนินการ — แต่เห็นได้เฉพาะเมื่อ clerk กด "เสร็จแล้ว" ในขั้น "มอบหมายนิติกร" (step_key=assign)
+        // + เรื่องที่ตัวเองเป็นผู้นำเข้า/ลงทะเบียน (created_by) แม้ยังไม่ได้มอบหมาย
+        $cond = ['c.created_by = ?'];
+        $params[] = (int)$auth['id'];
         if ($myOfficerId) {
-            $cond = ['c.assignee_id = ?'];
+            $cond[] = 'c.assignee_id = ?';
             $params[] = $myOfficerId;
             if ($hasLawyerCol) {
                 $cond[] = "(c.lawyer_id = ? AND EXISTS (
@@ -416,10 +419,8 @@ if ($method === 'GET') {
                 ))";
                 $params[] = $myOfficerId;
             }
-            $where[] = '(' . implode(' OR ', $cond) . ')';
-        } else {
-            $where[] = '0=1'; // ไม่เชื่อมกับ officer → ไม่เห็นอะไร
         }
+        $where[] = '(' . implode(' OR ', $cond) . ')';
     }
     // admin, dir_legal, dir_admin, deputy_secretary, secretary ระดับสูง: เห็นทุกสำนวน
 

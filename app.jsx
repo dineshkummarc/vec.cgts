@@ -992,7 +992,7 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
   } else if (view === "import") {
     content = <ImportDocument back={()=>{ setView("dashboard"); refreshCases(); }}/>;
   } else if (view === "vault") {
-    content = <VaultPage cases={cases} openCase={openCase}/>;
+    content = <VaultPage cases={cases} openCase={openCase} refresh={refreshCases}/>;
   } else if (view === "reports") {
     content = <ReportCenter role={role}/>;
   } else if (view === "users" && canManageUsers(user)) {
@@ -1136,24 +1136,41 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
 }
 
 /* ---------------- คลังสำนวน & ไฟล์ ---------------- */
-function VaultPage({ cases, openCase }) {
-  const rows = cases.flatMap(c => (c.files||[]).map(f => ({...f, cid:c.id, subject:c.subject})));
+function VaultPage({ cases, openCase, refresh }) {
+  // โหลดรายการใหม่ทุกครั้งที่เปิดหน้า (เช่น เพิ่งนำเข้าเรื่องจากหน้าอื่น)
+  useEffect(() => { refresh && refresh(); }, []);
+  const [q, setQ] = useState("");
+  const kw = q.trim().toLowerCase();
+  const match = c => !kw || [c.id, c.subject, c.reg_number].some(v => (v || "").toLowerCase().includes(kw));
+  // สำนวนที่ยังไม่มีไฟล์แนบก็แสดงด้วย (1 แถว) เพื่อให้เห็นทุกสำนวนในคลัง
+  const rows = cases.filter(match).flatMap(c => (c.files && c.files.length)
+    ? c.files.map(f => ({...f, cid:c.id, subject:c.subject}))
+    : [{ n:null, cid:c.id, subject:c.subject, c:c.cls, s:"" }]);
   return (
     <div className="fade-in">
       <PageHead title="คลังสำนวน & ไฟล์" sub="เอกสารและหลักฐานทั้งหมด จัดชั้นความลับและตรวจสอบสิทธิ์ก่อนเข้าถึง"/>
       <div className="notice notice-info" style={{marginBottom:18}}><Icon name="shieldCheck"/><div>ไฟล์ทุกชิ้นเก็บนอก web root · สแกนไวรัส · การดาวน์โหลดถูกบันทึกใน Audit log</div></div>
+      <div className="vcenter between" style={{marginBottom:12,gap:10,flexWrap:"wrap"}}>
+        <input className="input" style={{maxWidth:320}} placeholder="ค้นหารหัส / หัวข้อเรื่อง…" value={q} onChange={e=>setQ(e.target.value)}/>
+        <span className="faint sm">{cases.filter(match).length} สำนวน · {rows.filter(r => r.n).length} ไฟล์</span>
+      </div>
       <div className="card">
         <div className="table-wrap">
           <table className="tbl">
             <thead><tr><th>ไฟล์</th><th>สำนวน</th><th>ชั้นความลับ</th><th>ขนาด</th><th></th></tr></thead>
             <tbody>
+              {rows.length === 0 && (
+                <tr><td colSpan={5} className="faint" style={{textAlign:"center",padding:"28px 12px"}}>{kw ? "ไม่พบสำนวนที่ตรงกับคำค้น" : "ยังไม่มีสำนวนในความรับผิดชอบ"}</td></tr>
+              )}
               {rows.map((f,i) => (
                 <tr key={i} onClick={() => openCase(f.cid)}>
-                  <td><div className="vcenter"><Icon name="file" style={{width:18,height:18,color:"var(--maroon)"}}/><span style={{fontWeight:500}}>{f.n}</span></div></td>
+                  <td>{f.n
+                    ? <div className="vcenter"><Icon name="file" style={{width:18,height:18,color:"var(--maroon)"}}/><span style={{fontWeight:500}}>{f.n}</span></div>
+                    : <span className="faint sm">— ไม่มีไฟล์แนบ —</span>}</td>
                   <td><div className="code sm">{f.cid}</div><div className="faint tiny" style={{maxWidth:240,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{f.subject}</div></td>
                   <td><span className={"badge " + (CLASS[f.c]||CLASS.public).c}><Icon name="lock" style={{width:11,height:11}}/> {(CLASS[f.c]||CLASS.public).l}</span></td>
                   <td className="sm muted tnum">{f.s}</td>
-                  <td><div className="vcenter" style={{gap:6}}><button className="icon-btn" style={{width:30,height:30}} onClick={e=>e.stopPropagation()}><Icon name="eye" style={{width:15,height:15}}/></button><button className="icon-btn" style={{width:30,height:30}} onClick={e=>e.stopPropagation()}><Icon name="download" style={{width:15,height:15}}/></button></div></td>
+                  <td>{f.n && <div className="vcenter" style={{gap:6}}><button className="icon-btn" style={{width:30,height:30}} onClick={e=>e.stopPropagation()}><Icon name="eye" style={{width:15,height:15}}/></button><button className="icon-btn" style={{width:30,height:30}} onClick={e=>e.stopPropagation()}><Icon name="download" style={{width:15,height:15}}/></button></div>}</td>
                 </tr>
               ))}
             </tbody>

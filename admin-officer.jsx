@@ -2630,6 +2630,27 @@ function ImportDocument({ back }) {
   const [saving,  setSaving]  = useState(false);
   const [saveErr, setSaveErr] = useState("");
   const [nextId,  setNextId]  = useState('');
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [createdId, setCreatedId] = useState('');
+
+  const submitCase = async () => {
+    setSaving(true); setSaveErr("");
+    try {
+      const res = await api.createCase({
+        subject: d.subject, track: 'general', cat: d.group,
+        channel: channelFull || 'หนังสือราชการ',
+        agency: d.agency, priority: d.priority, cls: d.cls,
+        complainant: d.complainant || null,
+        contact: [d.address, d.contact].filter(Boolean).join(' | ') || null,
+        detail: d.detail, identity: 'staff',
+        tmp_files: d.files.map(f=>({tmp:f.tmp,orig:f.n,size:f.s})),
+      });
+      setCreatedId((res && (res.id || (res.case && res.case.id))) || '');
+      setShowConfirm(false);
+      setDone(true);
+    } catch(e) { setSaveErr(e.message); }
+    finally { setSaving(false); }
+  };
 
   React.useEffect(() => {
     api.getGroups().then(setGroups).catch(()=>{});
@@ -2695,6 +2716,7 @@ function ImportDocument({ back }) {
     <div className="fade-in" style={{maxWidth:560,margin:"40px auto",textAlign:"center"}}>
       <div style={{width:76,height:76,borderRadius:"50%",background:"var(--ok-bg)",display:"grid",placeItems:"center",margin:"0 auto 18px"}}><Icon name="checkCircle" style={{width:38,height:38,color:"var(--ok)"}}/></div>
       <h1 style={{fontSize:24}}>นำเข้าเรื่องเรียบร้อย</h1>
+      {createdId && <div style={{marginTop:8,fontFamily:'monospace',fontWeight:700,fontSize:18,color:'var(--maroon)',letterSpacing:'.04em'}}>{createdId}</div>}
       <p className="muted" style={{marginTop:8}}>ระบบลงทะเบียนและแปลงเป็นสำนวนแล้ว พร้อมเสนอ ผอ.กลุ่มนิติการเพื่อมอบหมาย</p>
       <div className="row" style={{justifyContent:"center",marginTop:22}}>
         <button className="btn btn-outline" onClick={()=>setDone(false)}>นำเข้าเรื่องใหม่</button>
@@ -2821,24 +2843,56 @@ function ImportDocument({ back }) {
           </div>
 
           {saveErr && <div className="notice notice-warn"><Icon name="alert"/><div>{saveErr}</div></div>}
-          <button className="btn btn-primary btn-lg btn-block" disabled={!valid||saving} onClick={async()=>{
-            setSaving(true); setSaveErr("");
-            try {
-              await api.createCase({
-                subject: d.subject, track: 'general', cat: d.group,
-                channel: channelFull || 'หนังสือราชการ',
-                agency: d.agency, priority: d.priority, cls: d.cls,
-                complainant: d.complainant || null,
-                contact: [d.address, d.contact].filter(Boolean).join(' | ') || null,
-                detail: d.detail, identity: 'staff',
-                tmp_files: d.files.map(f=>({tmp:f.tmp,orig:f.n,size:f.s})),
-              });
-              setDone(true);
-            } catch(e) { setSaveErr(e.message); }
-            finally { setSaving(false); }
-          }}><Icon name="hash" style={{width:17,height:17}}/> ลงทะเบียน & แปลงเป็นสำนวน</button>
+          <button className="btn btn-primary btn-lg btn-block" disabled={!valid||saving} onClick={()=>{ setSaveErr(""); setShowConfirm(true); }}>
+            <Icon name="hash" style={{width:17,height:17}}/> ลงทะเบียน & แปลงเป็นสำนวน</button>
         </div>
       </div>
+      {showConfirm && (() => {
+        const rows = [
+          ['รหัสเรื่องที่จะได้รับ', nextId ? <b style={{fontFamily:'monospace',letterSpacing:'.04em'}}>{nextId}</b> : <span className="faint">ออกเลขอัตโนมัติ</span>],
+          ['หัวข้อเรื่อง', <b>{d.subject}</b>],
+          ['กลุ่มงาน', d.group],
+          ['ประเภทหน่วยงาน', channelTypeFinal],
+          ['หน่วยงานที่ส่งเรื่อง', channelItemFinal || '—'],
+          ['หน่วยงาน/สถานศึกษาที่เกี่ยวข้อง', d.agency || '—'],
+          ['ระดับความเร่งด่วน', d.priority],
+          ['ชั้นความลับ', (CLASS[d.cls] && CLASS[d.cls].l) || d.cls],
+          ['ผู้ร้อง/ต้นเรื่อง', d.complainant || <span className="faint">ไม่ระบุ (นิรนาม)</span>],
+          ['ที่อยู่ / ติดต่อ', [d.address, d.contact].filter(Boolean).join(' · ') || '—'],
+        ];
+        return (
+          <div className="overlay">
+            <div className="modal" style={{maxWidth:640}}>
+              <div className="modal-h">
+                <div className="vcenter" style={{gap:8}}><Icon name="checkCircle" style={{width:20,height:20,color:'var(--maroon)'}}/>
+                  <h3 style={{fontSize:17}}>ตรวจสอบก่อนนำเข้าระบบ</h3></div>
+                <button className="icon-btn" disabled={saving} onClick={()=>setShowConfirm(false)}><Icon name="x"/></button>
+              </div>
+              <div className="modal-b" style={{display:'flex',flexDirection:'column',gap:14}}>
+                <div className="notice notice-info"><Icon name="info"/><div>เมื่อยืนยัน ระบบจะออกเลขรับเรื่อง แปลงเป็นสำนวน และเริ่มนับ SLA ทันที</div></div>
+                <table className="table" style={{fontSize:14}}>
+                  <tbody>
+                    {rows.map(([k,v]) => (
+                      <tr key={k}><td className="muted" style={{width:'38%',verticalAlign:'top'}}>{k}</td><td style={{wordBreak:'break-word'}}>{v}</td></tr>
+                    ))}
+                    <tr><td className="muted" style={{verticalAlign:'top'}}>รายละเอียด</td>
+                      <td style={{whiteSpace:'pre-wrap',wordBreak:'break-word'}}>{d.detail ? d.detail : <span className="faint">—</span>}</td></tr>
+                    <tr><td className="muted" style={{verticalAlign:'top'}}>ไฟล์แนบ ({d.files.length})</td>
+                      <td>{d.files.length ? d.files.map(f => <div key={f.tmp} className="vcenter sm" style={{gap:6}}><Icon name="file" style={{width:14,height:14,flexShrink:0}}/>{f.n} <span className="faint tiny">{f.s}</span></div>) : <span className="faint">ไม่มี</span>}</td></tr>
+                  </tbody>
+                </table>
+                {saveErr && <div className="notice notice-err"><Icon name="alert"/><div>{saveErr}</div></div>}
+              </div>
+              <div className="modal-f">
+                <button className="btn btn-ghost" disabled={saving} onClick={()=>setShowConfirm(false)}>กลับไปแก้ไข</button>
+                <button className="btn btn-primary" disabled={saving} onClick={submitCase}>
+                  <Icon name="hash" style={{width:15,height:15}}/> {saving ? 'กำลังนำเข้า…' : 'ยืนยันนำเข้าระบบ'}
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
       {showChannelMgr && (
         <ChannelManageModal initialType={d.channelType && d.channelType !== "__other__" ? d.channelType : ""}
           onClose={() => {
