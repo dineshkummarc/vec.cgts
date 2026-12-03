@@ -124,6 +124,13 @@ try {
     foreach ($rows as $r) $initialRoleLabels[$r['role']] = $r['label'];
 } catch (Throwable) {}
 
+// ค่าตั้งระบบที่ทุกหน้าต้องใช้ (Admin แก้ได้ที่ "ตั้งค่าระบบ")
+$initialAppSettings = ['office_name' => 'สำนักนิติการ'];
+try {
+    $on = getDB()->query("SELECT `value` FROM app_settings WHERE `key`='office_name'")->fetchColumn();
+    if ($on) $initialAppSettings['office_name'] = $on;
+} catch (Throwable) {}
+
 // ── Daily notification check (รันหลัง response ส่งไปแล้ว ไม่ทำให้หน้าช้า) ──
 if ($initialUser) {
     $lockFile = __DIR__ . '/data/notif_last_run.txt';
@@ -166,7 +173,10 @@ if ($initialUser) {
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<div id="root"></div>
+<div id="root"><div id="app-boot" style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:'IBM Plex Sans Thai',sans-serif;color:#8C8084">
+  <img src="assets/ovec-logo.svg" alt="" style="width:56px;height:56px;opacity:.9">
+  <div style="font-size:14px">กำลังโหลดระบบ…</div>
+</div></div>
 
 <!-- overlay ระหว่างสลับบทบาท — inline style เพื่อให้แสดงทันทีตอนรีโหลด (ก่อน Babel/CSS) กัน FOUC -->
 <div id="role-switch-loader" style="display:none;position:fixed;inset:0;z-index:100000;align-items:center;justify-content:center;background:rgba(20,10,12,.55);font-family:'Sarabun','TH Sarabun New',sans-serif">
@@ -198,6 +208,7 @@ if ($initialUser) {
 <script>
 window.__INITIAL_USER__  = <?= json_encode($initialUser,      JSON_UNESCAPED_UNICODE) ?>;
 window.__ROLE_LABELS__   = <?= json_encode($initialRoleLabels, JSON_UNESCAPED_UNICODE) ?>;
+window.__APP_SETTINGS__  = <?= json_encode($initialAppSettings, JSON_UNESCAPED_UNICODE) ?>;
 window.__APP_BASE__      = <?= json_encode(rtrim(dirname($_SERVER['PHP_SELF']), '/\\'), JSON_UNESCAPED_UNICODE) ?>;
 window.__APP_VERSION__   = <?= json_encode(appVersion(), JSON_UNESCAPED_UNICODE) ?>;
 </script>
@@ -208,16 +219,89 @@ window.__APP_VERSION__   = <?= json_encode(appVersion(), JSON_UNESCAPED_UNICODE)
 <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js"
         integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm"
         crossorigin="anonymous"></script>
-<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js"
-        integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y"
-        crossorigin="anonymous"></script>
-
 <?php
 $jsxFiles = ['data','public','admin-officer','admin-directors','admin-users','admin-sla','admin-roles','admin-officers','admin-lookup','admin-exec','admin-case-tasks','admin-calendar','admin-groups','app'];
-foreach ($jsxFiles as $f):
-    $mt = filemtime(__DIR__ . "/{$f}.jsx");
+$jsxList  = array_map(fn($f) => ['n' => $f, 'v' => (string)@filemtime(__DIR__ . "/{$f}.jsx")], $jsxFiles);
 ?>
-<script type="text/babel" src="<?= $f ?>.jsx?v=<?= $mt ?>"></script>
-<?php endforeach; ?>
+<!--
+  ตัวโหลด JSX: แปลงด้วย Babel ครั้งเดียวแล้วเก็บผลไว้ใน IndexedDB (key = ชื่อไฟล์, ตรวจด้วย filemtime)
+  รีเฟรชครั้งถัดไปไม่ต้องโหลด/รัน Babel เลย — Babel จะถูกโหลดเฉพาะเมื่อมีไฟล์ที่เปลี่ยน
+  ใช้ preset 'react' อย่างเดียว (เบราว์เซอร์ปัจจุบันรองรับ ES2020 อยู่แล้ว) → top-level const ห้ามประกาศซ้ำข้ามไฟล์
+-->
+<script>
+(function () {
+  var FILES = <?= json_encode($jsxList) ?>;
+  var CACHE_VER = 'r1';                       // เปลี่ยนเมื่อปรับ option ของ Babel เพื่อล้าง cache
+  var BABEL_SRC = 'https://unpkg.com/@babel/standalone@7.29.0/babel.min.js';
+  var BABEL_SRI = 'sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y';
+
+  function openDb() {
+    return new Promise(function (res) {
+      try {
+        var r = indexedDB.open('vec_cgts_jsx', 1);
+        r.onupgradeneeded = function () { r.result.createObjectStore('c'); };
+        r.onsuccess = function () { res(r.result); };
+        r.onerror = function () { res(null); };
+      } catch (e) { res(null); }
+    });
+  }
+  function idbGet(db, k) {
+    return new Promise(function (res) {
+      if (!db) return res(null);
+      try { var q = db.transaction('c').objectStore('c').get(k); q.onsuccess = function () { res(q.result || null); }; q.onerror = function () { res(null); }; }
+      catch (e) { res(null); }
+    });
+  }
+  function idbPut(db, k, v) {
+    if (!db) return;
+    try { db.transaction('c', 'readwrite').objectStore('c').put(v, k); } catch (e) {}
+  }
+  var babelP = null;
+  function loadBabel() {
+    if (window.Babel) return Promise.resolve();
+    if (!babelP) babelP = new Promise(function (res, rej) {
+      var s = document.createElement('script');
+      s.src = BABEL_SRC; s.integrity = BABEL_SRI; s.crossOrigin = 'anonymous';
+      s.onload = res; s.onerror = function () { rej(new Error('โหลด Babel ไม่สำเร็จ')); };
+      document.head.appendChild(s);
+    });
+    return babelP;
+  }
+  function run(name, code) {
+    var s = document.createElement('script');
+    s.text = code + '\n//# sourceURL=' + name + '.jsx';
+    document.body.appendChild(s);
+  }
+  function fail(msg) {
+    var b = document.getElementById('app-boot');
+    if (b) b.innerHTML = '<div style="color:#b42318;font-size:14px">' + msg + ' — กรุณารีเฟรชหน้าอีกครั้ง</div>';
+  }
+
+  openDb().then(function (db) {
+    return Promise.all(FILES.map(function (f) { return idbGet(db, f.n); })).then(function (cached) {
+      var tag = function (f) { return f.v + ':' + CACHE_VER; };
+      var miss = FILES.filter(function (f, i) { return !cached[i] || cached[i].v !== tag(f); });
+      if (miss.length) loadBabel();                                   // เริ่มโหลด Babel คู่ขนานกับไฟล์
+      return Promise.all(FILES.map(function (f, i) {
+        if (cached[i] && cached[i].v === tag(f)) return cached[i].code;
+        return fetch(f.n + '.jsx?v=' + f.v).then(function (r) {
+          if (!r.ok) throw new Error('โหลด ' + f.n + '.jsx ไม่สำเร็จ (' + r.status + ')');
+          return r.text();
+        }).then(function (src) {
+          return loadBabel().then(function () {
+            var code = Babel.transform(src, { presets: ['react'], filename: f.n + '.jsx' }).code;
+            idbPut(db, f.n, { v: tag(f), code: code });
+            return code;
+          });
+        });
+      }));
+    });
+  }).then(function (codes) {
+    codes.forEach(function (code, i) {
+      try { run(FILES[i].n, code); } catch (e) { console.error(FILES[i].n + '.jsx', e); }
+    });
+  }).catch(function (e) { console.error(e); fail(e.message || 'โหลดระบบไม่สำเร็จ'); });
+})();
+</script>
 </body>
 </html>

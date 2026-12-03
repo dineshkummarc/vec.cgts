@@ -1,6 +1,6 @@
 /* ============================================================
    admin-directors.jsx — แดชบอร์ดผู้บริหาร
-   ผอ.กลุ่มนิติการ (ติดตามการสอบสวน) · ผอ.สำนักนิติกร (ภาพรวม)
+   ผอ.กลุ่มนิติการ (ติดตามการสอบสวน) · ผอ.สำนักนิติการ (ภาพรวม)
    ============================================================ */
 
 /* ---------------- Charts ---------------- */
@@ -122,7 +122,7 @@ function DirLegalDashboard({ cases, officers, openCase, setView }) {
   );
 }
 
-/* ---------------- ผอ.สำนักนิติกร — ภาพรวม ---------------- */
+/* ---------------- ผอ.สำนัก (ชื่อตามค่าตั้ง office_name) — ภาพรวม ---------------- */
 function DirAdminDashboard({ cases, officers, setView }) {
   const total = cases.length;
   const closed = cases.filter(c=>c.status==="closed").length;
@@ -162,7 +162,7 @@ function DirAdminDashboard({ cases, officers, setView }) {
 
   return (
     <div className="fade-in">
-      <PageHead title="ภาพรวมการดำเนินงาน — สำนักนิติกร" sub="ภาพรวมผลการปฏิบัติงานของกลุ่มนิติการ ประจำปีงบประมาณ 2568">
+      <PageHead title={"ภาพรวมการดำเนินงาน — " + officeName()} sub="ภาพรวมผลการปฏิบัติงานของกลุ่มนิติการ ประจำปีงบประมาณ 2568">
         <button className="btn btn-outline" onClick={()=>setView && setView("reports")}><Icon name="chart" style={{width:16,height:16}}/> รายงานข้อมูลสถิติ</button>
       </PageHead>
 

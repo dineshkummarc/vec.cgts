@@ -40,7 +40,7 @@ function RoleLabelsPage({ roleLabels, onUpdate }) {
   const ROLE_DESC = {
     officer:          'เจ้าหน้าที่ปฏิบัติงาน รับเรื่อง และดำเนินการสำนวน',
     dir_legal:        'ผู้อำนวยการกลุ่มนิติการ กำกับดูแลงานสอบสวน',
-    dir_admin:        'ผู้อำนวยการสำนักนิติกร ติดตามภาพรวมสำนัก',
+    dir_admin:        'ผู้อำนวยการ' + officeName() + ' ติดตามภาพรวมสำนัก',
     secretary:        'เลขาธิการ สอศ.',
     deputy_secretary: 'รองเลขาธิการ สอศ.',
     admin:            'ผู้ดูแลระบบ มีสิทธิ์เต็มในทุกส่วนของระบบ',
@@ -128,6 +128,7 @@ function SystemSettingsPage() {
   const [settings, setSettings] = React.useState(null);
   const [prefix,   setPrefix]   = React.useState('');
   const [nextSeq,  setNextSeq]  = React.useState('');
+  const [office,   setOffice]   = React.useState('');
   const [preview,  setPreview]  = React.useState('');
   const [saving,   setSaving]   = React.useState(false);
   const [msg,      setMsg]      = React.useState('');
@@ -139,6 +140,7 @@ function SystemSettingsPage() {
       setSettings(s);
       setPrefix(s.case_id_prefix || 'CMP');
       setNextSeq(s.case_id_next_seq || '');
+      setOffice(s.office_name || officeName());
     }).catch(() => {});
     loadPreview();
   }, []);
@@ -148,7 +150,10 @@ function SystemSettingsPage() {
     try {
       const payload = { case_id_prefix: prefix.trim() || 'CMP' };
       if (nextSeq.trim()) payload.case_id_next_seq = nextSeq.trim();
+      const officeChanged = office.trim() && office.trim() !== officeName();
+      if (officeChanged) payload.office_name = office.trim();
       const s = await api.saveSettings(payload);
+      if (officeChanged) { window.location.reload(); return; }   // โหลดใหม่ให้ชื่อหน่วยงาน/ชื่อบทบาทอัปเดตทุกหน้า
       setSettings(s);
       setPrefix(s.case_id_prefix || 'CMP');
       setNextSeq(s.case_id_next_seq || '');
@@ -164,7 +169,16 @@ function SystemSettingsPage() {
     <div className="fade-in">
       <PageHead title="ตั้งค่าระบบ" sub="การตั้งค่าทั่วไปสำหรับผู้ดูแลระบบ"/>
       <div className="card card-pad" style={{maxWidth:520}}>
-        <h3 style={{fontSize:15,marginBottom:16}}>รหัสสำนวน / เลขรับ</h3>
+        <h3 style={{fontSize:15,marginBottom:16}}>หน่วยงาน</h3>
+        <div className="field">
+          <label>ชื่อหน่วยงาน (สำนัก)</label>
+          <input className="input" value={office} maxLength={100} placeholder="สำนักนิติการ"
+            onChange={e=>setOffice(e.target.value)}/>
+          <div className="faint tiny" style={{marginTop:4}}>
+            แสดงในหัวข้อหน้าภาพรวมและชื่อบทบาท ผอ.สำนัก — เมื่อบันทึก ระบบจะแทนชื่อเดิมในชื่อบทบาท ชื่อบัญชี และหมายเหตุขั้นตอน SLA ให้ด้วย
+          </div>
+        </div>
+        <h3 style={{fontSize:15,margin:'22px 0 16px'}}>รหัสสำนวน / เลขรับ</h3>
         <div className="field">
           <label>Prefix รหัสสำนวน</label>
           <div className="vcenter" style={{gap:8}}>

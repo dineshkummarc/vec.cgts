@@ -36,7 +36,25 @@ if ($method === 'GET') {
 
 if ($method === 'PATCH') {
     $b = json_decode(file_get_contents('php://input'), true) ?? [];
-    $allowed = ['case_id_prefix', 'case_id_next_seq'];
+    $allowed = ['case_id_prefix', 'case_id_next_seq', 'office_name'];
+
+    // เปลี่ยนชื่อหน่วยงาน → แทนชื่อเดิมในชื่อบทบาท / ชื่อบัญชี / หมายเหตุขั้นตอน SLA ด้วย
+    if (array_key_exists('office_name', $b)) {
+        $newName = trim((string)$b['office_name']);
+        if ($newName === '') err('กรุณาระบุชื่อหน่วยงาน');
+        if (mb_strlen($newName) > 100) err('ชื่อหน่วยงานยาวเกิน 100 ตัวอักษร');
+        $b['office_name'] = $newName;
+        $oldName = $db->query("SELECT `value` FROM app_settings WHERE `key`='office_name'")->fetchColumn() ?: 'สำนักนิติการ';
+        if ($oldName !== $newName) {
+            foreach ([['role_labels','label'], ['users','display_name'], ['sla_steps','note'], ['sla_steps','label']] as [$t, $c]) {
+                try {
+                    $db->prepare("UPDATE `$t` SET `$c` = REPLACE(`$c`, ?, ?) WHERE `$c` LIKE ?")
+                       ->execute([$oldName, $newName, '%' . $oldName . '%']);
+                } catch (Throwable) {}
+            }
+        }
+    }
+
     foreach ($allowed as $k) {
         if (!array_key_exists($k, $b)) continue;
         $v = trim($b[$k] ?? '');

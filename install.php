@@ -559,8 +559,8 @@ function headStyles(): void { ?>
         <tr>
           <td><code>dir_admin</code></td>
           <td><code id="passShow1">—</code></td>
-          <td>ผู้อำนวยการสำนักนิติกร</td>
-          <td><span class="badge badge-admin">ผอ.สำนักนิติกร</span></td>
+          <td>ผู้อำนวยการสำนักนิติการ</td>
+          <td><span class="badge badge-admin">ผอ.สำนักนิติการ</span></td>
         </tr>
         <tr>
           <td><code>wornwut</code></td>

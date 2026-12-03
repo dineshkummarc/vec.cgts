@@ -5,7 +5,7 @@ USE vec_cgts;
 -- ----------------------------------------------------------------
 INSERT INTO sla_steps (step_key, track, label, days_allowed, sort_order, note) VALUES
   ('receive',      'common',  'รับเรื่อง',             1,  10, 'นับจากวันที่ประชาชนยื่นเรื่อง'),
-  ('propose_dir',  'common',  'เสนอ ผอ.สำนัก',        2,  20, 'เสนอผู้อำนวยการสำนักนิติกรพิจารณา'),
+  ('propose_dir',  'common',  'เสนอ ผอ.สำนัก',        2,  20, 'เสนอผู้อำนวยการสำนักนิติการพิจารณา'),
   ('propose_group','legal',   'เสนอ ผอ.กลุ่ม',        1,  25, 'เจ้าหน้าที่เสนอเรื่องต่อผู้อำนวยการกลุ่ม'),
   ('assign',       'legal',   'มอบหมายนิติกร',          1,  30, 'มอบหมายเจ้าหน้าที่นิติกรเจ้าของเรื่อง'),
   ('investigate',  'legal',   'ตรวจข้อเท็จจริง',       15, 40, 'นิติกรดำเนินการตรวจสอบและรวบรวมพยานหลักฐาน'),
@@ -43,7 +43,7 @@ INSERT INTO users (username, password_hash, display_name, role, init, officer_id
 ('withawat',    '$2y$12$K9qBp8lqXtbr6ek2PcCRSOoCQ3f9MFXqWqeGnxJLa7sVmNyqFwYxy', 'นายวิทวัส ปัญจมะวัต',                 'deputy_secretary', 'วท', NULL, 0),
 ('sanga',       '$2y$12$K9qBp8lqXtbr6ek2PcCRSOoCQ3f9MFXqWqeGnxJLa7sVmNyqFwYxy', 'นายสง่า แต่เชื้อสาย',                 'deputy_secretary', 'สง', NULL, 0),
 ('narongchai',  '$2y$12$K9qBp8lqXtbr6ek2PcCRSOoCQ3f9MFXqWqeGnxJLa7sVmNyqFwYxy', 'นายณรงค์ชัย เจริญรุจิทรัพย์',        'deputy_secretary', 'ณช', NULL, 0),
-('dir_admin',   '$2y$12$K9qBp8lqXtbr6ek2PcCRSOoCQ3f9MFXqWqeGnxJLa7sVmNyqFwYxy', 'ผู้อำนวยการสำนักนิติกร',           'dir_admin',        'ผอ', NULL, 0),
+('dir_admin',   '$2y$12$K9qBp8lqXtbr6ek2PcCRSOoCQ3f9MFXqWqeGnxJLa7sVmNyqFwYxy', 'ผู้อำนวยการสำนักนิติการ',           'dir_admin',        'ผอ', NULL, 0),
 ('wornwut',     '$2y$12$K9qBp8lqXtbr6ek2PcCRSOoCQ3f9MFXqWqeGnxJLa7sVmNyqFwYxy', 'นายวรวุฒิ ดำขำ',                     'dir_legal',        'วว', 'o8', 0),
 ('yawrata',     '$2y$12$K9qBp8lqXtbr6ek2PcCRSOoCQ3f9MFXqWqeGnxJLa7sVmNyqFwYxy', 'นางสาวเยาวริดา พิณสายแก้ว',          'officer',          'ยร', 'o1', 0),
 ('nawan',       '$2y$12$K9qBp8lqXtbr6ek2PcCRSOoCQ3f9MFXqWqeGnxJLa7sVmNyqFwYxy', 'นายณวณ เจริญหลาย',                   'officer',          'ณว', 'o2', 0),
@@ -79,7 +79,7 @@ INSERT INTO cases (id, reg_number, subject, track, cat, channel, cls, status, pr
  'ตรวจร่างสัญญาจ้างเหมาบริการระบบสารสนเทศ',
  'legal','นิติกรรมสัญญา','หนังสือราชการ','public',
  'reporting','ปกติ',0,'กลุ่มบริหารงานทั่วไป สอศ.','internal',
- 'สำนักนิติกร',
+ 'สำนักนิติการ',
  'ขอให้กลุ่มนิติการตรวจพิจารณาร่างสัญญาจ้างเหมาบริการ และให้ความเห็นทางกฎหมายก่อนลงนาม',
  'o4','g',88,'2025-04-22','2025-06-05'),
 
@@ -213,7 +213,7 @@ ON DUPLICATE KEY UPDATE sort_order=VALUES(sort_order);
 INSERT INTO role_labels (role, label) VALUES
 ('officer',          'เจ้าหน้าที่นิติการ / ธุรการ'),
 ('dir_legal',        'ผอ.กลุ่มนิติการ'),
-('dir_admin',        'ผอ.สำนักนิติกร'),
+('dir_admin',        'ผอ.สำนักนิติการ'),
 ('secretary',        'เลขาธิการ สอศ.'),
 ('deputy_secretary', 'รองเลขาธิการ สอศ.'),
 ('admin',            'ผู้ดูแลระบบ')

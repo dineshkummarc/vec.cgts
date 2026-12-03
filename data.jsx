@@ -264,12 +264,15 @@ function LoadingSpinner() {
 }
 
 /* ---------------- Role label helpers ---------------- */
+/* ชื่อหน่วยงาน (Admin ตั้งได้ที่ "ตั้งค่าระบบ") */
+function officeName() { return (window.__APP_SETTINGS__ && window.__APP_SETTINGS__.office_name) || 'สำนักนิติการ'; }
+
 const DEFAULT_ROLE_LABELS = {
   officer:          'เจ้าหน้าที่นิติการ',
   clerk:            'ธุรการ',
   head_secretary:   'หัวหน้าธุรการ',
   dir_legal:        'ผอ.กลุ่มนิติการ',
-  dir_admin:        'ผอ.สำนักนิติกร',
+  dir_admin:        'ผอ.' + officeName(),
   secretary:        'เลขาธิการ สอศ.',
   deputy_secretary: 'รองเลขาธิการ สอศ.',
   admin:            'ผู้ดูแลระบบ',

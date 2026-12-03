@@ -3,7 +3,7 @@
    ใช้กับ role: dir_legal, dir_admin, deputy_secretary, secretary, admin
    ============================================================ */
 
-const { useState, useEffect, useCallback } = React;
+// useState / useEffect / useCallback ประกาศไว้แล้วใน data.jsx (global) — ห้ามประกาศ const ซ้ำ
 
 /* ── สีสำหรับ status ── */
 const SLA_COLOR = { g:'var(--ok)', a:'var(--warn)', r:'var(--danger)' };

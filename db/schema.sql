@@ -362,6 +362,7 @@ CREATE TABLE IF NOT EXISTS app_settings (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 INSERT IGNORE INTO app_settings (`key`,`value`) VALUES ('case_id_prefix','CMP');
+INSERT IGNORE INTO app_settings (`key`,`value`) VALUES ('office_name','สำนักนิติการ');
 
 -- ----------------------------------------------------------------
 -- group_members: ผู้ใช้หนึ่งคนสังกัดได้หลายกลุ่ม
