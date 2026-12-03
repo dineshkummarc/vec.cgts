@@ -120,7 +120,7 @@ function OfficerModal({ officer, lookupTitles, onSave, onClose }) {
 }
 
 /* ── Modal นำเข้าบุคลากรจาก ZIP ─────────────────────────── */
-function ImportModal({ onDone, onClose }) {
+function ImportModal({ onDone, onClose, onCsv }) {
   const [file, setFile]     = React.useState(null);
   const [busy, setBusy]     = React.useState(false);
   const [result, setResult] = React.useState(null);
@@ -157,14 +157,18 @@ function ImportModal({ onDone, onClose }) {
             <>
               <div className="notice" style={{background:'var(--surface-2)',border:'1px solid var(--border)',borderRadius:8,padding:'10px 12px',fontSize:13,gap:8}}>
                 <Icon name="alert" style={{width:14,height:14,color:'var(--warn)',flexShrink:0}}/>
-                <span>ใช้ไฟล์ ZIP ที่ส่งออกจากระบบนี้เท่านั้น ข้อมูลที่มีอยู่แล้วจะถูกอัปเดต (UPSERT)</span>
+                <span><b>.zip</b> — ไฟล์ที่ส่งออกจากระบบนี้ (ข้อมูลที่มีอยู่แล้วจะถูกอัปเดต)<br/>
+                  <b>.csv</b> — โครงสร้างบุคลากร: บุคลากร + บัญชี + กลุ่มงาน/หัวหน้ากลุ่ม + ยุติการทำงานผู้ที่ไม่มีในไฟล์</span>
               </div>
               {err && <div className="notice notice-warn"><Icon name="alert"/><span>{err}</span></div>}
               <label className="lbl">
-                ไฟล์ ZIP <span style={{color:'var(--red)'}}>*</span>
+                ไฟล์ ZIP หรือ CSV <span style={{color:'var(--red)'}}>*</span>
                 <div className="vcenter" style={{gap:8}}>
-                  <input ref={fileRef} type="file" accept=".zip,application/zip" style={{display:'none'}}
-                    onChange={e=>setFile(e.target.files?.[0]||null)}/>
+                  <input ref={fileRef} type="file" accept=".zip,application/zip,.csv,text/csv" style={{display:'none'}}
+                    onChange={e=>{ const f = e.target.files?.[0]||null;
+                      // ไฟล์ CSV = โครงสร้างบุคลากร → ส่งต่อไปหน้านำเข้า CSV (ตรวจสอบก่อนนำเข้า)
+                      if (f && /\.csv$/i.test(f.name) && onCsv) { onCsv(f); return; }
+                      setFile(f); }}/>
                   <button className="btn btn-outline" type="button" onClick={()=>fileRef.current?.click()}>
                     <Icon name="paperclip" style={{width:15,height:15}}/> เลือกไฟล์
                   </button>
@@ -324,8 +328,8 @@ function downloadPersonnelTemplate() {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function PersonnelImportModal({ roleLabels, onDone, onClose }) {
-  const [file, setFile]   = React.useState(null);
+function PersonnelImportModal({ roleLabels, initialFile, onDone, onClose }) {
+  const [file, setFile]   = React.useState(initialFile || null);
   const [sync, setSync]   = React.useState(true);
   const [pwd, setPwd]     = React.useState('');
   const [busy, setBusy]   = React.useState(false);
@@ -532,13 +536,8 @@ function OfficerManagePage({ roleLabels }) {
             <Icon name="download" style={{width:15,height:15}}/> {exporting ? 'กำลังส่งออก…' : 'ส่งออก ZIP'}
           </button>
           <button className="btn btn-outline" onClick={()=>setShowImport(true)}>
-            <Icon name="upload" style={{width:15,height:15}}/> นำเข้า ZIP
+            <Icon name="upload" style={{width:15,height:15}}/> นำเข้า ZIP / CSV
           </button>
-          {window.__INITIAL_USER__?.role === 'admin' && (
-            <button className="btn btn-outline" onClick={()=>setShowPersonnel(true)} title="บุคลากร + บัญชี + กลุ่มงาน/หัวหน้ากลุ่ม + ยุติการทำงาน">
-              <Icon name="users" style={{width:15,height:15}}/> นำเข้าโครงสร้าง (CSV)
-            </button>
-          )}
           <button className="btn btn-primary" onClick={()=>setModal(nextOfficer(officers))}>
             <Icon name="filePlus" style={{width:16,height:16}}/> เพิ่มบุคลากร
           </button>
@@ -664,7 +663,7 @@ function OfficerManagePage({ roleLabels }) {
       )}
 
       {showPersonnel && (
-        <PersonnelImportModal roleLabels={roleLabels}
+        <PersonnelImportModal roleLabels={roleLabels} initialFile={showPersonnel instanceof File ? showPersonnel : null}
           onDone={() => {
             api.listAllOfficers().then(setOfficers).catch(()=>{});
             apiFetch('/api/users.php').then(setUsers).catch(()=>{});
@@ -679,6 +678,7 @@ function OfficerManagePage({ roleLabels }) {
             api.listAllOfficers().then(setOfficers).catch(()=>{});
           }}
           onClose={()=>setShowImport(false)}
+          onCsv={f => { setShowImport(false); setShowPersonnel(f); }}
         />
       )}
     </div>
