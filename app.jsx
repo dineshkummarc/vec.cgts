@@ -1015,6 +1015,8 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
     const fresh = await api.getCases().catch(() => cases);
     setCases(fresh);
   };
+  // โหลดรายการเรื่องใหม่ทุกครั้งที่เปิดหน้ารายการ (เรื่องที่เพิ่งถูกส่งรายงาน/มอบหมายจะขึ้นทันที)
+  useEffect(() => { if (["proposals", "cases"].includes(view)) refreshCases(); }, [view]);
 
   const counts = {
     newQ: role === 'head_secretary'
@@ -1026,7 +1028,7 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
     pendingProposals: isDirLegal(role)
       ? cases.filter(c => {
           const myGroups = (user?.leader_groups || []).map(g => g.name);
-          return (c.group_recv_no && (myGroups.includes(c.assigned_group) || (c.co_groups || []).some(g => myGroups.includes(g) && !(c.child_groups || []).includes(g)))) ||
+          return (myGroups.includes(c.assigned_group) && (c.group_recv_no || c.lawyer || c.report_sent_at || (user?.officer_id && String(c.assignee) === String(user.officer_id)))) || (c.group_recv_no && (c.co_groups || []).some(g => myGroups.includes(g) && !(c.child_groups || []).includes(g))) ||
                  (user?.officer_id && String(c.lawyer) === String(user.officer_id));
         }).length
       : pendingProposals.length,
@@ -1074,7 +1076,7 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
       // นิติการ: เห็นเรื่องที่ clerk เกษียนเข้ากลุ่มที่ตนเป็นหัวหน้า + เรื่องที่ถูกมอบหมายเป็นนิติกร
       const myGroups = (user?.leader_groups || []).map(g => g.name);
       const myCases = (cases || []).filter(c =>
-        (c.group_recv_no && (myGroups.includes(c.assigned_group) || (c.co_groups || []).some(g => myGroups.includes(g) && !(c.child_groups || []).includes(g)))) ||
+        (myGroups.includes(c.assigned_group) && (c.group_recv_no || c.lawyer || c.report_sent_at || (user?.officer_id && String(c.assignee) === String(user.officer_id)))) || (c.group_recv_no && (c.co_groups || []).some(g => myGroups.includes(g) && !(c.child_groups || []).includes(g))) ||
         (user?.officer_id && String(c.lawyer) === String(user.officer_id))
       );
       content = <CaseListPage key={view} cases={myCases} officers={officers} openCase={openCase}
