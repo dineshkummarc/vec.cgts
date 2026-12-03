@@ -21,6 +21,7 @@ define('DB_PASS', '');
 try {
     $pdo = new PDO("mysql:host=" . DB_HOST . ";charset=utf8mb4", DB_USER, DB_PASS, [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        PDO::MYSQL_ATTR_INIT_COMMAND => "SET time_zone = '+07:00'",
     ]);
 
     echo "<pre>";

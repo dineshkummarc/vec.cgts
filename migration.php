@@ -23,6 +23,8 @@ if (!file_exists(CONFIG_PATH)) {
     die('<pre style="color:red">❌ ไม่พบ config/db.php — กรุณารัน install.php ก่อน</pre>');
 }
 require_once CONFIG_PATH;
+require_once __DIR__ . '/config/timezone.php';
+cgts_db_tz();
 
 /* --------------------------------------------------------
    AJAX handler

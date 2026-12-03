@@ -1,5 +1,7 @@
 <?php
 require_once __DIR__ . '/config/db.php';
+require_once __DIR__ . '/config/timezone.php';
+cgts_db_tz();
 header('Content-Type: text/html; charset=utf-8');
 ?><!DOCTYPE html><html><head><meta charset="utf-8">
 <style>body{font-family:monospace;padding:24px;background:#111;color:#eee}
@@ -23,6 +25,9 @@ try {
     $db = getDB();
     $ver = $db->query('SELECT VERSION()')->fetchColumn();
     echo '<span class="ok">✓ Connected — ' . htmlspecialchars($ver) . '</span><br>';
+    $tz = $db->query("SELECT @@session.time_zone, @@global.time_zone, @@system_time_zone, NOW()")->fetch(PDO::FETCH_NUM);
+    echo 'Time zone — PHP: ' . date_default_timezone_get() . ' (' . date('Y-m-d H:i:s') . ') · DB session: ' . htmlspecialchars($tz[0])
+       . ' · DB global: ' . htmlspecialchars($tz[1]) . ' · DB system: ' . htmlspecialchars($tz[2]) . ' · DB NOW(): ' . htmlspecialchars($tz[3]) . '<br>';
 
     echo '<h2>3. Users in Database</h2>';
     $users = $db->query('SELECT username, display_name, role, active, LENGTH(password_hash) AS hash_len FROM users ORDER BY role, username')->fetchAll();

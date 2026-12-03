@@ -8,6 +8,8 @@ if (!is_file(__DIR__ . '/../config/db.php')) {
     exit;
 }
 require_once __DIR__ . '/../config/db.php';
+require_once __DIR__ . '/../config/timezone.php';
+cgts_db_tz();
 require_once __DIR__ . '/_security.php';
 require_once __DIR__ . '/_upload.php';
 

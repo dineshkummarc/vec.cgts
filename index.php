@@ -7,6 +7,8 @@ if (!is_file(__DIR__ . '/config/db.php')) {
     exit;
 }
 require_once __DIR__ . '/config/db.php';
+require_once __DIR__ . '/config/timezone.php';
+cgts_db_tz();
 require_once __DIR__ . '/db/auto_migrate.php';
 try { cgts_auto_migrate(getDB()); } catch (Throwable) {}
 

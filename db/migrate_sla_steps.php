@@ -13,6 +13,8 @@ if ($token !== 'run') {
 }
 
 require_once __DIR__ . '/../config/db.php';
+require_once __DIR__ . '/../config/timezone.php';
+cgts_db_tz();
 
 try {
     $db = getDB();

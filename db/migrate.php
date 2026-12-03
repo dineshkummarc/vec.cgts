@@ -7,6 +7,8 @@
  *   [4] ระบบแจ้งเตือน: notifications + notification_log + email ใน users  ?confirm=notifications
  */
 require_once __DIR__ . '/../config/db.php';
+require_once __DIR__ . '/../config/timezone.php';
+cgts_db_tz();
 
 $confirm = $_GET['confirm'] ?? '';
 

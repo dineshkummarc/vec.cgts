@@ -13,6 +13,8 @@ define('CGTS_CRON_LOADED', true);
 
 date_default_timezone_set('Asia/Bangkok');
 if (!defined('DB_HOST')) require_once __DIR__ . '/../config/db.php';
+require_once __DIR__ . '/../config/timezone.php';
+cgts_db_tz();
 if (!function_exists('sendMail')) require_once __DIR__ . '/../config/mail.php';
 
 /* ── ป้องกันการเรียกโดยตรงผ่าน HTTP โดยไม่มี token ── */
