@@ -459,6 +459,129 @@ function BulkResetPassModal({ users, onClose }) {
 }
 
 /* ---------- หน้าหลัก ---------- */
+/* ---------- นำเข้าผู้ใช้จาก CSV ---------- */
+const USER_CSV_COLUMNS = ['username','password','display_name','role','officer_id','email','can_manage_users','must_change_password'];
+
+function downloadUserCsvTemplate() {
+  const rows = [
+    USER_CSV_COLUMNS.join(','),
+    'somchai.j,,,officer,o2,,0,1',
+    'new.user,,นายตัวอย่าง ทดสอบ,clerk,,new.user@example.com,0,1',
+  ];
+  const blob = new Blob(['﻿' + rows.join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'users-template.csv';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+}
+
+function ImportUsersCsvModal({ roleLabels, onImported, onClose }) {
+  const [file, setFile]       = useState(null);
+  const [defPass, setDefPass] = useState('password@2026');
+  const [updExisting, setUpdExisting] = useState(false);
+  const [busy, setBusy]       = useState(false);
+  const [err, setErr]         = useState('');
+  const [result, setResult]   = useState(null); // {dry_run, summary, rows}
+
+  const run = async (dryRun) => {
+    if (!file) { setErr('กรุณาเลือกไฟล์ CSV'); return; }
+    setBusy(true); setErr('');
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('default_password', defPass);
+      if (dryRun) fd.append('dry_run', '1');
+      if (updExisting) fd.append('update_existing', '1');
+      const res = await apiFetch('/api/users.php?action=import_csv', { method:'POST', body: fd });
+      setResult(res);
+      if (!dryRun) onImported();
+    } catch (e) { setErr(e.message || 'นำเข้าไม่สำเร็จ'); }
+    setBusy(false);
+  };
+
+  const ST = { create:['badge-ok','สร้าง'], update:['badge-info','อัปเดต'], skip:['badge','ข้าม'], error:['badge-danger','ผิดพลาด'] };
+  const actionable = result ? result.summary.create + result.summary.update : 0;
+  const done = result && !result.dry_run;
+
+  return (
+    <div className="overlay" onClick={onClose}>
+      <div className="modal" style={{maxWidth:760}} onClick={e=>e.stopPropagation()}>
+        <div className="modal-h">
+          <div className="vcenter">
+            <Icon name="upload" style={{width:20,height:20,color:'var(--maroon)'}}/>
+            <h3 style={{fontSize:17}}>นำเข้าผู้ใช้จากไฟล์ CSV</h3>
+          </div>
+          <button className="icon-btn" onClick={onClose}><Icon name="x"/></button>
+        </div>
+        <div className="modal-b" style={{display:'flex',flexDirection:'column',gap:14}}>
+          {err && <div className="notice notice-err"><Icon name="alert"/><div>{err}</div></div>}
+          {!done && <>
+            <div className="sm muted" style={{lineHeight:1.7}}>
+              คอลัมน์: <code>{USER_CSV_COLUMNS.join(', ')}</code> — ต้องมี <b>username</b> ·
+              ใส่ <b>officer_id</b> เพื่อผูกกับบุคลากร (ชื่อ ตำแหน่ง กลุ่มงาน ดึงให้อัตโนมัติ) ·
+              คอลัมน์อื่น (เช่น officer_name) จะถูกละไว้
+              <div><button type="button" className="btn btn-outline btn-sm" style={{marginTop:6}} onClick={downloadUserCsvTemplate}>
+                <Icon name="download" style={{width:14,height:14}}/> ดาวน์โหลดไฟล์ตัวอย่าง
+              </button></div>
+            </div>
+            <label className="lbl">ไฟล์ CSV (UTF-8 หรือ Excel ภาษาไทย)
+              <input className="input" type="file" accept=".csv,text/csv" onChange={e=>{ setFile(e.target.files[0]||null); setResult(null); }}/>
+            </label>
+            <label className="lbl">รหัสผ่านเริ่มต้น (ใช้เมื่อแถวไม่ได้ระบุ password)
+              <input className="input" value={defPass} onChange={e=>{ setDefPass(e.target.value); setResult(null); }}/>
+              <span className="tiny muted">ผู้ใช้ที่นำเข้าจะถูกบังคับให้เปลี่ยนรหัสผ่านเมื่อเข้าใช้ครั้งแรก (เว้นแต่ระบุ must_change_password = 0)</span>
+            </label>
+            <label className="vcenter sm" style={{gap:8,cursor:'pointer',alignItems:'flex-start'}}>
+              <input type="checkbox" checked={updExisting} style={{marginTop:3}} onChange={e=>{ setUpdExisting(e.target.checked); setResult(null); }}/>
+              <span>อัปเดตบัญชีที่มีอยู่แล้ว — ตั้งรหัสผ่านใหม่ บังคับเปลี่ยนรหัส และผูกบุคลากร/บทบาทตามไฟล์
+                <span className="tiny muted" style={{display:'block'}}>ถ้าไม่เลือก username ที่มีอยู่แล้วจะถูกข้าม</span></span>
+            </label>
+          </>}
+          {result && <>
+            <div className="vcenter" style={{gap:8,flexWrap:'wrap'}}>
+              <b className="sm">{result.dry_run ? 'ผลการตรวจสอบ:' : 'นำเข้าเสร็จสิ้น:'}</b>
+              <span className="badge badge-ok">{result.dry_run ? 'จะสร้าง' : 'สร้างแล้ว'} {result.summary.create}</span>
+              {result.summary.update > 0 && <span className="badge badge-info">{result.dry_run ? 'จะอัปเดต' : 'อัปเดตแล้ว'} {result.summary.update}</span>}
+              <span className="badge">ข้าม {result.summary.skip}</span>
+              <span className="badge badge-danger">ผิดพลาด {result.summary.error}</span>
+            </div>
+            {result.must_change_supported === false && (
+              <div className="notice notice-warn"><Icon name="alert"/><span>ฐานข้อมูลยังไม่มีคอลัมน์ must_change_password — กรุณารัน db/add_must_change_password.sql ก่อน มิฉะนั้นระบบจะไม่บังคับเปลี่ยนรหัสผ่าน</span></div>
+            )}
+            <div className="table-wrap" style={{maxHeight:320,overflow:'auto',border:'1px solid var(--line)',borderRadius:8}}>
+              <table className="tbl">
+                <thead><tr><th style={{width:50}}>แถว</th><th>username</th><th>ชื่อ</th><th>บทบาท</th><th>บุคลากร</th><th>ผล</th></tr></thead>
+                <tbody>
+                  {result.rows.map(r => (
+                    <tr key={r.line}>
+                      <td className="tnum muted">{r.line}</td>
+                      <td className="tnum">{r.username}</td>
+                      <td className="sm">{r.display_name}</td>
+                      <td className="sm">{r.role ? roleLabel(r.role, roleLabels) : '—'}</td>
+                      <td className="sm">{r.officer_id || '—'}</td>
+                      <td className="sm"><span className={'badge ' + ST[r.status][0]}>{ST[r.status][1]}</span> <span className="tiny muted">{r.message}</span></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>}
+        </div>
+        <div className="modal-f">
+          {done
+            ? <button className="btn btn-primary" onClick={onClose}>ปิด</button>
+            : <>
+                <button className="btn btn-outline" onClick={onClose}>ยกเลิก</button>
+                <button className="btn btn-outline" disabled={busy || !file} onClick={()=>run(true)}>ตรวจสอบไฟล์</button>
+                <button className="btn btn-primary" disabled={busy || !result || actionable === 0} onClick={()=>run(false)}>
+                  {busy ? 'กำลังดำเนินการ…' : `นำเข้า ${result ? actionable : ''} บัญชี`}
+                </button>
+              </>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function UserManagementPage({ currentUser, officers, roleLabels }) {
   const roleOpts = [
     ...ROLE_ORDER.map(v => ({ v, l: roleLabel(v, roleLabels) })),
@@ -639,6 +762,9 @@ function UserManagementPage({ currentUser, officers, roleLabels }) {
   return (
     <div className="fade-in">
       <PageHead title="จัดการผู้ใช้งาน" sub="เพิ่ม แก้ไข ปิดใช้งาน และรีเซ็ตรหัสผ่านบัญชีทั้งหมด">
+        <button className="btn btn-outline" onClick={() => setModal({type:'importCsv'})} style={{marginRight:8}}>
+          <Icon name="upload" style={{width:15,height:15}}/> นำเข้า CSV
+        </button>
         <button className="btn btn-primary" onClick={() => setModal({type:'add'})}>
           <Icon name="plus" style={{width:16,height:16}}/> เพิ่มผู้ใช้
         </button>
@@ -709,6 +835,9 @@ function UserManagementPage({ currentUser, officers, roleLabels }) {
         <BulkResetPassModal users={selectedUsers}
           onClose={() => { setModal(null); setSelected(new Set()); }}/>
       )}
+      {modal?.type === 'importCsv' && (
+        <ImportUsersCsvModal roleLabels={roleLabels} onImported={load} onClose={() => setModal(null)}/>
+      )}
       {modal?.type === 'reset' && (
         <ResetPassModal user={modal.user} onClose={() => setModal(null)}/>
       )}
@@ -776,4 +905,4 @@ function UserManagementPage({ currentUser, officers, roleLabels }) {
   );
 }
 
-Object.assign(window, { LookupSelect, UserManagementPage });
+Object.assign(window, { LookupSelect, UserManagementPage, genPassword, printCredentials });

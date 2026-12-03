@@ -41,7 +41,20 @@ function require_auth(): array {
     if (empty($_SESSION['user_id'])) {
         err('Unauthorized', 401);
     }
+    // ต้องเปลี่ยนรหัสผ่านก่อนใช้งาน — อนุญาตเฉพาะ api/auth.php (เปลี่ยนรหัส / ออกจากระบบ)
+    if (!empty($_SESSION['must_change_password']) && basename($_SERVER['SCRIPT_NAME'] ?? '') !== 'auth.php') {
+        json_out(['error' => 'กรุณาเปลี่ยนรหัสผ่านก่อนใช้งานระบบ', 'must_change_password' => true], 403);
+    }
     return ['id' => $_SESSION['user_id'], 'role' => $_SESSION['role']];
+}
+
+/** ผู้ใช้ต้องเปลี่ยนรหัสผ่านเมื่อเข้าใช้ครั้งแรกหรือไม่ (false ถ้ายังไม่มีคอลัมน์ — ยังไม่รัน migration) */
+function userMustChangePassword(PDO $db, int $userId): bool {
+    try {
+        $s = $db->prepare('SELECT must_change_password FROM users WHERE id = ?');
+        $s->execute([$userId]);
+        return (bool)$s->fetchColumn();
+    } catch (Throwable) { return false; }
 }
 
 function require_user_manager(): array {

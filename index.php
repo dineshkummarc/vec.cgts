@@ -91,6 +91,16 @@ if (!empty($_SESSION['user_id'])) {
 
             $initialUser['can_manage_users']  = (bool)($initialUser['can_manage_users'] ?? false);
             $initialUser['is_impersonating']  = !empty($_SESSION['impersonator_id']);
+            $mcp = false;
+            if (!$initialUser['is_impersonating']) {
+                try {
+                    $mc = $db->prepare('SELECT must_change_password FROM users WHERE id = ?');
+                    $mc->execute([$initialUser['id']]);
+                    $mcp = (bool)$mc->fetchColumn();
+                } catch (Throwable) {}
+            }
+            $initialUser['must_change_password'] = $mcp;
+            $_SESSION['must_change_password'] = $initialUser['must_change_password'];
             $initialUser['leader_of_group']   = $leaderGroup ? ['id' => $leaderGroup['id'], 'name' => $leaderGroup['name']] : null;
             // กลุ่มทั้งหมดที่เป็นหัวหน้า + leader_role (ใช้แสดงชื่อกลุ่มต่อท้ายบทบาทในตัวสลับ)
             try {

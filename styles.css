@@ -182,6 +182,8 @@ button { font-family: inherit; cursor: pointer; }
 .field { display: flex; flex-direction: column; gap: 7px; }
 .field > label { font-size: 13.5px; font-weight: 500; color: var(--ink); }
 .field .req { color: var(--danger); }
+label.lbl { display: flex; flex-direction: column; gap: 7px; font-size: 13.5px; font-weight: 500; color: var(--ink); }
+label.lbl .tiny { font-weight: 400; }
 .input, .select, .textarea {
   width: 100%; font-family: inherit; font-size: 14.5px; color: var(--ink);
   background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r-sm);

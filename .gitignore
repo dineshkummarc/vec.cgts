@@ -13,3 +13,6 @@ config/db.php
 .DS_Store
 Thumbs.db
 .vscode/
+
+# ไฟล์นำเข้าผู้ใช้ (มีรหัสผ่านเริ่มต้น)
+data/*.csv

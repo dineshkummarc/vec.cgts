@@ -210,7 +210,109 @@ function ImportModal({ onDone, onClose }) {
 }
 
 /* ── หน้าหลัก จัดการบุคลากร ──────────────────────────────── */
-function OfficerManagePage() {
+/* ── Modal สร้างบัญชีผู้ใช้จากบุคลากร ─────────────────────── */
+function CreateUserForOfficerModal({ officer, roleLabels, onCreated, onClose }) {
+  const [username, setUsername] = React.useState('');
+  const [password, setPassword] = React.useState(() => window.genPassword ? window.genPassword() : '');
+  const [role, setRole]         = React.useState('officer');
+  const [busy, setBusy]         = React.useState(false);
+  const [err, setErr]           = React.useState('');
+  const [done, setDone]         = React.useState(null); // { user, password }
+
+  async function create() {
+    const u = username.trim();
+    if (!u) { setErr('กรุณาระบุชื่อผู้ใช้'); return; }
+    if (!/^[a-zA-Z0-9_@.]+$/.test(u)) { setErr('ชื่อผู้ใช้ใช้ได้เฉพาะ a-z A-Z 0-9 _ @ .'); return; }
+    if (password.length < 6) { setErr('รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร'); return; }
+    setBusy(true); setErr('');
+    try {
+      const saved = await apiFetch('/api/users.php', { method:'POST', body: JSON.stringify({
+        username: u, password, role: role || null, officer_id: officer.id, display_name: officer.name, must_change_password: true,
+      })});
+      setDone({ user: saved, password });
+      onCreated(saved);
+    } catch(e) {
+      setErr(e.message || 'เกิดข้อผิดพลาด');
+    } finally { setBusy(false); }
+  }
+
+  return (
+    <div className="overlay" onClick={onClose}>
+      <div className="modal" style={{maxWidth:460}} onClick={e=>e.stopPropagation()}>
+        <div className="modal-h">
+          <div className="vcenter">
+            <Icon name="user" style={{width:20,height:20,color:'var(--maroon)'}}/>
+            <h3 style={{fontSize:17}}>สร้างบัญชีผู้ใช้</h3>
+          </div>
+          <button className="icon-btn" onClick={onClose}><Icon name="x"/></button>
+        </div>
+
+        {done ? (
+          <>
+            <div className="modal-b" style={{display:'flex',flexDirection:'column',gap:12}}>
+              <div className="notice notice-ok"><Icon name="checkCircle"/><span>สร้างบัญชีให้ <b>{officer.name}</b> เรียบร้อย</span></div>
+              <table className="tbl"><tbody>
+                <tr><td className="muted">ชื่อผู้ใช้</td><td className="tnum" style={{fontWeight:600}}>{done.user.username}</td></tr>
+                <tr><td className="muted">รหัสผ่าน</td><td className="tnum" style={{fontWeight:600}}>{done.password}</td></tr>
+                <tr><td className="muted">บทบาท</td><td>{roleLabel(done.user.role, roleLabels)}</td></tr>
+              </tbody></table>
+              <div className="tiny muted">รหัสผ่านจะแสดงครั้งเดียว — กรุณาจดหรือพิมพ์เก็บไว้ก่อนปิดหน้าต่าง · ผู้ใช้ต้องเปลี่ยนรหัสผ่านเมื่อเข้าใช้ครั้งแรก</div>
+            </div>
+            <div className="modal-f" style={{display:'flex',justifyContent:'flex-end',gap:8}}>
+              {window.printCredentials && (
+                <button className="btn btn-outline" onClick={()=>window.printCredentials([{ display_name: officer.name, username: done.user.username, password: done.password }])}>
+                  พิมพ์
+                </button>
+              )}
+              <button className="btn btn-primary" onClick={onClose}>ปิด</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="modal-b" style={{display:'flex',flexDirection:'column',gap:14}}>
+              {err && <div className="notice notice-warn"><Icon name="alert"/><span>{err}</span></div>}
+              <div className="sm">
+                บุคลากร: <b>{officer.name}</b> <span className="muted">({officer.id})</span>
+                {officer.group_name && <div className="tiny muted">{officer.group_name}</div>}
+              </div>
+              <label className="lbl">
+                ชื่อผู้ใช้ (username) *
+                <input className="input" value={username} autoFocus placeholder="เช่น somchai.j"
+                  onChange={e=>setUsername(e.target.value)}/>
+              </label>
+              <label className="lbl">
+                รหัสผ่าน *
+                <div className="vcenter" style={{gap:6}}>
+                  <input className="input tnum" style={{flex:1}} value={password} onChange={e=>setPassword(e.target.value)}/>
+                  {window.genPassword && (
+                    <button type="button" className="icon-btn" title="สุ่มรหัสผ่านใหม่" onClick={()=>setPassword(window.genPassword())}>
+                      <Icon name="refresh" style={{width:15,height:15}}/>
+                    </button>
+                  )}
+                </div>
+              </label>
+              <label className="lbl">
+                บทบาท
+                <select className="input" value={role} onChange={e=>setRole(e.target.value)}>
+                  <option value="">ไม่กำหนดบทบาท (ยึดตามกลุ่ม)</option>
+                  {ROLE_ORDER.map(r=><option key={r} value={r}>{roleLabel(r, roleLabels)}</option>)}
+                </select>
+              </label>
+            </div>
+            <div className="modal-f" style={{display:'flex',justifyContent:'flex-end',gap:8}}>
+              <button className="btn btn-outline" onClick={onClose}>ยกเลิก</button>
+              <button className="btn btn-primary" disabled={busy} onClick={create}>
+                {busy ? 'กำลังสร้าง…' : 'สร้างบัญชี'}
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function OfficerManagePage({ roleLabels }) {
   const [officers, setOfficers]         = React.useState([]);
   const [loading, setLoading]           = React.useState(true);
   const [modal, setModal]               = React.useState(null);
@@ -221,6 +323,8 @@ function OfficerManagePage() {
   const [showInactive, setShowInactive] = React.useState(false);
   const [busy, setBusy]                 = React.useState('');
   const [lookupTitles, setLookupTitles] = React.useState([]);
+  const [users, setUsers]               = React.useState([]);
+  const [userModal, setUserModal]       = React.useState(null);
 
   React.useEffect(() => {
     Promise.all([
@@ -229,7 +333,15 @@ function OfficerManagePage() {
     ]).then(([data, t]) => {
       setOfficers(data); setLookupTitles(t); setLoading(false);
     }).catch(() => setLoading(false));
+    apiFetch('/api/users.php').then(setUsers).catch(()=>{});
   }, []);
+
+  // officer_id → บัญชีผู้ใช้ที่ผูกอยู่
+  const userByOfficer = React.useMemo(() => {
+    const m = {};
+    users.forEach(u => { if (u.officer_id && (!m[u.officer_id] || u.active)) m[u.officer_id] = u; });
+    return m;
+  }, [users]);
 
   function handleSaved(saved) {
     setOfficers(prev => {
@@ -327,7 +439,7 @@ function OfficerManagePage() {
                   <th style={{width:50}}>ย่อ</th>
                   <th style={{width:70}}>ภาระ</th>
                   <th style={{width:80}}>สถานะ</th>
-                  <th style={{width:80}}></th>
+                  <th style={{width:120}}></th>
                 </tr>
               </thead>
               <tbody>
@@ -359,6 +471,15 @@ function OfficerManagePage() {
                     </td>
                     <td>
                       <div className="vcenter" style={{gap:6}}>
+                        {userByOfficer[o.id]
+                          ? <span className="icon-btn" title={'มีบัญชีผู้ใช้แล้ว: ' + userByOfficer[o.id].username}
+                              style={{color:'var(--ok)',cursor:'default'}}>
+                              <Icon name="shieldCheck" style={{width:15,height:15}}/>
+                            </span>
+                          : <button className="icon-btn" title="สร้างบัญชีผู้ใช้" onClick={()=>setUserModal(o)}>
+                              <Icon name="user" style={{width:15,height:15}}/>
+                            </button>
+                        }
                         <button className="icon-btn" title="แก้ไข" onClick={()=>setModal(o)}>
                           <Icon name="edit" style={{width:15,height:15}}/>
                         </button>
@@ -390,6 +511,15 @@ function OfficerManagePage() {
           lookupTitles={lookupTitles}
           onSave={handleSaved}
           onClose={()=>setModal(null)}
+        />
+      )}
+
+      {userModal && (
+        <CreateUserForOfficerModal
+          officer={userModal}
+          roleLabels={roleLabels}
+          onCreated={u => setUsers(prev => [...prev, u])}
+          onClose={()=>setUserModal(null)}
         />
       )}
 

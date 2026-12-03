@@ -19,6 +19,64 @@ function useTheme() {
   return [theme, setTheme];
 }
 
+/* ---------------- บังคับเปลี่ยนรหัสผ่านเมื่อเข้าใช้ครั้งแรก ---------------- */
+function ForceChangePassword({ user, onDone, onLogout }) {
+  const [curPass, setCurPass]   = useState("");
+  const [newPass, setNewPass]   = useState("");
+  const [confirm, setConfirm]   = useState("");
+  const [showPass, setShowPass] = useState(false);
+  const [saving, setSaving]     = useState(false);
+  const [err, setErr]           = useState("");
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setErr("");
+    if (newPass.length < 8)   { setErr("รหัสผ่านใหม่ต้องมีอย่างน้อย 8 ตัวอักษร"); return; }
+    if (newPass !== confirm)  { setErr("ยืนยันรหัสผ่านใหม่ไม่ตรงกัน"); return; }
+    if (newPass === curPass)  { setErr("รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสผ่านเดิม"); return; }
+    setSaving(true);
+    try {
+      await api.updateProfile({ current_password: curPass, new_password: newPass });
+      onDone();
+    } catch (e2) { setErr(e2.message || "เปลี่ยนรหัสผ่านไม่สำเร็จ"); }
+    setSaving(false);
+  };
+
+  const logout = async () => { try { await api.logout(); } catch (e) {} onLogout(); };
+
+  return (
+    <div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",padding:24,background:"var(--bg)"}}>
+      <form onSubmit={submit} className="card" style={{width:"100%",maxWidth:420,padding:"28px 28px 24px",display:"flex",flexDirection:"column",gap:14}}>
+        <div className="vcenter" style={{gap:10}}>
+          <Icon name="lock" style={{width:22,height:22,color:"var(--maroon)"}}/>
+          <h2 style={{fontSize:19,margin:0}}>กรุณาตั้งรหัสผ่านใหม่</h2>
+        </div>
+        <div className="sm muted">
+          สวัสดี <b style={{color:"var(--ink)"}}>{user.display_name}</b> — บัญชีนี้ใช้รหัสผ่านเริ่มต้น
+          กรุณาเปลี่ยนรหัสผ่านก่อนเข้าใช้งานระบบ
+        </div>
+        {err && <div className="notice notice-err"><Icon name="alert"/><div>{err}</div></div>}
+        <label className="lbl">รหัสผ่านปัจจุบัน (รหัสเริ่มต้น)
+          <input className="input" type="password" value={curPass} onChange={e=>setCurPass(e.target.value)} autoComplete="current-password" required autoFocus/>
+        </label>
+        <label className="lbl">รหัสผ่านใหม่ (อย่างน้อย 8 ตัวอักษร)
+          <input className="input" type={showPass ? "text" : "password"} value={newPass} onChange={e=>setNewPass(e.target.value)} autoComplete="new-password" required/>
+        </label>
+        <label className="lbl">ยืนยันรหัสผ่านใหม่
+          <input className="input" type={showPass ? "text" : "password"} value={confirm} onChange={e=>setConfirm(e.target.value)} autoComplete="new-password" required/>
+        </label>
+        <label className="vcenter sm" style={{gap:6,cursor:"pointer"}}>
+          <input type="checkbox" checked={showPass} onChange={e=>setShowPass(e.target.checked)}/> แสดงรหัสผ่าน
+        </label>
+        <div className="vcenter between" style={{marginTop:6}}>
+          <button type="button" className="btn btn-outline" onClick={logout}>ออกจากระบบ</button>
+          <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? "กำลังบันทึก…" : "เปลี่ยนรหัสผ่าน"}</button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
 /* ---------------- Login ---------------- */
 function AdminLogin({ go, onLogin }) {
   const [username, setUsername] = useState("");
@@ -665,7 +723,7 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
   } else if (view === "users" && canManageUsers(user)) {
     content = <UserManagementPage currentUser={user} officers={officers} roleLabels={roleLabels}/>;
   } else if (view === "officers-mgt" && role === "admin") {
-    content = <OfficerManagePage/>;
+    content = <OfficerManagePage roleLabels={roleLabels}/>;
   } else if (view === "lookup" && role === "admin") {
     content = <LookupManagePage/>;
   } else if (view === "roles" && role === "admin") {
@@ -1322,7 +1380,9 @@ function App() {
         {pub.view === "track" && <TrackStatus go={go} preset={pub.params}/>}
       </>}
       {screen === "login" && <AdminLogin go={go} onLogin={handleLogin}/>}
-      {screen === "admin" && user && <AdminApp user={user} setUser={setUser} go={go} theme={theme} setTheme={setTheme} onLogout={handleLogout}/>}
+      {screen === "admin" && user && user.must_change_password &&
+        <ForceChangePassword user={user} onDone={() => setUser(u => ({ ...u, must_change_password: false }))} onLogout={handleLogout}/>}
+      {screen === "admin" && user && !user.must_change_password && <AdminApp user={user} setUser={setUser} go={go} theme={theme} setTheme={setTheme} onLogout={handleLogout}/>}
     </>
   );
 }

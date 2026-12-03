@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS users (
   username      VARCHAR(100) NOT NULL,
   password_hash VARCHAR(255) NOT NULL,
   display_name  VARCHAR(200) NOT NULL,
+  email         VARCHAR(200) DEFAULT NULL,
   role             ENUM('officer','clerk','head_secretary','dir_legal','dir_admin','secretary','deputy_secretary','admin') DEFAULT NULL,
   init             VARCHAR(10)  DEFAULT NULL,
   job_title        VARCHAR(200) DEFAULT NULL,
@@ -36,6 +37,7 @@ CREATE TABLE IF NOT EXISTS users (
   officer_id       VARCHAR(10)  DEFAULT NULL,
   active           TINYINT(1)   NOT NULL DEFAULT 1,
   can_manage_users TINYINT(1)   NOT NULL DEFAULT 0,
+  must_change_password TINYINT(1) NOT NULL DEFAULT 0,  -- 1 = ต้องเปลี่ยนรหัสผ่านเมื่อเข้าใช้ครั้งแรก
   avatar_path   VARCHAR(255) DEFAULT NULL,
   created_at    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
@@ -95,6 +97,7 @@ CREATE TABLE IF NOT EXISTS cases (
   received_date DATE         DEFAULT NULL,
   due_date      DATE         DEFAULT NULL,
   created_by    INT          DEFAULT NULL,   -- user id ที่สร้าง (NULL = ประชาชน)
+  origin_case_id VARCHAR(20) DEFAULT NULL,   -- เรื่องสืบเนื่องจากสำนวนเดิม
   created_at    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
@@ -359,3 +362,48 @@ CREATE TABLE IF NOT EXISTS app_settings (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 INSERT IGNORE INTO app_settings (`key`,`value`) VALUES ('case_id_prefix','CMP');
+
+-- ----------------------------------------------------------------
+-- group_members: ผู้ใช้หนึ่งคนสังกัดได้หลายกลุ่ม
+-- ----------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS group_members (
+  group_id   INT       NOT NULL,
+  user_id    INT       NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (group_id, user_id),
+  KEY idx_gm_user (user_id),
+  CONSTRAINT fk_gm_group FOREIGN KEY (group_id) REFERENCES `groups`(id) ON DELETE CASCADE,
+  CONSTRAINT fk_gm_user  FOREIGN KEY (user_id)  REFERENCES users(id)   ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ----------------------------------------------------------------
+-- notifications: การแจ้งเตือนในระบบ
+-- ----------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS notifications (
+  id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id     INT          NOT NULL,
+  case_id     VARCHAR(20)  NOT NULL,
+  notif_type  VARCHAR(50)  NOT NULL,
+  title       VARCHAR(300) NOT NULL,
+  body        TEXT         DEFAULT NULL,
+  read_at     DATETIME     DEFAULT NULL,
+  created_at  DATETIME     NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (id),
+  KEY idx_notif_user (user_id, read_at),
+  KEY idx_notif_case (case_id),
+  CONSTRAINT fk_notif_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ----------------------------------------------------------------
+-- notification_log: ป้องกันการแจ้งเตือนซ้ำ
+-- ----------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS notification_log (
+  id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  case_id     VARCHAR(20) NOT NULL,
+  notif_type  VARCHAR(50) NOT NULL,
+  user_id     INT         NOT NULL,
+  channel     VARCHAR(20) NOT NULL DEFAULT 'system',
+  sent_at     DATETIME    NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (id),
+  KEY idx_nlog_lookup (case_id, notif_type, user_id, channel)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

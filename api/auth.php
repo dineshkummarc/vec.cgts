@@ -23,6 +23,8 @@ if ($method === 'GET') {
     $_SESSION['roles'] = $roles;
     $user['can_manage_users']  = (bool)($user['can_manage_users'] ?? false);
     $user['is_impersonating']  = !empty($_SESSION['impersonator_id']);
+    $user['must_change_password'] = !$user['is_impersonating'] && userMustChangePassword($db, (int)$user['id']);
+    $_SESSION['must_change_password'] = $user['must_change_password'];
     if ($user['is_impersonating']) {
         $user['impersonator_id']   = (int)$_SESSION['impersonator_id'];
         $user['impersonator_name'] = $_SESSION['impersonator_name'] ?? '';
@@ -76,6 +78,8 @@ if ($method === 'POST') {
     $_SESSION['roles']            = $roles;
     unset($_SESSION['active_role']); // เริ่มที่บทบาทสูงสุดเสมอ
     $_SESSION['can_manage_users'] = (bool)$user['can_manage_users'];
+    $mustChange = userMustChangePassword($db, (int)$user['id']);
+    $_SESSION['must_change_password'] = $mustChange;
 
     audit('login', null, 'เข้าสู่ระบบสำเร็จ');
 
@@ -89,6 +93,7 @@ if ($method === 'POST') {
         'can_manage_users'=> (bool)$user['can_manage_users'],
         'init'         => $user['init'],
         'avatar_path'  => $user['avatar_path'],
+        'must_change_password' => $mustChange,
     ]);
 }
 
@@ -117,8 +122,10 @@ if ($method === 'PATCH') {
             err('รหัสผ่านปัจจุบันไม่ถูกต้อง');
         }
         if (strlen($b['new_password']) < 6) err('รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัวอักษร');
+        if (password_verify($b['new_password'], $hash)) err('รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสผ่านเดิม');
         $sets[] = 'password_hash = ?';
         $vals[] = password_hash($b['new_password'], PASSWORD_BCRYPT, ['cost' => 12]);
+        $passwordChanged = true;
     }
 
     if (empty($sets)) err('ไม่มีข้อมูลที่จะแก้ไข');
@@ -126,6 +133,10 @@ if ($method === 'PATCH') {
     $vals[] = $actor['id'];
     $db->prepare('UPDATE users SET ' . implode(', ', $sets) . ' WHERE id = ?')->execute($vals);
     audit('profile_update', (string)$actor['id']);
+    if (!empty($passwordChanged)) {
+        try { $db->prepare('UPDATE users SET must_change_password = 0 WHERE id = ?')->execute([$actor['id']]); } catch (Throwable) {}
+        $_SESSION['must_change_password'] = false;
+    }
 
     $row = $db->prepare('SELECT id, username, display_name, role, init, avatar_path FROM users WHERE id = ?');
     $row->execute([$actor['id']]);
