@@ -467,9 +467,8 @@ table.tbl tbody tr:last-child td { border-bottom: none; }
 .kv dt { color: var(--ink-3); }
 .kv dd { margin: 0; font-weight: 500; }
 
-.fade-in { animation: fadeUp .45s ease backwards; }
-@keyframes fadeUp { from { transform: translateY(10px); } }
-@media (prefers-reduced-motion: reduce) { .fade-in { animation: none; } }
+/* เปลี่ยนหน้า: ไม่มีการเลื่อนขึ้น (เดิม translateY 10px) — แสดงเนื้อหาทันที */
+.fade-in { animation: none; }
 
 /* overlay ระหว่างสลับบทบาท — ให้ผู้ใช้รู้ว่าระบบกำลังทำงาน ไม่ได้ค้าง */
 .role-switch-overlay {
