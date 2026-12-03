@@ -117,7 +117,7 @@ The API enforces this: `GET /api/cases.php` filters rows server-side based on `$
 - `audit_log` — every view/create/update/delete action with user_id + IP
 
 ### AI assistant (`ai-assistant.jsx`, `api/ai_chat.php`, `api/ai_providers.php`, `api/_ai.php`)
-- Admin configures LLM connections on the "ตั้งค่า AI" page (table `ai_providers`; OpenAI-compatible or Gemini via its `/v1beta/openai` endpoint). API keys are encrypted with `config/ai_secret.key` (auto-generated, gitignored) and never sent to the browser.
+- Admin configures LLM connections in ตั้งค่าระบบ → tab "ผู้ช่วย AI" (table `ai_providers`; OpenAI-compatible or Gemini via its `/v1beta/openai` endpoint). API keys are encrypted with `config/ai_secret.key` (auto-generated, gitignored) and never sent to the browser.
 - `api/ai_chat.php` only proxies to the LLM. **Tool calls run in the browser** (`aiRunTool` in `ai-assistant.jsx`) through the normal `api{}` wrappers, so every data access goes through `require_auth` and the user's role. Add new tools in both `ai_tool_defs()` (PHP schema) and `aiRunTool()` (JS executor).
 - Forms get an "AI ช่วยกรอก" button with `<AiAssistButton id title fields values apply context/>`; the same spec registers the form so the chat's `fill_form` tool can fill it.
 

@@ -254,6 +254,7 @@ const SETTINGS_TABS = [
   { id: 'upload',   label: 'ไฟล์อัปโหลด',        icon: 'upload' },
   { id: 'case',     label: 'รหัสสำนวน / เลขรับ', icon: 'hash' },
   { id: 'database', label: 'ฐานข้อมูล',          icon: 'database' },
+  { id: 'ai',       label: 'ผู้ช่วย AI',          icon: 'sparkle' },
 ];
 
 function SystemSettingsPage() {
@@ -318,7 +319,8 @@ function SystemSettingsPage() {
           </button>
         ))}
       </div>
-      {tab === 'database' ? <div style={{maxWidth:720}}><SchemaMigrationCard/></div> : (
+      {tab === 'ai' ? <div style={{maxWidth:980}}><AiSettingsPage embedded/></div>
+       : tab === 'database' ? <div style={{maxWidth:720}}><SchemaMigrationCard/></div> : (
       <div className="card card-pad" style={{maxWidth:720}}>
         {tab === 'general' && <>
         <h3 style={{fontSize:15,marginBottom:16}}>หน่วยงาน</h3>

@@ -433,7 +433,6 @@ function navForRole(role, counts, user) {
     {v:"todos",        ic:"checkCircle",l:"รายการที่ต้องทำ"},
     {v:"sla",          ic:"settings",   l:"ตั้งค่า SLA"},
     {v:"system",       ic:"settings",   l:"ตั้งค่าระบบ"},
-    {v:"ai-settings",  ic:"sparkle",    l:"ตั้งค่า AI"},
     {v:"backup",       ic:"download",    l:"สำรองข้อมูล"},
     {v:"audit-log",    ic:"shieldCheck", l:"บันทึกการใช้งาน (Audit log)"},
     {v:"testdata",     ic:"alert",      l:"จัดการข้อมูลทดสอบ"},

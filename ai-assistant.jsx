@@ -575,7 +575,7 @@ const AI_PRESETS = [
   { k:'custom', l:'OpenAI-compatible อื่น ๆ', type:'openai', base_url:'', hint:'เช่น OpenAI, vLLM, Ollama (http://host:11434/v1), LM Studio, LiteLLM' },
 ];
 
-function AiSettingsPage() {
+function AiSettingsPage({ embedded }) {
   const [list, setList] = useState(null);
   const [err, setErr] = useState('');
   const [edit, setEdit] = useState(null);      // null | {} (ใหม่) | provider
@@ -600,9 +600,16 @@ function AiSettingsPage() {
 
   return (
     <div className="fade-in">
-      <PageHead title="ตั้งค่า AI" sub="เชื่อมต่อผู้ให้บริการ LLM สำหรับผู้ช่วย AI — เปิด/ปิดได้ทีละการเชื่อมต่อ และเลือกโมเดลที่อนุญาตให้ผู้ใช้เลือก">
-        <button type="button" className="btn btn-primary" onClick={() => setEdit({})}><Icon name="plus" style={{width:16,height:16}}/> เพิ่มการเชื่อมต่อ</button>
-      </PageHead>
+      {embedded ? (
+        <div className="between" style={{gap:12,marginBottom:14,flexWrap:'wrap'}}>
+          <div className="muted sm">เชื่อมต่อผู้ให้บริการ LLM สำหรับผู้ช่วย AI — เปิด/ปิดได้ทีละการเชื่อมต่อ และเลือกโมเดลที่อนุญาตให้ผู้ใช้เลือก</div>
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => setEdit({})}><Icon name="plus" style={{width:15,height:15}}/> เพิ่มการเชื่อมต่อ</button>
+        </div>
+      ) : (
+        <PageHead title="ตั้งค่า AI" sub="เชื่อมต่อผู้ให้บริการ LLM สำหรับผู้ช่วย AI — เปิด/ปิดได้ทีละการเชื่อมต่อ และเลือกโมเดลที่อนุญาตให้ผู้ใช้เลือก">
+          <button type="button" className="btn btn-primary" onClick={() => setEdit({})}><Icon name="plus" style={{width:16,height:16}}/> เพิ่มการเชื่อมต่อ</button>
+        </PageHead>
+      )}
       <div className="notice notice-info" style={{marginBottom:14}}><Icon name="shield"/><div className="sm">
         API key เก็บเข้ารหัสฝั่งเซิร์ฟเวอร์และไม่ถูกส่งไปยังเบราว์เซอร์ · ผู้ช่วยเรียกข้อมูลผ่าน API เดิมของระบบด้วยสิทธิ์ของผู้ใช้แต่ละคน ·
         ข้อความสนทนาและข้อมูลที่ผู้ช่วยอ่านจะถูกส่งไปยังผู้ให้บริการที่เลือก — ควรเลือกผู้ให้บริการที่สอดคล้องกับนโยบายคุ้มครองข้อมูลส่วนบุคคล (PDPA) ของหน่วยงาน
