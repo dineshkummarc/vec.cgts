@@ -417,6 +417,13 @@ function navFor(role, counts, user) {
   list.splice(1, 0, {v:"circulars", ic:"send", l:"หนังสือเวียน", count:counts.circularsUnread});
   /* เมนู "เรื่องที่ผ่านมือฉัน" ให้บุคลากรทุกบทบาท — ต่อจากเมนูหนังสือเวียน */
   list.splice(2, 0, {v:"my-history", ic:"clock", l:"เรื่องที่ผ่านมือฉัน"});
+  /* ผู้ที่ได้รับสิทธิ์จัดการผู้ใช้ (can_manage_users) ต้องเห็นเมนูนี้ทุกบทบาท — เพิ่มให้ถ้าเมนูของบทบาทยังไม่มี */
+  if (canManageUsers(user) && !list.some(n => n.v === "users")) {
+    const gi = list.findIndex(n => n.sec === "กลุ่ม");
+    const at = gi >= 0 ? gi : list.length;
+    const hasSys = list.slice(0, at).some(n => n.sec === "ระบบ");
+    list.splice(at, 0, ...(hasSys ? [] : [{sec:"ระบบ"}]), {v:"users", ic:"users", l:"จัดการผู้ใช้"});
+  }
   return list;
 }
 
@@ -513,6 +520,7 @@ function navForRole(role, counts, user) {
     {v:"calendar",  ic:"calendar", l:"ปฏิทินการดำเนินงาน"},
     {sec:"ระบบ"},
     G.sys,
+    ...(canManageUsers(user) ? [{v:"users", ic:"users", l:"จัดการผู้ใช้"}] : []),
     ...(user?.leader_of_group ? [{sec:"กลุ่ม"},{v:"my-group",ic:"users",l:"กลุ่มของฉัน"}] : []),
   ];
   if (isDirLegal(role)) return [
