@@ -12,7 +12,7 @@ $db     = getDB();
 if ($method === 'GET') {
     $rows = $db->query(
         "SELECT role, label FROM role_labels
-         ORDER BY FIELD(role,'officer','dir_legal','dir_admin','secretary','deputy_secretary','admin')"
+         ORDER BY FIELD(role,'officer','dir_legal','dir_legal2','dir_legal3','dir_admin','secretary','deputy_secretary','admin')"
     )->fetchAll();
     $map = [];
     foreach ($rows as $r) $map[$r['role']] = $r['label'];
@@ -29,7 +29,7 @@ if ($method === 'POST') {
     $role  = trim($b['role']  ?? '');
     $label = trim($b['label'] ?? '');
 
-    $valid = ['officer','dir_legal','dir_admin','secretary','deputy_secretary','admin'];
+    $valid = ['officer','dir_legal','dir_legal2','dir_legal3','dir_admin','secretary','deputy_secretary','admin'];
     if (!in_array($role, $valid)) err('role ไม่ถูกต้อง');
     if ($label === '')            err('ชื่อบทบาทต้องไม่ว่างเปล่า');
 

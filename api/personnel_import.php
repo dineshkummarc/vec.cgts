@@ -37,7 +37,7 @@ $dryRun     = !empty($_POST['dry_run']);
 $sync       = !empty($_POST['sync']);
 $defaultPwd = (string)($_POST['default_password'] ?? '');
 
-const PI_ROLES = ['officer','clerk','head_secretary','dir_legal','dir_admin','secretary','deputy_secretary','admin'];
+const PI_ROLES = ['officer','clerk','head_secretary','dir_legal','dir_legal2','dir_legal3','dir_admin','secretary','deputy_secretary','admin'];
 
 /* ── อ่าน CSV ── */
 $raw = file_get_contents($_FILES['file']['tmp_name']);

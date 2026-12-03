@@ -336,7 +336,7 @@ function CaseTasksTab({ caseId, caseAssignee, officers, currentUser, role }) {
 
   const tasks = data?.tasks || [];
   const proposals = data?.proposals || [];
-  const canManage = ['admin','dir_legal','dir_admin'].includes(role);
+  const canManage = ['admin','dir_legal','dir_legal2','dir_legal3','dir_admin'].includes(role);
 
   // map proposal ล่าสุดต่อ from_task_no
   const propByFrom = {};

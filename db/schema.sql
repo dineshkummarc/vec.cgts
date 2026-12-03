@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS users (
   password_hash VARCHAR(255) NOT NULL,
   display_name  VARCHAR(200) NOT NULL,
   email         VARCHAR(200) DEFAULT NULL,
-  role             ENUM('officer','clerk','head_secretary','dir_legal','dir_admin','secretary','deputy_secretary','admin') DEFAULT NULL,
+  role             ENUM('officer','clerk','head_secretary','dir_legal','dir_legal2','dir_legal3','dir_admin','secretary','deputy_secretary','admin') DEFAULT NULL,
   init             VARCHAR(10)  DEFAULT NULL,
   job_title        VARCHAR(200) DEFAULT NULL,
   group_name       VARCHAR(200) DEFAULT NULL,

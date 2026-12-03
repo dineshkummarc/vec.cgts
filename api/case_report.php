@@ -148,7 +148,7 @@ if ($action === 'report_send') {
 if ($action === 'revise') {
     if (!in_array('report_sent_at', $caseCols) || !in_array('lawyer_id', $caseCols)) err('ระบบยังไม่รองรับการส่งกลับให้แก้ไข', 409);
     $leader = groupLeaderUserId($db, $case['assigned_group'] ?? null);
-    if ((int)$leader !== (int)$auth['id'] && !in_array($auth['role'], ['admin', 'dir_legal'], true)) err('เฉพาะผู้อำนวยการกลุ่มที่รับผิดชอบเรื่องนี้', 403);
+    if ((int)$leader !== (int)$auth['id'] && !in_array($auth['role'], ['admin', 'dir_legal','dir_legal2','dir_legal3'], true)) err('เฉพาะผู้อำนวยการกลุ่มที่รับผิดชอบเรื่องนี้', 403);
     if (empty($case['report_sent_at'])) err('ยังไม่มีรายงานที่ส่งมา หรือส่งกลับให้แก้ไขไปแล้ว', 409);
     if (in_array($case['status'], ['closed', 'rejected'], true)) err('เรื่องนี้สิ้นสุดแล้ว', 409);
     $done = $db->prepare("SELECT 1 FROM case_events WHERE case_id = ? AND title IN ('ผอ.กลุ่มส่งรายงานให้ธุรการ','ผอ.กลุ่มเสนอรายงานถึง ผอ.สำนัก','หัวหน้าธุรการเสนอรายงานถึง ผอ.สำนัก')

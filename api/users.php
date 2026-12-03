@@ -80,14 +80,14 @@ if ($method === 'POST' && !isset($_GET['action'])) {
     if ($display_name === '') err('กรุณาระบุชื่อแสดง (หรือเลือกบุคลากรที่เชื่อมโยง)');
     if (strlen($password) < 6) err('รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร');
 
-    $validRoles = ['officer','clerk','head_secretary','dir_legal','dir_admin','secretary','deputy_secretary','admin'];
+    $validRoles = ['officer','clerk','head_secretary','dir_legal','dir_legal2','dir_legal3','dir_admin','secretary','deputy_secretary','admin'];
     $role = ($role === '' || $role === null) ? null : $role;
     if ($role !== null && !in_array($role, $validRoles)) err('role ไม่ถูกต้อง');
 
     // ป้องกัน non-admin สร้าง admin
     if ($role === 'admin' && $actor['role'] !== 'admin') err('ไม่มีสิทธิ์สร้างบัญชี admin', 403);
     // dir_legal สร้างได้เฉพาะ officer / head_secretary / null
-    if ($actor['role'] === 'dir_legal' && !in_array($role, ['officer','head_secretary',null])) err('ไม่มีสิทธิ์กำหนด role นี้', 403);
+    if (is_dir_legal($actor['role']) && !in_array($role, ['officer','head_secretary',null])) err('ไม่มีสิทธิ์กำหนด role นี้', 403);
 
     $hash = password_hash($password, PASSWORD_BCRYPT, ['cost' => 12]);
 
@@ -108,7 +108,7 @@ if ($method === 'POST' && !isset($_GET['action'])) {
     }
     $extra = array_values(array_filter(user_roles_parse($b['extra_roles'] ?? []), fn($r) => $r !== $role
         && ($r !== 'admin' || $actor['role'] === 'admin')
-        && ($actor['role'] !== 'dir_legal' || in_array($r, ['officer','head_secretary'], true))));
+        && (!is_dir_legal($actor['role']) || in_array($r, ['officer','head_secretary'], true))));
     if ($extra) {
         try { $db->prepare('UPDATE users SET extra_roles=? WHERE id=?')->execute([implode(',', $extra), $newId]); } catch (Throwable) {}
     }
@@ -165,10 +165,10 @@ if ($method === 'PATCH' && $id) {
     foreach ($allowed as $col) {
         if (!array_key_exists($col, $b)) continue;
         if ($col === 'role') {
-            $validRoles = ['officer','clerk','head_secretary','dir_legal','dir_admin','secretary','deputy_secretary','admin'];
+            $validRoles = ['officer','clerk','head_secretary','dir_legal','dir_legal2','dir_legal3','dir_admin','secretary','deputy_secretary','admin'];
             if ($b[$col] !== null && $b[$col] !== '' && !in_array($b[$col], $validRoles)) err('role ไม่ถูกต้อง');
             if ($b[$col] === 'admin' && $actor['role'] !== 'admin') err('ไม่มีสิทธิ์ตั้ง role admin', 403);
-            if ($actor['role'] === 'dir_legal' && !in_array($b[$col], ['officer','head_secretary',''])) err('ไม่มีสิทธิ์กำหนด role นี้', 403);
+            if (is_dir_legal($actor['role']) && !in_array($b[$col], ['officer','head_secretary',''])) err('ไม่มีสิทธิ์กำหนด role นี้', 403);
             $b[$col] = ($b[$col] === '' || $b[$col] === null) ? null : $b[$col];
             // ถ้า role=NULL แต่ column ยังไม่ nullable (migration [15] ยังไม่รัน) → skip
             if ($b[$col] === null) {
@@ -185,7 +185,7 @@ if ($method === 'PATCH' && $id) {
     if (array_key_exists('extra_roles', $b)) {
         $extra = user_roles_parse($b['extra_roles'] ?? []);
         if (in_array('admin', $extra, true) && $actor['role'] !== 'admin') err('ไม่มีสิทธิ์ตั้ง role admin', 403);
-        if ($actor['role'] === 'dir_legal' && array_diff($extra, ['officer','head_secretary'])) err('ไม่มีสิทธิ์กำหนด role นี้', 403);
+        if (is_dir_legal($actor['role']) && array_diff($extra, ['officer','head_secretary'])) err('ไม่มีสิทธิ์กำหนด role นี้', 403);
         $primary = array_key_exists('role', $b) ? $b['role'] : null;
         $extra = array_values(array_filter($extra, fn($r) => $r !== $primary));
         $sets[] = '`extra_roles` = ?';
@@ -279,7 +279,7 @@ if ($method === 'POST' && ($_GET['action'] ?? '') === 'import_csv') {
     $header = array_map(fn($h) => strtolower(trim((string)$h)), $header);
     if (!in_array('username', $header, true)) err('ไม่พบคอลัมน์ username ในแถวหัวตาราง');
 
-    $validRoles = ['officer','clerk','head_secretary','dir_legal','dir_admin','secretary','deputy_secretary','admin'];
+    $validRoles = ['officer','clerk','head_secretary','dir_legal','dir_legal2','dir_legal3','dir_admin','secretary','deputy_secretary','admin'];
     $officers = [];
     foreach ($db->query('SELECT id, name, init, job_title, group_name FROM officers')->fetchAll() as $o) $officers[$o['id']] = $o;
     $existing = [];
@@ -325,7 +325,7 @@ if ($method === 'POST' && ($_GET['action'] ?? '') === 'import_csv') {
         $role = ($r['role'] ?? '') !== '' ? $r['role'] : null;
         if ($role !== null && !in_array($role, $validRoles, true)) { $fail("role ไม่ถูกต้อง: {$role}"); continue; }
         if ($role === 'admin' && $actor['role'] !== 'admin') { $fail('ไม่มีสิทธิ์สร้างบัญชี admin'); continue; }
-        if ($actor['role'] === 'dir_legal' && !in_array($role, ['officer','head_secretary',null], true)) { $fail('ไม่มีสิทธิ์กำหนด role นี้'); continue; }
+        if (is_dir_legal($actor['role']) && !in_array($role, ['officer','head_secretary',null], true)) { $fail('ไม่มีสิทธิ์กำหนด role นี้'); continue; }
 
         $password = ($r['password'] ?? '') !== '' ? $r['password'] : $defaultPwd;
         if (strlen($password) < 6) { $fail('รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร (หรือกำหนดรหัสผ่านเริ่มต้น)'); continue; }

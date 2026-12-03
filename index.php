@@ -57,7 +57,7 @@ if (!empty($_SESSION['user_id'])) {
         if ($initialUser) {
             // ── รวบรวมบทบาทจากทุกแหล่ง แล้วเลือกบทบาทที่มีสิทธิ์สูงสุด ──
             //   (1) บทบาทส่วนตัว  (2) บทบาทของกลุ่มที่สังกัด (ทุกกลุ่ม)  (3) บทบาทหัวหน้ากลุ่มที่ได้รับแต่งตั้ง
-            $ROLE_ORDER = ['officer','clerk','head_secretary','dir_legal','dir_admin','secretary','deputy_secretary','admin'];
+            $ROLE_ORDER = ['officer','clerk','head_secretary','dir_legal','dir_legal2','dir_legal3','dir_admin','secretary','deputy_secretary','admin'];
             $candidates = [];
             if ($initialUser['role']) $candidates[] = $initialUser['role'];
 

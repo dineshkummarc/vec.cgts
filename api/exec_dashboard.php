@@ -6,7 +6,7 @@
 require_once __DIR__ . '/_common.php';
 
 $actor = require_auth();
-if (!in_array($actor['role'], ['admin','dir_legal','dir_admin','deputy_secretary','secretary'])) {
+if (!in_array($actor['role'], ['admin','dir_legal','dir_legal2','dir_legal3','dir_admin','deputy_secretary','secretary'])) {
     err('ไม่มีสิทธิ์เข้าถึง', 403);
 }
 

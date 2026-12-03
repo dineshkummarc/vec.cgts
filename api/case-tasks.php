@@ -47,7 +47,7 @@ if ($method === 'GET') {
 
 /* ====== POST ?action=init — สร้างรายการงาน 5 งาน ====== */
 if ($method === 'POST' && $action === 'init') {
-    if (!in_array($auth['role'], ['admin','dir_legal','dir_admin'])) err('ไม่มีสิทธิ์', 403);
+    if (!in_array($auth['role'], ['admin','dir_legal','dir_legal2','dir_legal3','dir_admin'])) err('ไม่มีสิทธิ์', 403);
 
     $body = json_decode(file_get_contents('php://input'), true) ?? [];
     $cid  = trim($body['case_id']    ?? '');
@@ -126,7 +126,7 @@ if ($method === 'POST' && $action === 'complete' && $id > 0) {
 
 /* ====== POST ?action=approve&proposal_id=xxx — อนุมัติ/เปลี่ยนแปลง ====== */
 if ($method === 'POST' && $action === 'approve' && $pid > 0) {
-    if (!in_array($auth['role'], ['admin','dir_legal','dir_admin'])) err('ไม่มีสิทธิ์', 403);
+    if (!in_array($auth['role'], ['admin','dir_legal','dir_legal2','dir_legal3','dir_admin'])) err('ไม่มีสิทธิ์', 403);
 
     $pStmt = $db->prepare('SELECT * FROM case_task_proposals WHERE id = ?');
     $pStmt->execute([$pid]);

@@ -123,7 +123,8 @@ HTML;
 $active_statuses = "('received','screening','case','assigned','investigating','reporting')";
 
 $cases = $db->query("
-    SELECT c.id, c.subject, c.due_date, c.assignee_id, c.track, c.cat,
+    SELECT c.id, c.subject, c.due_date, c.assignee_id, c.track, c.cat, c.assigned_group,
+           (SELECT g.leader_id FROM `groups` g WHERE g.name = c.assigned_group LIMIT 1) AS group_leader_id,
            COALESCE(ss.days, 30) AS sla_days
     FROM cases c
     LEFT JOIN sla_settings ss ON ss.track = c.track AND ss.cat = c.cat
@@ -134,7 +135,7 @@ logLine(sprintf('[%s] cron เริ่มทำงาน — %d สำนวน
 
 /* ─── บทบาทสำหรับ escalation ─── */
 $escalateRoles = [
-    'escalate_7'  => ['dir_legal'],
+    'escalate_7'  => ['dir_legal','dir_legal2','dir_legal3'],
     'escalate_15' => ['dir_admin'],
     'escalate_30' => ['secretary', 'deputy_secretary'],
 ];
@@ -232,9 +233,15 @@ foreach ($cases as $c) {
         foreach ($escs as $type) {
             $roles = $escalateRoles[$type];
             $label = ['escalate_7'=>'7','escalate_15'=>'15','escalate_30'=>'30'][$type];
+            // ผอ.กลุ่ม (3 บทบาท): แจ้งเฉพาะ ผอ.กลุ่มของกลุ่มที่รับผิดชอบเรื่อง — ถ้าไม่ทราบกลุ่มจึงแจ้งทุกคน
+            $onlyId = null;
+            if ($type === 'escalate_7' && !empty($c['group_leader_id'])) {
+                foreach ($roles as $r0) foreach (($usersByRole[$r0] ?? []) as $b0) if ((int)$b0['id'] === (int)$c['group_leader_id']) $onlyId = (int)$b0['id'];
+            }
             foreach ($roles as $role) {
                 foreach (($usersByRole[$role] ?? []) as $boss) {
                     $bossId = (int)$boss['id'];
+                    if ($onlyId !== null && $bossId !== $onlyId) continue;
                     $title  = "⚠️ Escalate – สำนวนเกินกำหนด {$overDays} วัน: {$subject}";
                     $body   = "สำนวน {$caseId} เกินกำหนดแล้ว {$overDays} วัน " .
                               "เจ้าหน้าที่: " . ($name ?? 'ไม่ระบุ');

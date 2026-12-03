@@ -7,6 +7,8 @@ const ROLE_BADGE = {
   clerk:            'badge',
   head_secretary:   'badge-ok',
   dir_legal:        'badge-info',
+  dir_legal2:       'badge-info',
+  dir_legal3:       'badge-info',
   dir_admin:        'badge-warn',
   secretary:        'badge-maroon',
   deputy_secretary: 'badge-maroon',
@@ -947,12 +949,12 @@ function UserManagementPage({ currentUser, officers, roleLabels }) {
 
       {modal?.type === 'add' && (
         <UserModal officers={officers} roleLabels={roleLabels} isAdmin={currentUser?.role==='admin'}
-          isDirLegal={currentUser?.role==='dir_legal'}
+          isDirLegal={isDirLegal(currentUser?.role)}
           onSave={handleSave} onClose={() => setModal(null)}/>
       )}
       {modal?.type === 'edit' && (
         <UserModal user={modal.user} officers={officers} roleLabels={roleLabels} isAdmin={currentUser?.role==='admin'}
-          isDirLegal={currentUser?.role==='dir_legal'}
+          isDirLegal={isDirLegal(currentUser?.role)}
           onSave={handleSave} onAvatarChange={handleAvatarChange} onClose={() => setModal(null)}/>
       )}
       {modal?.type === 'bulkReset' && (

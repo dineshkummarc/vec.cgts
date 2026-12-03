@@ -383,7 +383,7 @@ function hs_can_delegate(PDO $db, int $userId): bool
 }
 
 /* ───────── บทบาทเพิ่มเติม (users.extra_roles) — ผู้ใช้ที่มีหลายบทบาท ───────── */
-const USER_ROLE_LIST = ['officer','clerk','head_secretary','dir_legal','dir_admin','secretary','deputy_secretary','admin'];
+const USER_ROLE_LIST = ['officer','clerk','head_secretary','dir_legal','dir_legal2','dir_legal3','dir_admin','secretary','deputy_secretary','admin'];
 
 /** แปลงค่าที่รับมา (array หรือ "a,b") → array บทบาทที่ถูกต้อง ไม่ซ้ำ */
 function user_roles_parse($v): array

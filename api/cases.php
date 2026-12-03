@@ -959,7 +959,7 @@ if ($method === 'PATCH') {
         $lname     = $lrow['lname'] ?: $newLawyer;
         $lnote     = trim($lrow['lawyer_note'] ?? '');
         if ($newLawyer) {
-            $actorLabel = (($auth['role'] ?? '') === 'dir_legal') ? 'ผอ.กลุ่ม' : 'เจ้าหน้าที่ผู้รับผิดชอบ';
+            $actorLabel = is_dir_legal($auth['role'] ?? '') ? 'ผอ.กลุ่ม' : 'เจ้าหน้าที่ผู้รับผิดชอบ';
             $detail = 'ส่งเรื่องให้ ' . $lname . ' ดำเนินการ'
                     . ($lnote !== '' ? ' — ข้อสั่งการ: ' . $lnote : '');
 

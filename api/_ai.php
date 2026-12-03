@@ -296,7 +296,7 @@ function ai_tool_defs(string $role, array $ctx): array {
         ai_tool('create_todo', 'เพิ่มรายการที่ต้องทำให้ผู้ใช้ (ระบบจะถามยืนยันจากผู้ใช้ก่อนบันทึก)', ['title' => $s('ชื่องาน'), 'detail' => $s('รายละเอียด (ไม่บังคับ)')], ['title']),
         ai_tool('open_case', 'เปิดหน้ารายละเอียดเรื่องให้ผู้ใช้ดู', ['case_id' => $s('รหัสเรื่อง')], ['case_id']),
     ];
-    if (in_array($role, ['dir_legal', 'dir_admin', 'admin'], true)) {
+    if (in_array($role, ['dir_legal','dir_legal2','dir_legal3', 'dir_admin', 'admin'], true)) {
         $tools[] = ai_tool('list_pending_proposals', 'ข้อเสนอมอบหมายเรื่องที่รอผู้อำนวยการพิจารณา');
     }
     $pages = array_values(array_filter(array_map(fn($p) => is_array($p) ? (string)($p['v'] ?? '') : '', (array)($ctx['pages'] ?? []))));

@@ -1677,7 +1677,7 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
   const [showDelete, setShowDelete] = useState(false);
   const [showCirculate, setShowCirculate] = useState(false);
   const [showSla, setShowSla] = useState(false);
-  const canEditSla = ['admin', 'dir_legal', 'head_secretary'].includes(role);
+  const canEditSla = ['admin', 'dir_legal','dir_legal2','dir_legal3', 'head_secretary'].includes(role);
   const [showPropose, setShowPropose] = useState(false);
   const [markingAssign, setMarkingAssign] = useState(false);
   const [showAssignDone, setShowAssignDone] = useState(false);
@@ -1719,7 +1719,7 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
   if (loading) return <LoadingSpinner/>;
   if (!c) return null;
   const o = officerById(officers, c.assignee);
-  const canAssign = role==="officer" || role==="dir_legal" || role==="dir_admin" || role==="admin";
+  const canAssign = role==="officer" || isDirLegal(role) || role==="dir_admin" || role==="admin";
   const isHeadSec = role==="head_secretary";
   // ผู้ดูเป็นนิติกรผู้ดำเนินการของเรื่องนี้หรือไม่ → ไม่มีอำนาจมอบหมายนิติกรคนอื่น
   const myOid          = currentUser?.officer_id ? String(currentUser.officer_id) : null;
@@ -1734,7 +1734,7 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
   const leadTitle    = isGeneral ? 'หัวหน้าธุรการ'      : 'ผอ.กลุ่ม';
   const workerTitle  = isGeneral ? 'เจ้าหน้าที่ธุรการ'   : 'นิติกร';
   // หัวหน้ากลุ่มของสายเรื่องนี้ (สาย general = head_secretary ทำหน้าที่แทน ผอ.กลุ่ม)
-  const isGroupLead  = role==="dir_legal" || role==="admin" || (isGeneral && role==="head_secretary");
+  const isGroupLead  = isDirLegal(role) || role==="admin" || (isGeneral && role==="head_secretary");
   // สถานะขั้น SLA (ใช้คุมปุ่มสายรายงาน)
   const stepStatus = (k) => (c.steps||[]).find(s=>s.step_key===k)?.ev_status || 'pending';
   const investigateDone   = stepStatus(kInvestigate) === 'done';

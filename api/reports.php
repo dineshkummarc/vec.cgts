@@ -6,7 +6,7 @@
 require_once __DIR__ . '/_common.php';
 
 $auth = require_auth();
-if (!in_array($auth['role'], ['admin','dir_legal','dir_admin','secretary','deputy_secretary'], true)) {
+if (!in_array($auth['role'], ['admin','dir_legal','dir_legal2','dir_legal3','dir_admin','secretary','deputy_secretary'], true)) {
     err('Forbidden', 403);
 }
 $db     = getDB();

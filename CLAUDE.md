@@ -79,7 +79,7 @@ Roles (ENUM in `users.role`):
 |---|---|
 | `officer` / `secretary` | Only sees cases **assigned to their own officer_id** |
 | `head_secretary` | Sees only **unassigned** cases; can propose assignment to dir_legal via `/api/proposals.php` |
-| `dir_legal` | All cases; approves proposals from head_secretary; can manage officer/head_secretary users |
+| `dir_legal`, `dir_legal2`, `dir_legal3` | ผอ.กลุ่ม (same level, different work group — the group comes from `groups.leader_id`). All cases; approves proposals from head_secretary; can manage officer/head_secretary users. Check with `is_dir_legal()` (PHP) / `isDirLegal()` (JS), never `=== 'dir_legal'` |
 | `dir_admin`, `deputy_secretary`, `secretary` | All cases (exec dashboard view) |
 | `admin` | Full access including user/officer/lookup management |
 

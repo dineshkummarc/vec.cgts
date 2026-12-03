@@ -332,15 +332,21 @@ const DEFAULT_ROLE_LABELS = {
   clerk:            'ธุรการ',
   head_secretary:   'หัวหน้าธุรการ',
   dir_legal:        'ผอ.กลุ่มนิติการ',
+  dir_legal2:       'ผอ.กลุ่มนิติกรรมสัญญาและคดี',
+  dir_legal3:       'ผอ.กลุ่มวินัย อุทธรณ์ ร้องทุกข์',
   dir_admin:        'ผอ.' + officeName(),
   secretary:        'เลขาธิการ สอศ.',
   deputy_secretary: 'รองเลขาธิการ สอศ.',
   admin:            'ผู้ดูแลระบบ',
 };
-const ROLE_ORDER = ['officer','clerk','head_secretary','dir_legal','dir_admin','secretary','deputy_secretary','admin'];
+const ROLE_ORDER = ['officer','clerk','head_secretary','dir_legal','dir_legal2','dir_legal3','dir_admin','secretary','deputy_secretary','admin'];
+/* ผอ.กลุ่ม 3 บทบาท ระดับเดียวกัน ต่างกันที่กลุ่มงาน (กลุ่มที่ดูแลกำหนดจากหัวหน้ากลุ่ม) */
+const DIR_LEGAL_ROLES = ['dir_legal','dir_legal2','dir_legal3'];
+function isDirLegal(role) { return DIR_LEGAL_ROLES.includes(role); }
 function roleLabel(role, rl) { if (!role) return 'ไม่กำหนดบทบาท'; return (rl && rl[role]) || DEFAULT_ROLE_LABELS[role] || role; }
 
 Object.assign(window, {
+  DIR_LEGAL_ROLES, isDirLegal,
   React, useState, useEffect, useRef, useMemo, useCallback, createContext, useContext,
   Icon, P, STATUS, STEPS, TRACKS, CHANNELS, CLASS,
   api, apiFetch, officerById, thDate, StatusBadge, SLAText, PriBadge, LoadingSpinner, avatarUrl,

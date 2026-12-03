@@ -30,7 +30,7 @@ function triggerCalendarNotifs(PDO $db): void {
     ")->fetchAll();
 
     // supervisors (dir_legal, dir_admin)
-    $supIds = $db->query("SELECT id FROM users WHERE role IN ('dir_legal','dir_admin') AND active=1")
+    $supIds = $db->query("SELECT id FROM users WHERE role IN ('dir_legal','dir_legal2','dir_legal3','dir_admin') AND active=1")
                  ->fetchAll(PDO::FETCH_COLUMN);
 
     $notifIns = $db->prepare("INSERT IGNORE INTO notifications (user_id,case_id,notif_type,title,body) VALUES (?,?,?,?,?)");
@@ -163,7 +163,7 @@ if ($method === 'POST' && ($_GET['action'] ?? '') === 'sync_sla') {
     $filterOid = null; $filterGrp = null;
     if ($currentRole === 'officer') {
         $filterOid = $currentOfficerId;
-    } elseif ($currentRole === 'dir_legal') {
+    } elseif (is_dir_legal($currentRole)) {
         $filterGrp = $currentGroupName;
     }
     $count = syncAllSlaCalEvents($db, (int)$auth['id'], $filterOid, $filterGrp);
@@ -187,7 +187,7 @@ if ($method === 'GET' && !$id) {
     if ($currentRole === 'officer') {
         // เจ้าหน้าที่เห็นแค่ปฏิทินตัวเอง
         $filterOfficerId = $currentOfficerId;
-    } elseif ($currentRole === 'dir_legal') {
+    } elseif (is_dir_legal($currentRole)) {
         // หัวหน้ากลุ่มเห็นแค่ officer ใน group เดียวกัน
         $filterGroupName = $currentGroupName;
         // ถ้าเลือก officer เฉพาะคน ตรวจว่าอยู่ใน group เดียวกัน
@@ -294,7 +294,7 @@ if ($method === 'GET' && !$id) {
     // รายชื่อ officers ที่ผู้ใช้นี้มีสิทธิ์ดู (สำหรับ dropdown ใน frontend)
     if ($currentRole === 'officer') {
         $visOfficers = [];
-    } elseif ($currentRole === 'dir_legal') {
+    } elseif (is_dir_legal($currentRole)) {
         $voStmt = $db->prepare("SELECT id, name, init FROM officers WHERE group_name=? AND active=1 ORDER BY name");
         $voStmt->execute([$currentGroupName]);
         $visOfficers = $voStmt->fetchAll();

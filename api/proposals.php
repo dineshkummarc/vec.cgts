@@ -8,7 +8,7 @@ $db     = getDB();
 
 /* ====== GET /api/proposals.php — รายการข้อเสนอรอการอนุมัติ (dir_legal / admin) ====== */
 if ($method === 'GET') {
-    if (!in_array($auth['role'], ['admin','dir_legal','dir_admin'], true)) err('Forbidden', 403);
+    if (!in_array($auth['role'], ['admin','dir_legal','dir_legal2','dir_legal3','dir_admin'], true)) err('Forbidden', 403);
 
     $caseId = trim($_GET['case_id'] ?? '');
     // lawyer_id อาจยังไม่ได้ migrate
@@ -104,7 +104,7 @@ if ($method === 'POST') {
 
 /* ====== PATCH /api/proposals.php?id= — dir_legal อนุมัติ / เปลี่ยน ====== */
 if ($method === 'PATCH') {
-    if (!in_array($auth['role'], ['admin','dir_legal','dir_admin'], true)) err('Forbidden', 403);
+    if (!in_array($auth['role'], ['admin','dir_legal','dir_legal2','dir_legal3','dir_admin'], true)) err('Forbidden', 403);
 
     $b      = json_decode(file_get_contents('php://input'), true) ?? [];
     $action = $b['action'] ?? 'approve'; // 'approve' | 'change' | 'update_note'

@@ -82,7 +82,7 @@ function userMustChangePassword(PDO $db, int $userId): bool {
 
 function require_user_manager(): array {
     $u = require_auth();
-    if ($u['role'] !== 'admin' && $u['role'] !== 'dir_legal' && empty($_SESSION['can_manage_users'])) {
+    if ($u['role'] !== 'admin' && !is_dir_legal($u['role']) && empty($_SESSION['can_manage_users'])) {
         err('Forbidden', 403);
     }
     return $u;
@@ -207,7 +207,11 @@ function slaKeyForCase(PDO $db, string $caseId, string $key): string {
 }
 
 /** บทบาทที่ตั้งค่า SLA ของระบบ และปรับ SLA รายเรื่องได้ */
-const SLA_EDIT_ROLES = ['admin', 'dir_legal', 'head_secretary'];
+/** ผอ.กลุ่ม — 3 บทบาทระดับเดียวกัน ต่างกันที่กลุ่มงาน (กลุ่มที่ดูแลกำหนดจาก groups.leader_id) */
+const DIR_LEGAL_ROLES = ['dir_legal', 'dir_legal2', 'dir_legal3'];
+function is_dir_legal(?string $role): bool { return in_array($role, DIR_LEGAL_ROLES, true); }
+
+const SLA_EDIT_ROLES = ['admin', 'dir_legal', 'dir_legal2', 'dir_legal3', 'head_secretary'];
 
 /** SLA เฉพาะเรื่อง {step_key: วัน} — ว่าง = ใช้ค่าเริ่มต้นของระบบ */
 function case_sla_overrides(PDO $db, string $caseId): array {
@@ -222,7 +226,7 @@ function case_sla_overrides(PDO $db, string $caseId): array {
     } catch (Throwable) { return []; }
 }
 
-const ROLE_PRIORITY = ['officer','clerk','head_secretary','dir_legal','dir_admin','secretary','deputy_secretary','admin'];
+const ROLE_PRIORITY = ['officer','clerk','head_secretary','dir_legal','dir_legal2','dir_legal3','dir_admin','secretary','deputy_secretary','admin'];
 
 /**
  * getRoleCandidates — รวมบทบาทจากทุกแหล่ง คืนเป็น array (ไม่ซ้ำ) เรียงจากสิทธิ์สูง→ต่ำ

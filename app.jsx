@@ -408,7 +408,7 @@ function AdminLogin({ go, onLogin }) {
 /* ---------------- Admin shell ---------------- */
 
 function canManageUsers(user) {
-  return user?.role === 'admin' || user?.role === 'dir_legal' || !!user?.can_manage_users;
+  return user?.role === 'admin' || isDirLegal(user?.role) || !!user?.can_manage_users;
 }
 
 /* เมนู "หนังสือเวียน" ให้ทุกบทบาท — แทรกถัดจากเมนูแรก (แดชบอร์ด/ภาพรวม) */
@@ -473,7 +473,7 @@ function navForRole(role, counts, user) {
     {v:"audit-log", ic:"shieldCheck", l:"บันทึกการใช้งาน (Audit log)"},
     ...(user?.leader_of_group ? [{sec:"กลุ่ม"},{v:"my-group",ic:"users",l:"กลุ่มของฉัน"}] : []),
   ];
-  if (role === "dir_legal") return [
+  if (isDirLegal(role)) return [
     {v:"exec",      ic:"pie",      l:"Dashboard ผู้บริหาร"},
     {v:"dashboard", ic:"gavel",    l:"ภาพรวมกลุ่ม"},
     {sec:"การดำเนินงาน"},
@@ -981,7 +981,7 @@ function NotificationBell({ onOpenCase, onOpenCircular }) {
 
 function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
   const role = user.role;
-  const execRoles = ['dir_legal','dir_admin','deputy_secretary','secretary'];
+  const execRoles = ['dir_legal','dir_legal2','dir_legal3','dir_admin','deputy_secretary','secretary'];
   const [view, setView] = useState(execRoles.includes(role) ? "exec" : "dashboard");
   const [sel,  setSel]              = useState(null);
   const [cases, setCases]           = useState([]);
@@ -998,7 +998,7 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
   }, []);
 
   useEffect(() => {
-    if (role === 'dir_legal' || role === 'dir_admin' || role === 'admin') {
+    if (isDirLegal(role) || role === 'dir_admin' || role === 'admin') {
       api.getAssignProposals().then(setPendingProposals).catch(() => {});
     }
   }, [role]);
@@ -1023,7 +1023,7 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
       ? cases.filter(c => !['investigating','reporting','closed','rejected'].includes(c.status)).length
       : cases.filter(c=>["received","screening"].includes(c.status)).length,
     completedQ: cases.filter(c => c.status === 'closed' && !c.has_archive).length,
-    pendingProposals: role === 'dir_legal'
+    pendingProposals: isDirLegal(role)
       ? cases.filter(c => {
           const myGroups = (user?.leader_groups || []).map(g => g.name);
           return (c.group_recv_no && (myGroups.includes(c.assigned_group) || (c.co_groups || []).some(g => myGroups.includes(g)))) ||
@@ -1064,13 +1064,13 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
   if (loading) {
     content = <LoadingSpinner/>;
   } else if (view === "case-detail") {
-    content = <CaseDetail cid={sel} cases={cases} officers={officers} back={()=>setView(detailFrom || (role==="dir_legal" ? "proposals" : "cases"))} updateCase={updateCase} role={role}
+    content = <CaseDetail cid={sel} cases={cases} officers={officers} back={()=>setView(detailFrom || (isDirLegal(role) ? "proposals" : "cases"))} updateCase={updateCase} role={role}
       currentUser={user} onCaseDeleted={id=>setCases(cs=>cs.filter(c=>c.id!==id))} onRefresh={refreshCases} onOpenCase={openCase}/>;
   } else if (view === "exec") {
     content = <ExecDashboard currentUser={user} onOpenCase={openCase}/>;
   } else if (view === "proposals") {
     const canApproveProposals = role === "dir_admin" || role === "admin";
-    if (role === "dir_legal") {
+    if (isDirLegal(role)) {
       // นิติการ: เห็นเรื่องที่ clerk เกษียนเข้ากลุ่มที่ตนเป็นหัวหน้า + เรื่องที่ถูกมอบหมายเป็นนิติกร
       const myGroups = (user?.leader_groups || []).map(g => g.name);
       const myCases = (cases || []).filter(c =>
@@ -1097,7 +1097,7 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
       : role === "head_secretary"
       ? <HeadSecretaryDashboard cases={cases} officers={officers} openCase={openCase} setView={setView}
           onProposed={() => refreshCases()}/>
-      : role === "dir_legal"
+      : isDirLegal(role)
       ? <DirLegalDashboard cases={cases} officers={officers} openCase={openCase} setView={setView}/>
       : <DirAdminDashboard cases={cases} officers={officers} setView={setView}/>;
   } else if (view === "cases") {
@@ -1134,7 +1134,7 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
     content = <RoleLabelsPage roleLabels={roleLabels} onUpdate={setRoleLabels}/>;
   } else if (view === "todos") {
     content = <TodoPage/>;
-  } else if (view === "sla" && (role === "admin" || role === "dir_legal" || role === "head_secretary")) {
+  } else if (view === "sla" && (role === "admin" || isDirLegal(role) || role === "head_secretary")) {
     content = <SlaSettingsPage currentUser={user}/>;
   } else if (view === "system" && role === "admin") {
     content = <SystemSettingsPage/>;

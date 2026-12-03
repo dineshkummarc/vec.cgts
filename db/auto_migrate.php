@@ -12,7 +12,7 @@
  * ย้าย/แปลงข้อมูล: เขียนไฟล์ .sql ที่รันซ้ำได้ ใส่ใน $CGTS_DATA_MIGRATIONS แล้วเปลี่ยน CGTS_SCHEMA_VER
  */
 
-const CGTS_SCHEMA_VER = '2026-12-03q'; // q: ai_providers.model_caps (ความสามารถโมเดล แชต/อ่านรูป/OCR)
+const CGTS_SCHEMA_VER = '2026-12-03r'; // r: บทบาท ผอ.กลุ่ม dir_legal2 / dir_legal3
 
 const CGTS_DATA_MIGRATIONS = [
     'add_must_change_password.sql', // users.email, must_change_password, group_members, notifications
@@ -20,6 +20,7 @@ const CGTS_DATA_MIGRATIONS = [
     'migrate_seed_groups.sql',      // สร้างกลุ่ม + สมาชิกจาก group_name (ครั้งเดียว)
     'migrate_dedupe_lookups.sql',   // ลบรายการอ้างอิงที่ซ้ำ
     'migrate_tz_utc_shift.sql',     // เวลาที่บันทึกเป็น UTC ก่อนตั้ง time zone +07:00 (ครั้งเดียว)
+    'add_dir_legal_groups.sql',     // บทบาท ผอ.กลุ่ม dir_legal2 / dir_legal3
 ];
 
 /** แยก CREATE TABLE ใน schema.sql → [ table => ['columns' => [name => definition], 'create' => sql] ] ตามลำดับไฟล์ */

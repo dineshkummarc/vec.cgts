@@ -213,6 +213,8 @@ ON DUPLICATE KEY UPDATE sort_order=VALUES(sort_order);
 INSERT INTO role_labels (role, label) VALUES
 ('officer',          'เจ้าหน้าที่นิติการ / ธุรการ'),
 ('dir_legal',        'ผอ.กลุ่มนิติการ'),
+('dir_legal2',       'ผอ.กลุ่มนิติกรรมสัญญาและคดี'),
+('dir_legal3',       'ผอ.กลุ่มวินัย อุทธรณ์ ร้องทุกข์'),
 ('dir_admin',        'ผอ.สำนักนิติการ'),
 ('secretary',        'เลขาธิการ สอศ.'),
 ('deputy_secretary', 'รองเลขาธิการ สอศ.'),
