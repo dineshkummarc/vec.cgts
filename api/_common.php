@@ -1,6 +1,12 @@
 <?php
 // ใช้ร่วมกันใน API ทุกไฟล์
 date_default_timezone_set('Asia/Bangkok');
+if (!is_file(__DIR__ . '/../config/db.php')) {
+    http_response_code(503);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(['error' => 'ระบบยังไม่ได้ติดตั้ง — กรุณาเปิด install.php', 'not_installed' => true], JSON_UNESCAPED_UNICODE);
+    exit;
+}
 require_once __DIR__ . '/../config/db.php';
 
 if (session_status() === PHP_SESSION_NONE) {

@@ -1,5 +1,11 @@
 <?php
 date_default_timezone_set('Asia/Bangkok');
+
+// ยังไม่ได้ติดตั้ง (ไม่มี config/db.php ซึ่ง installer เป็นผู้สร้าง) → ส่งไปหน้าติดตั้งอัตโนมัติ
+if (!is_file(__DIR__ . '/config/db.php')) {
+    header('Location: install.php', true, 302);
+    exit;
+}
 require_once __DIR__ . '/config/db.php';
 
 if (session_status() === PHP_SESSION_NONE) {
