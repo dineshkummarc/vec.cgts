@@ -2495,6 +2495,7 @@ function ViewReportModal({ c, close }) {
   useEffect(() => { api.getCase(c.id).then(setFull).catch(()=>{}); }, [c.id]);
   const isGen = full.work_track === 'general';
   const files = full.files || [];
+  const [preview, setPreview] = useState(null);   // {url, filename} — เปิดดูรูป/PDF ในหน้าต่าง
   return (
     <div className="overlay">
       <div className="modal" onClick={e=>e.stopPropagation()}>
@@ -2518,12 +2519,21 @@ function ViewReportModal({ c, close }) {
                   {files.map((f,i)=>{
                     const base = window.__APP_BASE__ || '';
                     const url  = f.sn ? base + '/api/file.php?case=' + encodeURIComponent(f.sn) : null;
+                    const ext  = ((f.sn || f.n || '').match(/\.([a-z0-9]+)$/i) || [,''])[1].toLowerCase();
+                    const name = (f.n && f.n.replace(/^\.[a-z0-9]+$/i, '')) ? f.n : ('ไฟล์แนบ ' + (i+1) + (ext ? '.' + ext : ''));
+                    const isImg = /^(jpe?g|png|gif|webp|bmp)$/.test(ext);
+                    const canView = url && (isImg || ext === 'pdf');
+                    const open = () => canView && setPreview({ url: url + '&inline=1', filename: name.match(/\.[a-z0-9]+$/i) ? name : name + '.' + ext });
                     return (
-                      <div key={i} className="vcenter" style={{gap:6,background:'var(--surface-2)',borderRadius:6,padding:'6px 10px',fontSize:13}}>
-                        <Icon name="file" style={{width:15,height:15}}/>
-                        <span style={{flex:1,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{f.n}</span>
-                        <span className="faint tiny">{f.s}</span>
-                        {url && <a href={url} download={f.n} className="icon-btn" style={{width:26,height:26,display:'flex',alignItems:'center',justifyContent:'center'}} title="ดาวน์โหลด"><Icon name="download" style={{width:13,height:13}}/></a>}
+                      <div key={i} className="vcenter" style={{gap:8,background:'var(--surface-2)',borderRadius:6,padding:'6px 10px',fontSize:13}}>
+                        {isImg && url
+                          ? <img src={url + '&inline=1'} alt="" loading="lazy" onClick={open} style={{width:40,height:40,objectFit:'cover',borderRadius:5,border:'1px solid var(--line)',cursor:'pointer',flexShrink:0}}/>
+                          : <Icon name="file" style={{width:15,height:15,color: ext === 'pdf' ? '#ef4444' : undefined,flexShrink:0}}/>}
+                        <span onClick={open} title={canView ? 'คลิกเพื่อเปิดดู' : undefined}
+                          style={{flex:1,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',cursor: canView ? 'pointer' : undefined,color: canView ? 'var(--accent)' : undefined}}>{name}</span>
+                        {f.s && <span className="faint tiny">{f.s}</span>}
+                        {canView && <button type="button" className="icon-btn" style={{width:26,height:26}} title={isImg ? 'ดูรูปภาพ' : 'ดูไฟล์ PDF'} onClick={open}><Icon name="eye" style={{width:13,height:13}}/></button>}
+                        {url && <a href={url} download={name} className="icon-btn" style={{width:26,height:26,display:'flex',alignItems:'center',justifyContent:'center'}} title="ดาวน์โหลด"><Icon name="download" style={{width:13,height:13}}/></a>}
                       </div>
                     );
                   })}
@@ -2534,6 +2544,7 @@ function ViewReportModal({ c, close }) {
           <button className="btn btn-primary" onClick={close}>ปิด</button>
         </div>
       </div>
+      {preview && <PdfModal url={preview.url} filename={preview.filename} onClose={()=>setPreview(null)}/>}
     </div>
   );
 }

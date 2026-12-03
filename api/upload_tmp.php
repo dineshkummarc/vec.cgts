@@ -5,7 +5,7 @@ require_auth();
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') err('Method not allowed', 405);
 
 $file     = upload_take('file');
-$origName = basename($file['name']);
+$origName = upload_orig_name((string)$file['name']);
 
 
 $ext = strtolower(pathinfo($origName, PATHINFO_EXTENSION));

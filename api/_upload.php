@@ -51,6 +51,18 @@ function upload_limit_bytes(?PDO $db = null): int
     return $cap > 0 ? min($set, $cap) : $set;
 }
 
+/**
+ * ชื่อไฟล์ต้นฉบับแบบปลอดภัยต่อภาษาไทย — basename() ของ PHP ขึ้นกับ locale
+ * (บนเซิร์ฟเวอร์ locale C อาจตัดอักษรไทยทิ้งจนเหลือชื่อว่าง/".pdf")
+ */
+function upload_orig_name(string $name): string
+{
+    $n = preg_replace('#^.*[\\\\/]#u', '', $name) ?? $name;
+    $n = trim(str_replace(["\0", "\r", "\n"], '', $n));
+    if (!preg_match('//u', $n)) $n = mb_convert_encoding($n, 'UTF-8', 'UTF-8, TIS-620, Windows-874');
+    return mb_substr($n !== '' ? $n : 'document', 0, 255);
+}
+
 function upload_size_label(int $bytes): string
 {
     if ($bytes >= 1048576) return rtrim(rtrim(number_format($bytes / 1048576, 1, '.', ''), '0'), '.') . ' MB';

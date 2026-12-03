@@ -19,7 +19,7 @@ if (!$event) err('ไม่พบ event', 404);
 
 
 $file     = upload_take('file');
-$origName = basename($file['name']);
+$origName = upload_orig_name((string)$file['name']);
 
 
 $ext = strtolower(pathinfo($origName, PATHINFO_EXTENSION));

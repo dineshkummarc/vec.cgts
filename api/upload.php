@@ -15,7 +15,7 @@ if (!$stmt->fetch()) err('ไม่พบสำนวน', 404);
 
 
 $file     = upload_take('file');
-$origName = basename($file['name']);
+$origName = upload_orig_name((string)$file['name']);
 
 
 // whitelist extensions
