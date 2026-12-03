@@ -688,52 +688,41 @@ function CaseListPage({ cases, officers, openCase, title="จัดการเ�
   return (
     <div className="fade-in">
       <PageHead title={title} sub={sub}/>
-      <div className="card card-pad" style={{marginBottom:18}}>
-        {/* แถวค้นหา */}
-        <div className="between" style={{gap:10,flexWrap:"wrap",alignItems:"flex-start"}}>
-          <div style={{position:"relative",flex:1,minWidth:260}}>
-            <Icon name="search" style={{width:17,height:17,position:"absolute",left:13,top:12,color:"var(--ink-3)"}}/>
-            <input className="input" style={{paddingLeft:38}}
-              placeholder="พิมพ์คำค้น คั่นด้วยช่องว่าง เช่น  ละเมิด เชียงใหม่"
-              value={q} onChange={e=>setQ(e.target.value)}/>
+      <div className="fbar-card">
+        <div className="fbar">
+          <div className="fbar-search">
+            <Icon name="search"/>
+            <input className="input" placeholder="ค้นหา — คั่นหลายคำด้วยช่องว่าง" value={q} onChange={e=>setQ(e.target.value)}/>
           </div>
-          <div style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center"}}>
-            <div className="seg">
-              <button className={matchMode==="any"?"active":""} onClick={()=>setMatchMode("any")} title="แสดงผลที่ตรงกับคำใดคำหนึ่ง">บางคำ (OR)</button>
-              <button className={matchMode==="all"?"active":""} onClick={()=>setMatchMode("all")} title="แสดงผลที่ตรงกับทุกคำ">ทุกคำ (AND)</button>
-            </div>
-            <select className="input" style={{width:"auto",minWidth:150}} value={scope} onChange={e=>setScope(e.target.value)}>
-              {scopeOpts.map(([v,l])=><option key={v} value={v}>{l}</option>)}
-            </select>
-            <select className="input" style={{width:"auto",minWidth:190,maxWidth:280}} value={grp} onChange={e=>setGrp(e.target.value)} title="กรองตามกลุ่มงานที่ได้รับมอบหมาย">
-              <option value="all">ทุกกลุ่มงาน</option>
-              {grpOpts.map(g => <option key={g} value={g}>{g} ({grpCount(g)})</option>)}
-              <option value="__none__">ยังไม่ได้มอบหมายกลุ่ม ({grpCount("__none__")})</option>
-            </select>
-            {!lockTrack &&
-              <div className="seg">
-                {[["all","ทุกสาย"],["discipline","ด้านวินัย"],["legal","ด้านกฎหมาย"],["general","บริหารงานทั่วไป"]].map(([v,l])=>
-                  <button key={v} className={track===v?"active":""} onClick={()=>setTrack(v)}>{l}</button>)}
-              </div>}
+          <select className="input" value={scope} onChange={e=>setScope(e.target.value)} title="ค้นหาในฟิลด์">
+            {scopeOpts.map(([v,l])=><option key={v} value={v}>{l}</option>)}
+          </select>
+          <div className="seg" title="วิธีจับคู่คำค้น">
+            <button className={matchMode==="any"?"active":""} onClick={()=>setMatchMode("any")} title="ตรงกับคำใดคำหนึ่ง">OR</button>
+            <button className={matchMode==="all"?"active":""} onClick={()=>setMatchMode("all")} title="ตรงกับทุกคำ">AND</button>
           </div>
+          <select className="input" value={status} onChange={e=>setStatus(e.target.value)} title="สถานะ">
+            {stChips.map(([v,l])=><option key={v} value={v}>{v==="all" ? "ทุกสถานะ" : l} ({v==="all" ? cases.length : cases.filter(c=>c.status===v).length})</option>)}
+          </select>
+          <select className="input" value={grp} onChange={e=>setGrp(e.target.value)} title="กลุ่มงานที่ได้รับมอบหมาย">
+            <option value="all">ทุกกลุ่มงาน</option>
+            {grpOpts.map(g => <option key={g} value={g}>{g} ({grpCount(g)})</option>)}
+            <option value="__none__">ยังไม่ได้มอบหมายกลุ่ม ({grpCount("__none__")})</option>
+          </select>
+          {!lockTrack &&
+            <select className="input" value={track} onChange={e=>setTrack(e.target.value)} title="สายงาน">
+              {[["all","ทุกสายงาน"],["discipline","ด้านวินัย"],["legal","ด้านกฎหมาย"],["general","บริหารงานทั่วไป"]].map(([v,l])=><option key={v} value={v}>{l}</option>)}
+            </select>}
+          <span className="fbar-meta">{list.length} / {cases.length} เรื่อง</span>
+          {(q || status!=="all" || grp!=="all" || (!lockTrack && track!=="all")) &&
+            <button className="btn btn-ghost btn-sm" onClick={()=>{ setQ(""); setStatus("all"); setGrp("all"); if (!lockTrack) setTrack("all"); }}>ล้าง</button>}
         </div>
-        {/* แท็กคำที่กำลังค้น */}
-        {keywords.length > 0 && (
-          <div className="vcenter" style={{gap:6,marginTop:10,flexWrap:"wrap"}}>
-            <span className="faint tiny">คำค้น:</span>
-            {keywords.map((k,i)=>(
-              <span key={i} style={{display:"inline-flex",alignItems:"center",gap:4,background:"var(--accent-bg,rgba(120,20,30,.12))",color:"var(--accent)",borderRadius:4,padding:"2px 8px",fontSize:12,fontWeight:500}}>
-                {k}
-              </span>
-            ))}
-            <span className="faint tiny">— พบ {list.length} เรื่อง ({matchMode==="all"?"ต้องมีทุกคำ":"มีคำใดคำหนึ่ง"})</span>
-            <button className="chip" style={{fontSize:11,padding:"1px 8px"}} onClick={()=>setQ("")}>ล้าง</button>
+        {keywords.length > 1 && (
+          <div className="fbar-tags">
+            <span className="faint tiny">คำค้น ({matchMode==="all"?"ต้องมีทุกคำ":"มีคำใดคำหนึ่ง"}):</span>
+            {keywords.map((k,i)=><span key={i} className="badge badge-maroon" style={{fontSize:11.5}}>{k}</span>)}
           </div>
         )}
-        {/* กรองสถานะ */}
-        <div className="row" style={{gap:8,marginTop:14,flexWrap:"wrap"}}>
-          {stChips.map(([v,l])=><button key={v} className={"chip "+(status===v?"active":"")} onClick={()=>setStatus(v)}>{l}</button>)}
-        </div>
       </div>
 
       <div className="card">

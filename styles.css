@@ -510,3 +510,20 @@ table.tbl tbody tr:last-child td { border-bottom: none; }
 .ai-model-row:hover { background: var(--surface-2); }
 @media (max-width: 560px) { .ai-panel { right: 8px; bottom: 8px; height: calc(100vh - 16px); } .ai-fab { right: 14px; bottom: 14px; } }
 @media print { .ai-fab, .ai-panel { display: none !important; } }
+
+/* ============ แถบตัวกรองแบบกระชับ (ใช้ทุกหน้า) ============ */
+.fbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.fbar-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow-sm); padding: 10px 12px; margin-bottom: 14px; }
+.fbar .input, .fbar .select { height: 36px; padding: 6px 10px; font-size: 13.5px; width: auto; }
+.fbar select.input, .fbar .select { padding-right: 30px; }
+.fbar .fbar-search { position: relative; flex: 1 1 220px; min-width: 180px; }
+.fbar .fbar-search .input { width: 100%; padding-left: 32px; }
+.fbar .fbar-search > svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; color: var(--ink-3); pointer-events: none; }
+.fbar .seg { padding: 2px; }
+.fbar .seg button { padding: 5px 11px; font-size: 12.5px; }
+.fbar .chip { padding: 4px 10px; font-size: 12.5px; }
+.fbar .fbar-lbl { font-size: 12.5px; color: var(--ink-3); white-space: nowrap; }
+.fbar .fbar-meta { margin-left: auto; font-size: 12.5px; color: var(--ink-3); white-space: nowrap; }
+.fbar-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.fbar > select.input, .fbar > .select { flex:0 1 auto; min-width:0; max-width:190px; text-overflow:ellipsis; }
+.fbar > input.input[type="date"] { flex:0 0 auto; width:150px; }

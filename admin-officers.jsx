@@ -545,14 +545,14 @@ function OfficerManagePage({ roleLabels }) {
       </PageHead>
 
       {/* filter bar */}
-      <div className="card" style={{marginBottom:16,padding:'12px 16px'}}>
-        <div className="vcenter" style={{gap:10,flexWrap:'wrap'}}>
-          <div style={{position:'relative',flex:'1 1 200px'}}>
-            <Icon name="search" style={{position:'absolute',left:10,top:'50%',transform:'translateY(-50%)',width:16,height:16,color:'var(--ink-3)'}}/>
-            <input className="input" style={{paddingLeft:34}} placeholder="ค้นหาชื่อ ตำแหน่ง ตัวย่อ…"
+      <div className="fbar-card">
+        <div className="fbar">
+          <div className="fbar-search">
+            <Icon name="search"/>
+            <input className="input" placeholder="ค้นหาชื่อ ตำแหน่ง ตัวย่อ…"
               value={q} onChange={e=>setQ(e.target.value)}/>
           </div>
-          <select className="input" style={{flex:'0 0 220px'}} value={grpFilter} onChange={e=>setGrpFilter(e.target.value)}>
+          <select className="input" style={{maxWidth:240}} value={grpFilter} onChange={e=>setGrpFilter(e.target.value)}>
             <option value="">-- ทุกกลุ่มงาน --</option>
             {groups.map(g=><option key={g} value={g}>{g}</option>)}
           </select>

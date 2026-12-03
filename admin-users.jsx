@@ -892,9 +892,12 @@ function UserManagementPage({ currentUser, officers, roleLabels }) {
       )}
 
       {/* filter bar */}
-      <div className="vcenter" style={{gap:10,marginBottom:16,flexWrap:'wrap'}}>
-        <input className="input" style={{maxWidth:260}} placeholder="ค้นหาชื่อ / username…"
-          value={search} onChange={e=>setSearch(e.target.value)}/>
+      <div className="fbar fbar-card">
+        <div className="fbar-search" style={{flex:'0 1 260px'}}>
+          <Icon name="search"/>
+          <input className="input" placeholder="ค้นหาชื่อ / username…"
+            value={search} onChange={e=>setSearch(e.target.value)}/>
+        </div>
         <select className="input" style={{maxWidth:200}} value={filterRole} onChange={e=>setFilterRole(e.target.value)}>
           <option value="">ทุกบทบาท</option>
           {roleOpts.map(o=><option key={o.v} value={o.v}>{o.l}</option>)}
@@ -1141,50 +1144,40 @@ function AuditLogPage({ role, openCase }) {
         <button className="btn btn-outline btn-sm" onClick={exportCsv} disabled={!total}><Icon name="download"/> ส่งออก CSV</button>
       </PageHead>
 
-      <form className="card" onSubmit={apply} style={{padding:16, marginBottom:14, display:'flex', flexDirection:'column', gap:12}}>
-        <div style={{display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(170px, 1fr))', gap:10}}>
-          <label className="sm">ตั้งแต่วันที่
-            <input className="input" type="date" value={draft.from} onChange={e=>setD('from', e.target.value)}/>
-          </label>
-          <label className="sm">ถึงวันที่
-            <input className="input" type="date" value={draft.to} onChange={e=>setD('to', e.target.value)}/>
-          </label>
-          <label className="sm">ผู้ใช้
-            <select className="input" value={draft.user_id} onChange={e=>setD('user_id', e.target.value)}>
-              <option value="">ทุกคน</option>
-              <option value="none">ไม่ระบุผู้ใช้ (ระบบ/สาธารณะ)</option>
-              {(meta.users || []).map(u => <option key={u.id} value={u.id}>{u.display_name || u.username} ({u.username})</option>)}
-            </select>
-          </label>
-          <label className="sm">การดำเนินการ
-            <select className="input" value={draft.action} onChange={e=>setD('action', e.target.value)}>
-              <option value="">ทุกประเภท</option>
-              {actionOptions.groups.length > 0 && (
-                <optgroup label="กลุ่ม">
-                  {actionOptions.groups.map(p => <option key={p} value={p + '*'}>{AUDIT_GROUP_LABELS[p]} — ทั้งหมด</option>)}
-                </optgroup>
-              )}
-              <optgroup label="รายการ">
-                {actionOptions.list.map(a => <option key={a.action} value={a.action}>{auditActionLabel(a.action)} ({Number(a.n).toLocaleString('th-TH')})</option>)}
+      <form className="fbar-card" onSubmit={apply}>
+        <div className="fbar">
+          <input className="input" type="date" value={draft.from} onChange={e=>setD('from', e.target.value)} title="ตั้งแต่วันที่"/>
+          <span className="fbar-lbl">ถึง</span>
+          <input className="input" type="date" value={draft.to} onChange={e=>setD('to', e.target.value)} title="ถึงวันที่"/>
+          <select className="input" value="" onChange={e=>{ const v=e.target.value; if (v) quickRange(v==='all' ? null : Number(v)); }} title="ช่วงเวลาด่วน">
+            <option value="">ช่วงด่วน…</option>
+            <option value="1">วันนี้</option>
+            <option value="7">7 วัน</option>
+            <option value="30">30 วัน</option>
+            <option value="all">ทั้งหมด</option>
+          </select>
+          <select className="input" style={{maxWidth:220}} value={draft.user_id} onChange={e=>setD('user_id', e.target.value)} title="ผู้ใช้">
+            <option value="">ทุกผู้ใช้</option>
+            <option value="none">ไม่ระบุผู้ใช้ (ระบบ/สาธารณะ)</option>
+            {(meta.users || []).map(u => <option key={u.id} value={u.id}>{u.display_name || u.username} ({u.username})</option>)}
+          </select>
+          <select className="input" style={{maxWidth:240}} value={draft.action} onChange={e=>setD('action', e.target.value)} title="การดำเนินการ">
+            <option value="">ทุกการดำเนินการ</option>
+            {actionOptions.groups.length > 0 && (
+              <optgroup label="กลุ่ม">
+                {actionOptions.groups.map(p => <option key={p} value={p + '*'}>{AUDIT_GROUP_LABELS[p]} — ทั้งหมด</option>)}
               </optgroup>
-            </select>
-          </label>
-          <label className="sm" style={{gridColumn:'span 2'}}>ค้นหา (เลขสำนวน / รายละเอียด / ชื่อ / IP)
-            <input className="input" value={draft.q} onChange={e=>setD('q', e.target.value)} placeholder="เช่น เลขรับ, ชื่อผู้ใช้, 192.168…"/>
-          </label>
-        </div>
-        <div className="between" style={{flexWrap:'wrap', gap:8}}>
-          <div className="vcenter" style={{gap:6, flexWrap:'wrap'}}>
-            <span className="sm muted">ช่วงเวลา:</span>
-            <button type="button" className="chip" onClick={()=>quickRange(1)}>วันนี้</button>
-            <button type="button" className="chip" onClick={()=>quickRange(7)}>7 วัน</button>
-            <button type="button" className="chip" onClick={()=>quickRange(30)}>30 วัน</button>
-            <button type="button" className="chip" onClick={()=>quickRange(null)}>ทั้งหมด</button>
+            )}
+            <optgroup label="รายการ">
+              {actionOptions.list.map(a => <option key={a.action} value={a.action}>{auditActionLabel(a.action)} ({Number(a.n).toLocaleString('th-TH')})</option>)}
+            </optgroup>
+          </select>
+          <div className="fbar-search">
+            <Icon name="search"/>
+            <input className="input" value={draft.q} onChange={e=>setD('q', e.target.value)} placeholder="เลขสำนวน / รายละเอียด / ชื่อ / IP" title="ค้นหา (เลขสำนวน / รายละเอียด / ชื่อ / IP)"/>
           </div>
-          <div className="vcenter" style={{gap:8}}>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={reset}>ล้างตัวกรอง</button>
-            <button type="submit" className="btn btn-primary btn-sm"><Icon name="search"/> ค้นหา</button>
-          </div>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={reset}>ล้าง</button>
+          <button type="submit" className="btn btn-primary btn-sm"><Icon name="search"/> ค้นหา</button>
         </div>
       </form>
 

@@ -1303,8 +1303,11 @@ function CircularsPage({ user, openId, onOpened, onChanged, openCase }) {
       <PageHead title="หนังสือเวียน" sub="หนังสือที่เวียนแจ้งผู้ใช้ทุกคน — เปิดอ่านได้ทุกบทบาท"/>
       {err && <div className="notice notice-err" style={{marginBottom:12}}><Icon name="alert"/><div>{err}</div></div>}
       <div className="vcenter between" style={{marginBottom:12,gap:10,flexWrap:"wrap"}}>
-        <div className="vcenter" style={{gap:10,flexWrap:"wrap"}}>
-          <input className="input" style={{maxWidth:320}} placeholder="ค้นหาหัวข้อ / หน่วยงาน / ผู้เวียน…" value={q} onChange={e=>setQ(e.target.value)}/>
+        <div className="fbar" style={{flex:'1 1 auto'}}>
+          <div className="fbar-search" style={{flex:'0 1 320px'}}>
+            <Icon name="search"/>
+            <input className="input" placeholder="ค้นหาหัวข้อ / หน่วยงาน / ผู้เวียน…" value={q} onChange={e=>setQ(e.target.value)}/>
+          </div>
           <div className="seg">
             <button className={!onlyUnread ? "active" : ""} onClick={()=>setOnlyUnread(false)}>ทั้งหมด</button>
             <button className={onlyUnread ? "active" : ""} onClick={()=>setOnlyUnread(true)}>ยังไม่อ่าน{unread ? ` (${unread})` : ""}</button>
@@ -1421,9 +1424,12 @@ function VaultPage({ cases, openCase, refresh }) {
     <div className="fade-in">
       <PageHead title="คลังสำนวน & ไฟล์" sub="เอกสารและหลักฐานทั้งหมด จัดชั้นความลับและตรวจสอบสิทธิ์ก่อนเข้าถึง"/>
       <div className="notice notice-info" style={{marginBottom:18}}><Icon name="shieldCheck"/><div>ไฟล์ทุกชิ้นเก็บนอก web root · สแกนไวรัส · การดาวน์โหลดถูกบันทึกใน Audit log</div></div>
-      <div className="vcenter between" style={{marginBottom:12,gap:10,flexWrap:"wrap"}}>
-        <input className="input" style={{maxWidth:320}} placeholder="ค้นหารหัส / หัวข้อเรื่อง…" value={q} onChange={e=>setQ(e.target.value)}/>
-        <span className="faint sm">{cases.filter(match).length} สำนวน · {rows.filter(r => r.n).length} ไฟล์</span>
+      <div className="fbar" style={{marginBottom:12}}>
+        <div className="fbar-search" style={{flex:'0 1 320px'}}>
+          <Icon name="search"/>
+          <input className="input" placeholder="ค้นหารหัส / หัวข้อเรื่อง…" value={q} onChange={e=>setQ(e.target.value)}/>
+        </div>
+        <span className="fbar-meta">{cases.filter(match).length} สำนวน · {rows.filter(r => r.n).length} ไฟล์</span>
       </div>
       <div className="card">
         <div className="table-wrap">
