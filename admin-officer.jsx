@@ -432,14 +432,15 @@ function ApproveProposalModal({ proposal, officers, onClose, onApproved }) {
   // ตั้งค่าเริ่มต้น = บุคลากรที่หัวหน้าธุรการเสนอ
   useEffect(() => {
     if (staffId) return;
-    const match = activeOfficers.find(isProposedOff);
+    const match = activeOfficers.find(o => isProposedOff(o) && (!filterGroup || offGroupOf(o) === filterGroup));
     if (match) setStaffId(String(match.id));
   }, [officers]);
 
-  // จัดกลุ่มรายชื่อตามกลุ่มงาน — กลุ่มที่เลือก/เสนอขึ้นก่อน (แสดงทุกคน ไม่ซ่อน)
+  // เลือกกลุ่มงานแล้ว → แสดงเฉพาะบุคลากรในกลุ่มนั้น; "ทุกกลุ่ม" → แสดงทุกคนจัดตามกลุ่ม
+  const offGroupOf = o => o.group || o.group_name || 'ไม่ระบุกลุ่ม';
   const offGroups = (() => {
     const m = {};
-    activeOfficers.forEach(o => { const g = o.group || o.group_name || 'ไม่ระบุกลุ่ม'; (m[g] = m[g] || []).push(o); });
+    activeOfficers.filter(o => !filterGroup || offGroupOf(o) === filterGroup).forEach(o => { const g = o.group || o.group_name || 'ไม่ระบุกลุ่ม'; (m[g] = m[g] || []).push(o); });
     Object.values(m).forEach(arr => arr.sort((x, y) => (x.name || '').localeCompare(y.name || '', 'th')));
     const rank = g => g === filterGroup ? 0 : proposedGroups.includes(g) ? 1 : g === 'ไม่ระบุกลุ่ม' ? 3 : 2;
     return Object.keys(m).sort((x, y) => rank(x) - rank(y) || x.localeCompare(y, 'th')).map(g => [g, m[g]]);
@@ -538,7 +539,11 @@ function ApproveProposalModal({ proposal, officers, onClose, onApproved }) {
           <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:14}}>
             <div className="field" style={{margin:0}}>
               <label style={{fontSize:13}}>กลุ่มงาน</label>
-              <select className="input" value={filterGroup} onChange={e=>setFilterGroup(e.target.value)}>
+              <select className="input" value={filterGroup} onChange={e=>{
+                const g = e.target.value; setFilterGroup(g);
+                const cur = activeOfficers.find(o => String(o.id) === String(staffId));
+                if (g && cur && offGroupOf(cur) !== g) setStaffId('');
+              }}>
                 <option value="">— ทุกกลุ่ม —</option>
                 {sysGroups.map(g=>(
                   <option key={g.id} value={g.name}>{g.name}{proposedGroups.includes(g.name) ? ' ✓' : ''}</option>
