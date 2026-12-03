@@ -2853,7 +2853,7 @@ function AssignModal({ c, officers, close, onAssign }) {
 /* ---------------- นำเข้าเรื่องจากเอกสาร ---------------- */
 /* ---- จัดการรายชื่อประเภทหน่วยงาน / หน่วยงานที่ส่งเรื่อง ----
    Admin + หัวหน้าธุรการ แก้/ลบได้ทุกรายการ · ผู้ใช้อื่นแก้/ลบได้เฉพาะรายการที่ตัวเองเพิ่ม (API ตรวจสิทธิ์ซ้ำ) */
-function ChannelManageModal({ initialType, onClose }) {
+function ChannelManager({ initialType, page }) {
   const [types, setTypes]     = useState([]);
   const [selType, setSelType] = useState(initialType || "");
   const [items, setItems]     = useState([]);
@@ -2861,6 +2861,8 @@ function ChannelManageModal({ initialType, onClose }) {
   const [editName, setEditName] = useState("");
   const [busy, setBusy]       = useState(false);
   const [err, setErr]         = useState("");
+  const [newType, setNewType] = useState("");
+  const [newItem, setNewItem] = useState("");
 
   const loadTypes = () => api.getChannelTypes().then(r => setTypes(r.filter(x => x.name !== "อื่น ๆ"))).catch(e => setErr(e.message));
   const loadItems = (t) => t ? api.getChannelItems(t).then(r => setItems(r.filter(x => x.name !== "อื่น ๆ"))).catch(e => setErr(e.message)) : setItems([]);
@@ -2875,6 +2877,16 @@ function ChannelManageModal({ initialType, onClose }) {
     setEditId(null);
     if (isType) { await loadTypes(); if (selType === row.name) setSelType(name); }
     else await loadItems(selType);
+  });
+  const addType = () => run(async () => {
+    const name = newType.trim(); if (!name) return;
+    await api.createLookup({ category: "channel_type", name });
+    setNewType(""); await loadTypes(); setSelType(name);
+  });
+  const addItem = () => run(async () => {
+    const name = newItem.trim(); if (!name || !selType) return;
+    await api.createLookup({ category: "channel_item", name, sub_category: selType });
+    setNewItem(""); await loadItems(selType);
   });
   const remove = (row, isType) => {
     if (!confirm(`ลบ "${row.name}" ออกจากรายการ?` + (isType ? "\n\nหน่วยงานในประเภทนี้จะไม่แสดงในรายการเลือกด้วย" : ""))) return;
@@ -2913,6 +2925,42 @@ function ChannelManageModal({ initialType, onClose }) {
     </React.Fragment>
   );
 
+  const listH = page ? "calc(100vh - 330px)" : 340;
+  const addRow = (val, setVal, onAdd, ph, disabled) => (
+    <div className="vcenter" style={{gap:6,padding:"8px 10px",borderTop:"1px solid var(--line)",background:"var(--surface)"}}>
+      <input className="input" style={{flex:1,height:34,fontSize:13.5}} placeholder={ph} value={val} disabled={disabled || busy}
+        onChange={e => setVal(e.target.value)} onKeyDown={e => { if (e.key === "Enter") onAdd(); }}/>
+      <button type="button" className="btn btn-outline btn-sm" disabled={disabled || busy || !val.trim()} onClick={onAdd}><Icon name="plus" style={{width:14,height:14}}/> เพิ่ม</button>
+    </div>
+  );
+  return (
+    <div style={{display:"flex",flexDirection:"column",gap:12}}>
+      {err && <div className="notice notice-err"><Icon name="alert"/><div>{err}</div></div>}
+      <div className="faint tiny">ผู้ดูแลระบบและหัวหน้าธุรการแก้ไข/ลบได้ทุกรายการ · ผู้ใช้อื่นแก้ไข/ลบได้เฉพาะรายการที่ตัวเองเพิ่ม · รายการที่ลบจะไม่แสดงในตัวเลือก แต่เรื่องเดิมยังเก็บชื่อไว้</div>
+      <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) minmax(0,1fr)",gap:14}}>
+        <div style={{border:"1px solid var(--line)",borderRadius:8,overflow:"hidden",display:"flex",flexDirection:"column",background:"var(--surface)"}}>
+          <div className="sm" style={{fontWeight:600,padding:"8px 10px",background:"var(--surface-2)"}}>ประเภทหน่วยงาน <span className="faint" style={{fontWeight:400}}>({types.length})</span></div>
+          <div style={{maxHeight:listH,minHeight:page?240:undefined,overflowY:"auto",flex:1}}>
+            {types.length === 0 && <div className="faint sm" style={{padding:10}}>ยังไม่มีรายการ</div>}
+            {types.map(t => renderRow(t, true))}
+          </div>
+          {addRow(newType, setNewType, addType, "เพิ่มประเภทหน่วยงาน…")}
+        </div>
+        <div style={{border:"1px solid var(--line)",borderRadius:8,overflow:"hidden",display:"flex",flexDirection:"column",background:"var(--surface)"}}>
+          <div className="sm" style={{fontWeight:600,padding:"8px 10px",background:"var(--surface-2)"}}>หน่วยงานที่ส่งเรื่อง{selType ? " — " + selType : ""}{selType && <span className="faint" style={{fontWeight:400}}> ({items.length})</span>}</div>
+          <div style={{maxHeight:listH,minHeight:page?240:undefined,overflowY:"auto",flex:1}}>
+            {!selType && <div className="faint sm" style={{padding:10}}>เลือกประเภทหน่วยงานทางซ้าย</div>}
+            {selType && items.length === 0 && <div className="faint sm" style={{padding:10}}>ยังไม่มีหน่วยงานในประเภทนี้</div>}
+            {items.map(i => renderRow(i, false))}
+          </div>
+          {addRow(newItem, setNewItem, addItem, selType ? `เพิ่มหน่วยงานใน "${selType}"…` : "เลือกประเภทก่อน", !selType)}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ChannelManageModal({ initialType, onClose }) {
   return (
     <div className="overlay">
       <div className="modal" style={{maxWidth:760}}>
@@ -2920,29 +2968,19 @@ function ChannelManageModal({ initialType, onClose }) {
           <h3 style={{fontSize:17}}>จัดการรายชื่อหน่วยงาน</h3>
           <button className="icon-btn" onClick={onClose}><Icon name="x"/></button>
         </div>
-        <div className="modal-b" style={{display:"flex",flexDirection:"column",gap:12}}>
-          {err && <div className="notice notice-err"><Icon name="alert"/><div>{err}</div></div>}
-          <div className="faint tiny">ผู้ดูแลระบบและหัวหน้าธุรการแก้ไข/ลบได้ทุกรายการ · ผู้ใช้อื่นแก้ไข/ลบได้เฉพาะรายการที่ตัวเองเพิ่ม · เพิ่มรายการใหม่ได้จากตัวเลือก "อื่น ๆ (ระบุเพิ่ม)" ในฟอร์ม</div>
-          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
-            <div style={{border:"1px solid var(--line)",borderRadius:8,overflow:"hidden"}}>
-              <div className="sm" style={{fontWeight:600,padding:"8px 10px",background:"var(--surface-2)"}}>ประเภทหน่วยงาน</div>
-              <div style={{maxHeight:340,overflowY:"auto"}}>
-                {types.length === 0 && <div className="faint sm" style={{padding:10}}>ยังไม่มีรายการ</div>}
-                {types.map(t => renderRow(t, true))}
-              </div>
-            </div>
-            <div style={{border:"1px solid var(--line)",borderRadius:8,overflow:"hidden"}}>
-              <div className="sm" style={{fontWeight:600,padding:"8px 10px",background:"var(--surface-2)"}}>หน่วยงานที่ส่งเรื่อง{selType ? " — " + selType : ""}</div>
-              <div style={{maxHeight:340,overflowY:"auto"}}>
-                {!selType && <div className="faint sm" style={{padding:10}}>เลือกประเภทหน่วยงานทางซ้าย</div>}
-                {selType && items.length === 0 && <div className="faint sm" style={{padding:10}}>ยังไม่มีหน่วยงานในประเภทนี้</div>}
-                {items.map(i => renderRow(i, false))}
-              </div>
-            </div>
-          </div>
-        </div>
+        <div className="modal-b"><ChannelManager initialType={initialType}/></div>
         <div className="modal-f"><button className="btn btn-primary" onClick={onClose}>เสร็จสิ้น</button></div>
       </div>
+    </div>
+  );
+}
+
+/* หน้าเมนู "ประเภท & รายชื่อหน่วยงาน" (admin + หัวหน้าธุรการ) */
+function ChannelManagePage() {
+  return (
+    <div className="fade-in">
+      <PageHead title="ประเภท & รายชื่อหน่วยงาน" sub="รายชื่อที่ใช้เลือกในฟอร์มนำเข้าเรื่อง — ประเภทหน่วยงาน และหน่วยงานที่ส่งเรื่องในแต่ละประเภท"/>
+      <ChannelManager page/>
     </div>
   );
 }
@@ -3391,4 +3429,4 @@ function ImportDocument({ back }) {
   );
 }
 
-Object.assign(window, { PageHead, StatCard, OfficerDashboard, HeadSecretaryDashboard, CaseListPage, CaseDetail, AssignModal, ImportDocument, AssignProposalsPage });
+Object.assign(window, { PageHead, StatCard, OfficerDashboard, HeadSecretaryDashboard, CaseListPage, CaseDetail, AssignModal, ImportDocument, AssignProposalsPage, ChannelManagePage });

@@ -428,6 +428,7 @@ function navForRole(role, counts, user) {
     {v:"users",        ic:"users",       l:"จัดการผู้ใช้"},
     {v:"officers-mgt", ic:"gavel",      l:"จัดการบุคลากร"},
     {v:"groups",       ic:"users",      l:"จัดการกลุ่ม"},
+    {v:"agencies",     ic:"building",   l:"ประเภท & รายชื่อหน่วยงาน"},
     {v:"lookup",       ic:"filter",     l:"รายการอ้างอิง"},
     {v:"roles",        ic:"flag",       l:"ชื่อบทบาท"},
     {v:"todos",        ic:"checkCircle",l:"รายการที่ต้องทำ"},
@@ -464,6 +465,7 @@ function navForRole(role, counts, user) {
     {v:"import",    ic:"filePlus", l:"นำเข้าเรื่องจากเอกสาร"},
     {v:"vault",     ic:"layers",   l:"คลังสำนวน & ไฟล์"},
     {v:"calendar",  ic:"calendar", l:"ปฏิทินการดำเนินงาน"},
+    {v:"agencies",  ic:"building", l:"ประเภท & รายชื่อหน่วยงาน"},
     {v:"backup",    ic:"download",  l:"สำรองข้อมูล"},
     {v:"sla",       ic:"settings", l:"ตั้งค่า SLA"},
     {v:"audit-log", ic:"shieldCheck", l:"บันทึกการใช้งาน (Audit log)"},
@@ -1051,6 +1053,7 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
     calendar:"ปฏิทินการดำเนินงาน",
     circulars:"หนังสือเวียน",
     "ai-settings":"ตั้งค่า AI",
+    "agencies":"ประเภท & รายชื่อหน่วยงาน",
     "audit-log":"บันทึกการใช้งาน (Audit log)",
   }[view] || "";
 
@@ -1136,6 +1139,8 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
     content = <TestDataPage cases={cases} onChanged={refreshCases}/>;
   } else if (view === "backup" && (role === "admin" || role === "dir_admin" || role === "head_secretary")) {
     content = <BackupPage currentUser={user} onChanged={refreshCases}/>;
+  } else if (view === "agencies" && (role === "admin" || role === "head_secretary")) {
+    content = <ChannelManagePage/>;
   } else if (view === "audit-log" && (role === "admin" || role === "head_secretary")) {
     content = <AuditLogPage role={role} openCase={openCase}/>;
   } else if (view === "groups" && role === "admin") {
