@@ -253,6 +253,7 @@ function SystemSettingsPage() {
   const [prefix,   setPrefix]   = React.useState('');
   const [nextSeq,  setNextSeq]  = React.useState('');
   const [office,   setOffice]   = React.useState('');
+  const [maxSess,  setMaxSess]  = React.useState('3');
   const [preview,  setPreview]  = React.useState('');
   const [saving,   setSaving]   = React.useState(false);
   const [msg,      setMsg]      = React.useState('');
@@ -265,6 +266,7 @@ function SystemSettingsPage() {
       setPrefix(s.case_id_prefix || 'CMP');
       setNextSeq(s.case_id_next_seq || '');
       setOffice(s.office_name || officeName());
+      setMaxSess(s.max_sessions || '3');
     }).catch(() => {});
     loadPreview();
   }, []);
@@ -274,6 +276,7 @@ function SystemSettingsPage() {
     try {
       const payload = { case_id_prefix: prefix.trim() || 'CMP' };
       if (nextSeq.trim()) payload.case_id_next_seq = nextSeq.trim();
+      if (String(maxSess) !== String(settings.max_sessions || '3')) payload.max_sessions = Number(maxSess) || 3;
       const officeChanged = office.trim() && office.trim() !== officeName();
       if (officeChanged) payload.office_name = office.trim();
       const s = await api.saveSettings(payload);
@@ -281,6 +284,7 @@ function SystemSettingsPage() {
       setSettings(s);
       setPrefix(s.case_id_prefix || 'CMP');
       setNextSeq(s.case_id_next_seq || '');
+      setMaxSess(s.max_sessions || '3');
       await loadPreview();
       setMsg('บันทึกแล้ว');
     } catch(e) { setMsg('เกิดข้อผิดพลาด: ' + e.message); }
@@ -300,6 +304,18 @@ function SystemSettingsPage() {
             onChange={e=>setOffice(e.target.value)}/>
           <div className="faint tiny" style={{marginTop:4}}>
             แสดงในหัวข้อหน้าภาพรวมและชื่อบทบาท ผอ.สำนัก — เมื่อบันทึก ระบบจะแทนชื่อเดิมในชื่อบทบาท ชื่อบัญชี และหมายเหตุขั้นตอน SLA ให้ด้วย
+          </div>
+        </div>
+        <h3 style={{fontSize:15,margin:'22px 0 16px'}}>ความปลอดภัย</h3>
+        <div className="field">
+          <label>จำนวนอุปกรณ์สูงสุดที่ลงชื่อเข้าใช้พร้อมกันได้ (ต่อผู้ใช้)</label>
+          <div className="vcenter" style={{gap:8}}>
+            <input className="input" style={{width:90,fontWeight:600}} type="number" min="1" max="20"
+              value={maxSess} onChange={e=>setMaxSess(e.target.value.replace(/\D/g,'').slice(0,2))}/>
+            <span className="faint sm">อุปกรณ์ (1–20, ค่าเริ่มต้น 3)</span>
+          </div>
+          <div className="faint tiny" style={{marginTop:4}}>
+            ผู้ใช้กำหนดจำนวนของตัวเองให้น้อยกว่านี้ได้ที่เมนู "ความปลอดภัยบัญชี" · เมื่อเข้าสู่ระบบเกินจำนวน อุปกรณ์ที่ไม่ได้ใช้งานนานที่สุดจะถูกออกจากระบบ · การลดค่านี้มีผลกับเซสชันที่ใช้งานอยู่ทันที
           </div>
         </div>
         <h3 style={{fontSize:15,margin:'22px 0 16px'}}>รหัสสำนวน / เลขรับ</h3>

@@ -36,7 +36,13 @@ if ($method === 'GET') {
 
 if ($method === 'PATCH') {
     $b = json_decode(file_get_contents('php://input'), true) ?? [];
-    $allowed = ['case_id_prefix', 'case_id_next_seq', 'office_name'];
+    $allowed = ['case_id_prefix', 'case_id_next_seq', 'office_name', 'max_sessions'];
+
+    if (array_key_exists('max_sessions', $b)) {
+        $n = (int)$b['max_sessions'];
+        if ($n < 1 || $n > SEC_MAX_SESSIONS_CAP) err('จำนวนอุปกรณ์สูงสุดต้องอยู่ระหว่าง 1–' . SEC_MAX_SESSIONS_CAP);
+        $b['max_sessions'] = (string)$n;
+    }
 
     // เปลี่ยนชื่อหน่วยงาน → แทนชื่อเดิมในชื่อบทบาท / ชื่อบัญชี / หมายเหตุขั้นตอน SLA ด้วย
     if (array_key_exists('office_name', $b)) {
@@ -60,6 +66,13 @@ if ($method === 'PATCH') {
         $v = trim($b[$k] ?? '');
         $db->prepare("INSERT INTO app_settings (`key`,`value`) VALUES (?,?) ON DUPLICATE KEY UPDATE `value`=VALUES(`value`)")
            ->execute([$k, $v ?: null]);
+    }
+    // ลดจำนวนอุปกรณ์สูงสุด → ระงับเซสชันส่วนเกินของทุกคนทันที
+    if (array_key_exists('max_sessions', $b)) {
+        try {
+            $uids = $db->query('SELECT DISTINCT user_id FROM user_sessions WHERE revoked_at IS NULL')->fetchAll(PDO::FETCH_COLUMN);
+            foreach ($uids as $uid) sec_session_enforce_limit($db, (int)$uid, (int)$uid === (int)$auth['id'] ? (int)sec_session_current_id() : 0);
+        } catch (Throwable) {}
     }
     audit('update_settings', null, json_encode(array_intersect_key($b, array_flip($allowed))));
     $rows = $db->query("SELECT `key`, `value` FROM app_settings ORDER BY `key`")->fetchAll();

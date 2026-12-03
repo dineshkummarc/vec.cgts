@@ -152,6 +152,11 @@ function AccountSecurityModal({ user, onClose }) {
     const r = await api.securityPost("2fa_enable", { code });
     setCodes(r.recovery_codes); reset(); setMsg("เปิดใช้การยืนยันตัวตน 2 ขั้นตอนแล้ว — อุปกรณ์อื่นถูกออกจากระบบ"); load();
   });
+  const setLimit = (v) => run(async () => {
+    const r = await api.securityPost("max_sessions", { value: v === "" ? null : Number(v) });
+    setSt(x => ({ ...x, max_sessions: r.max_sessions, sessions: r.sessions }));
+    setMsg(r.revoked ? `บันทึกแล้ว — ออกจากระบบ ${r.revoked} อุปกรณ์ที่เกินจำนวน` : "บันทึกจำนวนอุปกรณ์สูงสุดแล้ว");
+  });
   const disable2fa = () => run(async () => {
     await api.securityPost("2fa_disable", { password, code });
     reset(); setCodes(null); setMsg("ปิดการยืนยันตัวตน 2 ขั้นตอนแล้ว"); load();
@@ -263,6 +268,19 @@ function AccountSecurityModal({ user, onClose }) {
               </div>
               <div className="sm muted" style={{marginBottom:10}}>หากพบอุปกรณ์ที่ไม่รู้จัก ให้กด "ออกจากระบบ" แล้วเปลี่ยนรหัสผ่านทันที</div>
               <SessionList sessions={st.sessions} onRevoke={impersonating ? null : revoke} busyId={busyId}/>
+              {st.max_sessions && (
+                <div className="vcenter" style={{gap:10,marginTop:12,flexWrap:"wrap"}}>
+                  <label className="sm" style={{fontWeight:600}}>ลงชื่อเข้าใช้พร้อมกันได้สูงสุด</label>
+                  <select className="input" style={{width:"auto"}} disabled={busy || impersonating}
+                    value={st.max_sessions.own == null ? "" : String(Math.min(st.max_sessions.own, st.max_sessions.system))}
+                    onChange={e => setLimit(e.target.value)}>
+                    <option value="">ตามค่าระบบ ({st.max_sessions.system} อุปกรณ์)</option>
+                    {Array.from({ length: st.max_sessions.system }, (_, i) => i + 1).map(n =>
+                      <option key={n} value={String(n)}>{n} อุปกรณ์</option>)}
+                  </select>
+                  <span className="tiny faint">เมื่อเข้าสู่ระบบเกินจำนวน อุปกรณ์ที่ไม่ได้ใช้งานนานที่สุดจะถูกออกจากระบบอัตโนมัติ · ผู้ดูแลระบบกำหนดไว้ไม่เกิน {st.max_sessions.system} อุปกรณ์</span>
+                </div>
+              )}
             </section>
           </>}
         </div>

@@ -10,6 +10,7 @@
  *   POST   ?action=2fa_enable    {code}         ยืนยันรหัสจากแอป → เปิด 2FA + รหัสสำรอง
  *   POST   ?action=2fa_disable   {password, code}
  *   POST   ?action=2fa_recovery  {code}         สร้างรหัสสำรองชุดใหม่
+ *   POST   ?action=max_sessions  {value|null}   จำกัดจำนวนอุปกรณ์ของตัวเอง (ไม่เกินค่าที่ Admin กำหนด)
  *
  * Admin:
  *   GET    ?action=status&user_id=
@@ -67,6 +68,7 @@ if ($method === 'GET' && $action === 'status') {
         'recovery_left'  => sec_recovery_count($u['totp_recovery'] ?? null),
         'sessions'       => sec_session_list($db, (int)$u['id']),
         'supported'      => array_key_exists('totp_enabled', $u),
+        'max_sessions'   => sec_max_sessions_user($db, (int)$u['id']),
     ]);
 }
 
@@ -98,6 +100,22 @@ if ($action === 'revoke_all') {
     $n = sec_session_revoke_user($db, (int)$u['id'], $me, 'ระงับโดยผู้ดูแลระบบ');
     audit('session_revoke_all', (string)$u['id'], "ระงับ {$n} เซสชัน");
     json_out(['ok' => true, 'revoked' => $n, 'sessions' => []]);
+}
+
+if ($action === 'max_sessions') {
+    $sys = sec_max_sessions_system($db);
+    $v   = $b['value'] ?? null;
+    if ($v === null || $v === '') {
+        $v = null;
+    } else {
+        $v = (int)$v;
+        if ($v < 1 || $v > $sys) err("กำหนดได้ 1–{$sys} อุปกรณ์");
+    }
+    try { $db->prepare('UPDATE users SET max_sessions = ? WHERE id = ?')->execute([$v, $me]); }
+    catch (Throwable) { err('ฐานข้อมูลยังไม่รองรับ — กรุณาอัปเดตโครงสร้างฐานข้อมูลที่หน้าตั้งค่าระบบ', 409); }
+    $n = sec_session_enforce_limit($db, $me, (int)sec_session_current_id());
+    audit('session_limit', (string)$me, $v === null ? 'ตามค่าระบบ' : "{$v} อุปกรณ์");
+    json_out(['ok' => true, 'revoked' => $n, 'max_sessions' => sec_max_sessions_user($db, $me), 'sessions' => sec_session_list($db, $me)]);
 }
 
 /* ---------- 2FA ---------- */

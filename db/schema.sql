@@ -42,6 +42,7 @@ CREATE TABLE IF NOT EXISTS users (
   totp_enabled     TINYINT(1)   NOT NULL DEFAULT 0,
   totp_recovery    TEXT         DEFAULT NULL,         -- JSON array ของ bcrypt hash รหัสสำรอง
   totp_last_step   BIGINT       DEFAULT NULL,         -- time-step ล่าสุดที่ใช้ (กันใช้รหัสซ้ำ)
+  max_sessions     TINYINT      DEFAULT NULL,         -- จำนวนอุปกรณ์สูงสุดที่ผู้ใช้ตั้งเอง (NULL = ตามค่าระบบ)
   avatar_path   VARCHAR(255) DEFAULT NULL,
   created_at    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),

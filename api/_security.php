@@ -11,6 +11,8 @@ const SEC_SEEN_INTERVAL   = 60;   // อัปเดต last_seen ไม่บ�
 const SEC_MAX_FAIL_USER   = 5;    // ผิดได้กี่ครั้งต่อ username ใน SEC_FAIL_WINDOW
 const SEC_MAX_FAIL_IP     = 20;   // ผิดได้กี่ครั้งต่อ IP ใน SEC_FAIL_WINDOW
 const SEC_FAIL_WINDOW     = 900;  // 15 นาที
+const SEC_DEFAULT_MAX_SESSIONS = 3;
+const SEC_MAX_SESSIONS_CAP     = 20;
 const SEC_TOTP_ISSUER     = 'VEC-CGTS';
 
 function sec_client_ip(): string
@@ -31,7 +33,44 @@ function sec_session_create(PDO $db, int $userId): void
     try {
         $db->prepare('INSERT INTO user_sessions (user_id, token_hash, ip, user_agent) VALUES (?,?,?,?)')
            ->execute([$userId, hash('sha256', $token), sec_client_ip(), mb_substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 255)]);
+        $_SESSION['sess_id'] = (int)$db->lastInsertId();
+        sec_session_enforce_limit($db, $userId, $_SESSION['sess_id']);
     } catch (Throwable) {} // ยังไม่มีตาราง (migration ยังไม่รัน) — ข้าม
+}
+
+/** จำนวนอุปกรณ์สูงสุดที่ Admin กำหนด (app_settings.max_sessions, ค่าเริ่มต้น 3) */
+function sec_max_sessions_system(PDO $db): int
+{
+    try {
+        $v = $db->query("SELECT `value` FROM app_settings WHERE `key` = 'max_sessions'")->fetchColumn();
+    } catch (Throwable) { $v = false; }
+    $n = ($v === false || $v === null || $v === '') ? SEC_DEFAULT_MAX_SESSIONS : (int)$v;
+    return max(1, min(SEC_MAX_SESSIONS_CAP, $n));
+}
+
+/** ค่าที่ผู้ใช้ตั้งเอง (null = ตามค่าระบบ) และค่าที่มีผลจริง (ไม่เกินค่าระบบ) */
+function sec_max_sessions_user(PDO $db, int $userId): array
+{
+    $sys = sec_max_sessions_system($db);
+    try {
+        $st = $db->prepare('SELECT max_sessions FROM users WHERE id = ?');
+        $st->execute([$userId]);
+        $u = $st->fetchColumn();
+    } catch (Throwable) { $u = null; }
+    $own = ($u === null || $u === false) ? null : (int)$u;
+    return ['system' => $sys, 'own' => $own, 'effective' => $own ? min($own, $sys) : $sys];
+}
+
+/** เกินจำนวนอุปกรณ์ → ระงับเซสชันที่ใช้งานล่าสุดนานที่สุดออก (เก็บเซสชันใหม่ไว้เสมอ) */
+function sec_session_enforce_limit(PDO $db, int $userId, int $keepId = 0): int
+{
+    $limit = sec_max_sessions_user($db, $userId)['effective'];
+    $st = $db->prepare('SELECT id FROM user_sessions WHERE user_id = ? AND revoked_at IS NULL AND id <> ? ORDER BY last_seen DESC, id DESC');
+    $st->execute([$userId, $keepId]);
+    $others = $st->fetchAll(PDO::FETCH_COLUMN);
+    $over   = array_slice($others, max(0, $limit - ($keepId ? 1 : 0)));
+    foreach ($over as $sid) sec_session_revoke_one($db, (int)$sid, $userId, 'เกินจำนวนอุปกรณ์สูงสุด');
+    return count($over);
 }
 
 /** id ของบัญชีที่เข้าสู่ระบบจริง (กรณีสวมสิทธิ์ = admin เดิม) */

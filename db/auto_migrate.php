@@ -12,11 +12,12 @@
  * ย้าย/แปลงข้อมูล: เขียนไฟล์ .sql ที่รันซ้ำได้ ใส่ใน $CGTS_DATA_MIGRATIONS แล้วเปลี่ยน CGTS_SCHEMA_VER
  */
 
-const CGTS_SCHEMA_VER = '2026-12-03c'; // c: 2FA + user_sessions + login_attempts
+const CGTS_SCHEMA_VER = '2026-12-03d'; // d: users.max_sessions + สร้างกลุ่มจากรายการอ้างอิง
 
 const CGTS_DATA_MIGRATIONS = [
-    'add_must_change_password.sql', // backfill group_members จาก users.group_name
+    'add_must_change_password.sql', // users.email, must_change_password, group_members, notifications
     'migrate_rename_office.sql',    // ชื่อหน่วยงาน → สำนักนิติการ + app_settings.office_name
+    'migrate_seed_groups.sql',      // สร้างกลุ่ม + สมาชิกจาก group_name (ครั้งเดียว)
 ];
 
 /** แยก CREATE TABLE ใน schema.sql → [ table => ['columns' => [name => definition], 'create' => sql] ] ตามลำดับไฟล์ */
