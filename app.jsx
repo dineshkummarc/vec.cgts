@@ -1031,7 +1031,7 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
           return (myGroups.includes(c.assigned_group) && (c.group_recv_no || c.lawyer || c.report_sent_at || (user?.officer_id && String(c.assignee) === String(user.officer_id)))) || (c.group_recv_no && (c.co_groups || []).some(g => myGroups.includes(g) && !(c.child_groups || []).includes(g))) ||
                  (user?.officer_id && String(c.lawyer) === String(user.officer_id));
         }).length
-      : pendingProposals.length,
+      : pendingProposals.length + ((role === 'dir_admin' || role === 'admin') ? cases.filter(c => c.boss_since).length : 0),
     circularsUnread: circUnread,
   };
   const nav    = navFor(role, counts, user);
@@ -1083,6 +1083,7 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
         title="เรื่องที่ได้รับมอบหมาย" sub="เรื่องที่เกษียนเข้ากลุ่มของท่าน รอพิจารณามอบหมายนิติกร"/>;
     } else {
       content = <AssignProposalsPage proposals={pendingProposals} officers={officers}
+        top={canApproveProposals ? <BossReportQueue cases={cases} officers={officers} openCase={openCase}/> : null}
         openCase={openCase}
         canApprove={canApproveProposals}
         title={canApproveProposals ? "ข้อเสนอรอพิจารณา" : "เรื่องที่ได้รับมอบหมาย"}

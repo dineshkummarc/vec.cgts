@@ -367,14 +367,15 @@ function ProposeModal({ case_, officers, onClose, onSaved }) {
 }
 
 /* ---------------- หน้าข้อเสนอรอพิจารณา (dir_legal) ---------------- */
-function AssignProposalsPage({ proposals, officers, openCase, onApproved, canApprove=true, title="ข้อเสนอรอพิจารณา", sub="ข้อเสนอมอบหมายสำนวนจากหัวหน้าธุรการ" }) {
+function AssignProposalsPage({ proposals, officers, openCase, onApproved, canApprove=true, title="ข้อเสนอรอพิจารณา", sub="ข้อเสนอมอบหมายสำนวนจากหัวหน้าธุรการ", top=null }) {
   const [modal, setModal] = useState(null); // proposal object
 
   if (proposals.length === 0) {
     return (
       <div className="fade-in">
         <PageHead title={title} sub={sub}/>
-        <div className="card card-pad" style={{textAlign:'center',color:'var(--ink-3)'}}>{canApprove ? "ไม่มีข้อเสนอที่รอพิจารณา" : "ยังไม่มีเรื่องที่ได้รับมอบหมาย"}</div>
+        {top}
+        <div className="card card-pad" style={{textAlign:'center',color:'var(--ink-3)'}}>{canApprove ? "ไม่มีข้อเสนอมอบหมายที่รอพิจารณา" : "ยังไม่มีเรื่องที่ได้รับมอบหมาย"}</div>
       </div>
     );
   }
@@ -384,6 +385,7 @@ function AssignProposalsPage({ proposals, officers, openCase, onApproved, canApp
       <PageHead title={title} sub={sub}>
         <span className="badge badge-warn">{proposals.length} รายการ</span>
       </PageHead>
+      {top}
       <div className="card">
         <div className="table-wrap">
           <table className="tbl">
@@ -1708,6 +1710,7 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
   const [caseProposal, setCaseProposal] = useState(null); // ข้อเสนอรอพิจารณาของเรื่องนี้ (dir_admin)
   const [pdfModal, setPdfModal] = useState(null); // {url, filename}
   const [splitBusy, setSplitBusy] = useState(false); // แยกเรื่องย่อยของกลุ่มร่วมดำเนินการ
+  const [bossMode, setBossMode] = useState(null);   // ผอ.สำนัก: 'close' | 'return'
   const [memosVersion, setMemosVersion] = useState(0); // bump เพื่อให้แท็บการเกษียน refetch
   const bumpMemos = () => setMemosVersion(v => v + 1);
   const [loading, setLoading] = useState(!c || !(c.events));
@@ -2082,6 +2085,13 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
               {c.report_sent_at && <button className="btn btn-outline btn-block" style={{marginTop:10,borderColor:'var(--sla-a)',color:'var(--sla-a)'}} onClick={()=>setReviseOpen(true)}><Icon name="flag" style={{width:16,height:16}}/> ส่งกลับให้{workerTitle}แก้ไขรายงาน</button>}
             </>}
 
+            {/* ผอ.สำนักส่งกลับให้ ผอ.กลุ่มแก้ไข — ยังไม่ได้เสนอรายงานใหม่ */}
+            {c.boss_return_note && c.status!=="closed" && (isGroupLead || viewerIsClerk || role==="dir_admin") &&
+              <div className="notice notice-warn" style={{marginTop:14}}><Icon name="flag"/><div>
+                <b>ผอ.สำนักส่งกลับให้แก้ไข</b>{c.boss_return_note.at ? ` · ${c.boss_return_note.at}` : ''}
+                <div style={{whiteSpace:'pre-wrap',marginTop:4}}>{c.boss_return_note.text}</div>
+                {isGroupLead && <div className="tiny muted" style={{marginTop:6}}>ทบทวนรายงาน — ส่งกลับให้นิติกรแก้ไข หรือเสนอรายงานถึง ผอ.สำนักอีกครั้ง</div>}
+              </div></div>}
             {/* ผอ.กลุ่ม: ส่งกลับให้แก้ไขแล้ว รอรายงานใหม่ */}
             {!isGeneral && isGroupLead && c.revise_note && !c.report_sent_at &&
               <div className="notice notice-warn" style={{marginTop:14}}><Icon name="flag"/><div>ส่งรายงานกลับให้ {c.lawyer_name || workerTitle} แก้ไขแล้ว — รอรายงานฉบับแก้ไข</div></div>}
@@ -2101,8 +2111,12 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
                 <Icon name="eye" style={{width:16,height:16}}/> ดูรายงานผลการดำเนินงาน
               </button>
               <button className="btn btn-outline btn-block" style={{marginTop:10,borderColor:'var(--maroon)',color:'var(--maroon)'}}
-                onClick={()=>setOrderFormOpen(true)}>
-                <Icon name="gavel" style={{width:16,height:16}}/> สั่งการ
+                onClick={()=>setBossMode('close')}>
+                <Icon name="checkCircle" style={{width:16,height:16}}/> สั่งสิ้นสุดการดำเนินการ
+              </button>
+              <button className="btn btn-outline btn-block" style={{marginTop:10}}
+                onClick={()=>setBossMode('return')}>
+                <Icon name="flag" style={{width:16,height:16}}/> ส่งกลับให้ ผอ.กลุ่มแก้ไข
               </button>
             </>}
 
@@ -2253,6 +2267,11 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
       })()}
       {reviseOpen && <ReviseReportModal c={c} officers={officers} close={()=>setReviseOpen(false)} onDone={async ()=>{
         setReviseOpen(false);
+        const fresh = await api.getCase(c.id); setC(fresh); bumpMemos();
+        if (onRefresh) onRefresh();
+      }}/>}
+      {bossMode && <BossDecisionModal c={c} mode={bossMode} close={()=>setBossMode(null)} onDone={async ()=>{
+        setBossMode(null);
         const fresh = await api.getCase(c.id); setC(fresh); bumpMemos();
         if (onRefresh) onRefresh();
       }}/>}
@@ -2472,6 +2491,157 @@ function AssignLawyerModal({ c, officers, close, onAssign }) {
 }
 
 /* ---------------- ผอ.กลุ่ม ส่งรายงานกลับให้แก้ไข — ค่าเริ่มต้นนิติกรคนเดิม เลือกคนอื่นดำเนินการต่อได้ ---------------- */
+/* ---------------- ช่องแนบไฟล์หลายไฟล์ (อัปโหลดเข้าคลังสำนวนตอนกดส่ง) ---------------- */
+const ATTACH_EXT = ['pdf','jpg','jpeg','png','gif','webp','bmp','zip','docx','xlsx'];
+function AttachFilesField({ files, setFiles, disabled, onError, label = 'ไฟล์แนบ', hint }) {
+  const addFiles = (list) => {
+    const max = maxUploadBytes(); const bad = [];
+    const add = Array.from(list || []).filter(f => {
+      const ext = (f.name.split('.').pop() || '').toLowerCase();
+      if (!ATTACH_EXT.includes(ext)) { bad.push(f.name + ' (ประเภทไฟล์ไม่รองรับ)'); return false; }
+      if (f.size > max) { bad.push(f.name + ' (เกิน ' + Math.round(max/1048576) + ' MB)'); return false; }
+      return true;
+    });
+    setFiles(fs => [...fs, ...add.filter(f => !fs.some(x => x.name === f.name && x.size === f.size))]);
+    if (onError) onError(bad.length ? 'แนบไม่ได้: ' + bad.join(', ') : '');
+  };
+  const fmtSize = (n) => n >= 1048576 ? (n/1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n/1024)) + ' KB';
+  return (
+          <div style={{marginTop:16}}>
+            <label style={{fontSize:13,fontWeight:600,display:'block',marginBottom:6}}>{label} <span className="faint" style={{fontWeight:400}}>(ถ้ามี · เลือกได้หลายไฟล์)</span></label>
+            <label className="vcenter" style={{gap:8,justifyContent:'center',padding:'12px',border:'1.5px dashed var(--line-2, var(--line))',borderRadius:10,cursor:disabled?'default':'pointer',fontSize:13,color:'var(--ink-2, inherit)'}}
+              onDragOver={e=>e.preventDefault()} onDrop={e=>{ e.preventDefault(); if (!disabled) addFiles(e.dataTransfer.files); }}>
+              <Icon name="upload" style={{width:16,height:16,color:'var(--maroon)'}}/> คลิกหรือลากไฟล์มาวาง — PDF, รูปภาพ, Word, Excel, ZIP
+              <input type="file" multiple hidden disabled={disabled} accept={ATTACH_EXT.map(x=>'.'+x).join(',')}
+                onChange={e=>{ addFiles(e.target.files); e.target.value=''; }}/>
+            </label>
+            {files.length > 0 && <div style={{display:'flex',flexDirection:'column',gap:4,marginTop:8}}>
+              {files.map((f, i) => (
+                <div key={f.name + i} className="vcenter between" style={{gap:8,padding:'6px 10px',background:'var(--surface-2)',borderRadius:8,fontSize:12.5}}>
+                  <span className="vcenter" style={{gap:6,minWidth:0}}><Icon name="file" style={{width:14,height:14,flexShrink:0}}/>
+                    <span style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{f.name}</span>
+                    <span className="faint tiny" style={{flexShrink:0}}>{fmtSize(f.size)}</span></span>
+                  <button className="icon-btn" style={{width:26,height:26}} disabled={disabled} title="นำออก"
+                    onClick={()=>setFiles(fs => fs.filter((_, j) => j !== i))}><Icon name="x" style={{width:14,height:14}}/></button>
+                </div>))}
+              {hint && <div className="tiny faint">{hint}</div>}
+            </div>}
+          </div>
+  );
+}
+/** อัปโหลดไฟล์ทีละไฟล์เข้าคลังสำนวน → คืน id ของไฟล์ */
+async function uploadAttachFiles(c, files, setMsg) {
+  const ids = [];
+  for (let i = 0; i < files.length; i++) {
+    if (setMsg) setMsg(`กำลังอัปโหลดไฟล์ ${i+1}/${files.length}…`);
+    const r = await api.uploadCaseFile(c.id, files[i], c.cls || 'public');
+    if (r && r.id) ids.push(r.id);
+  }
+  if (setMsg) setMsg('');
+  return ids;
+}
+
+/* ---------------- ผอ.สำนัก พิจารณารายงานผล: สั่งสิ้นสุดการดำเนินการ / ส่งกลับ ผอ.กลุ่มแก้ไข ---------------- */
+function BossDecisionModal({ c, mode, close, onDone }) {
+  const isClose = mode === 'close';
+  const [note, setNote] = useState('');
+  const [files, setFiles] = useState([]);
+  const [items, setItems] = useState([]);
+  const [templates, setTemplates] = useState([]);
+  const [saving, setSaving] = useState(false);
+  const [err, setErr] = useState('');
+  const [upMsg, setUpMsg] = useState('');
+  useEffect(() => { if (isClose) api.getLookups('order_template').then(r => setTemplates(r || [])).catch(()=>{}); }, [isClose]);
+  const lead = c.assigned_group ? 'ผอ.' + c.assigned_group.replace(/^กลุ่มงาน|^กลุ่ม/, 'กลุ่ม') : 'ผอ.กลุ่ม';
+  const submit = async () => {
+    if (note.trim().length < 3) { setErr('กรุณาระบุข้อสั่งการอย่างน้อย 3 ตัวอักษร'); return; }
+    setSaving(true); setErr('');
+    try {
+      const ids = await uploadAttachFiles(c, files, setUpMsg);
+      await api.caseReport({ action: isClose ? 'boss_close' : 'boss_return', case_id: c.id, note: note.trim(), file_ids: ids,
+        ...(isClose ? { order_items: items } : {}) });
+      await onDone();
+    } catch (e) { setErr(e.message); setUpMsg(''); }
+    setSaving(false);
+  };
+  return (
+    <div className="overlay">
+      <div className="modal" onClick={e=>e.stopPropagation()}>
+        <div className="modal-h">
+          <div className="vcenter"><Icon name={isClose ? 'checkCircle' : 'flag'} style={{width:20,height:20,color:"var(--maroon)"}}/>
+            <h3 style={{fontSize:17}}>{isClose ? 'สั่งสิ้นสุดการดำเนินการ' : 'ส่งกลับให้ ผอ.กลุ่มแก้ไข'}</h3></div>
+          <button className="icon-btn" onClick={close} disabled={saving}><Icon name="x"/></button>
+        </div>
+        <div className="modal-b">
+          <div className={"notice " + (isClose ? "notice-warn" : "notice-info")} style={{marginBottom:16}}><Icon name={isClose ? 'alert' : 'info'}/><div>
+            {isClose
+              ? <>เรื่องจะ<b>สิ้นสุดการดำเนินการ</b> (ขั้นออกคำสั่งเสร็จ) — แจ้ง ผอ.กลุ่ม นิติกร และหัวหน้าธุรการเพื่อเก็บเรื่อง</>
+              : <>ส่งรายงานกลับให้ <b>{lead}</b> ทบทวนพร้อมข้อสั่งการใหม่ — ผอ.กลุ่มสั่งนิติกรแก้ไขแล้วเสนอรายงานกลับมาอีกครั้ง</>}
+          </div></div>
+          {isClose && templates.length > 0 && <div style={{marginBottom:14}}>
+            <label style={{fontSize:13,fontWeight:600,display:'block',marginBottom:6}}>การสั่งการ <span className="faint" style={{fontWeight:400}}>(ถ้ามี)</span></label>
+            <div style={{display:'flex',flexDirection:'column',gap:6,maxHeight:180,overflowY:'auto',border:'1px solid var(--line)',borderRadius:8,padding:'8px 10px'}}>
+              {templates.map(t => (
+                <label key={t.id || t.name} className="vcenter" style={{gap:8,fontSize:13,cursor:'pointer'}}>
+                  <input type="checkbox" checked={items.includes(t.name)} disabled={saving}
+                    onChange={()=>setItems(xs => xs.includes(t.name) ? xs.filter(x => x !== t.name) : [...xs, t.name])}/> {t.name}
+                </label>))}
+            </div>
+          </div>}
+          <label style={{fontSize:13,fontWeight:600,display:'block',marginBottom:6}}>ข้อสั่งการ <span style={{color:'var(--danger)'}}>*</span></label>
+          <textarea className="input" rows={5} value={note} onChange={e=>setNote(e.target.value)} disabled={saving}
+            placeholder={isClose ? 'ระบุข้อสั่งการ/ความเห็นในการสิ้นสุดการดำเนินการ (อย่างน้อย 3 ตัวอักษร)' : 'ระบุประเด็นที่ต้องแก้ไข/ข้อสั่งการใหม่ (อย่างน้อย 3 ตัวอักษร)'}
+            style={{width:'100%',resize:'vertical',fontFamily:'inherit',lineHeight:1.7,fontSize:13}}/>
+          <AttachFilesField files={files} setFiles={setFiles} disabled={saving} onError={setErr}
+            label="ไฟล์แนบประกอบข้อสั่งการ" hint="ไฟล์จะถูกเก็บในคลังสำนวน และแสดงในการแจ้งเตือน/การเกษียน"/>
+          {upMsg && <div className="tiny muted" style={{marginTop:10}}>{upMsg}</div>}
+          {err && <div className="notice notice-danger" style={{marginTop:12}}><Icon name="alert"/><div>{err}</div></div>}
+        </div>
+        <div className="modal-f">
+          <button className="btn btn-outline" onClick={close} disabled={saving}>ยกเลิก</button>
+          <button className="btn btn-primary" disabled={saving} onClick={submit}>
+            <Icon name={isClose ? 'checkCircle' : 'send'} style={{width:16,height:16}}/> {saving ? 'กำลังส่ง…' : (isClose ? 'ยืนยันสิ้นสุดการดำเนินการ' : 'ส่งกลับให้ ผอ.กลุ่มแก้ไข')}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- รายงานผลรอ ผอ.สำนักพิจารณา (หน้าเรื่องรอพิจารณา) ---------------- */
+function BossReportQueue({ cases, officers, openCase }) {
+  const rows = (cases || []).filter(c => c.boss_since).sort((a, b) => String(a.boss_since).localeCompare(String(b.boss_since)));
+  if (!rows.length) return null;
+  return (
+    <div className="card" style={{marginBottom:20}}>
+      <div className="vcenter between" style={{padding:'14px 18px',borderBottom:'1px solid var(--line)'}}>
+        <div className="vcenter" style={{gap:8}}><Icon name="file" style={{width:18,height:18,color:'var(--maroon)'}}/>
+          <h3 style={{fontSize:15}}>รายงานผลรอพิจารณา</h3></div>
+        <span className="badge badge-warn">{rows.length} เรื่อง</span>
+      </div>
+      <div className="table-wrap">
+        <table className="tbl">
+          <thead><tr><th>สำนวน</th><th>เรื่อง</th><th>กลุ่มงาน</th><th>นิติกร</th><th>เสนอเมื่อ</th><th></th></tr></thead>
+          <tbody>
+            {rows.map(c => {
+              const lw = c.lawyer ? officerById(officers || [], c.lawyer) : null;
+              return (
+                <tr key={c.id} onClick={()=>openCase(c.id)} style={{cursor:'pointer'}}>
+                  <td><div className="code sm">{c.id}</div></td>
+                  <td style={{maxWidth:260}}><div style={{fontWeight:500,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{c.subject}</div></td>
+                  <td>{c.assigned_group ? <span className="badge badge-info" style={{fontSize:11}}>{c.assigned_group}</span> : <span className="faint sm">—</span>}</td>
+                  <td className="sm">{lw?.name || '—'}</td>
+                  <td className="sm muted tnum">{thDate(String(c.boss_since).slice(0,10))}</td>
+                  <td><button className="btn btn-primary btn-sm" onClick={e=>{ e.stopPropagation(); openCase(c.id); }}>
+                    <Icon name="gavel" style={{width:14,height:14}}/> พิจารณา</button></td>
+                </tr>);
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
 function ReviseReportModal({ c, officers, close, onDone }) {
   const wt = c.work_track === 'general' ? 'เจ้าหน้าที่ธุรการ' : 'นิติกร';
   const grp = c.assigned_group || null;
@@ -2486,32 +2656,13 @@ function ReviseReportModal({ c, officers, close, onDone }) {
   const [files, setFiles] = useState([]);       // ไฟล์แนบประกอบการแก้ไข (หลายไฟล์)
   const [upMsg, setUpMsg] = useState('');
   const changed = sel && String(sel) !== String(c.lawyer || '');
-  const REVISE_EXT = ['pdf','jpg','jpeg','png','gif','webp','bmp','zip','docx','xlsx'];
-  const addFiles = (list) => {
-    const max = maxUploadBytes(); const bad = [];
-    const add = Array.from(list || []).filter(f => {
-      const ext = (f.name.split('.').pop() || '').toLowerCase();
-      if (!REVISE_EXT.includes(ext)) { bad.push(f.name + ' (ประเภทไฟล์ไม่รองรับ)'); return false; }
-      if (f.size > max) { bad.push(f.name + ' (เกิน ' + Math.round(max/1048576) + ' MB)'); return false; }
-      return true;
-    });
-    setFiles(fs => [...fs, ...add.filter(f => !fs.some(x => x.name === f.name && x.size === f.size))]);
-    setErr(bad.length ? 'แนบไม่ได้: ' + bad.join(', ') : '');
-  };
-  const fmtSize = (n) => n >= 1048576 ? (n/1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n/1024)) + ' KB';
   const submit = async () => {
     if (!sel) { setErr('กรุณาเลือก' + wt + 'ผู้ดำเนินการ'); return; }
     if (note.trim().length < 3) { setErr('กรุณาระบุประเด็นที่ต้องแก้ไขอย่างน้อย 3 ตัวอักษร'); return; }
     setSaving(true); setErr('');
     try {
       // อัปโหลดไฟล์เข้าคลังสำนวนก่อน แล้วอ้างถึงในการส่งกลับ
-      const ids = [];
-      for (let i = 0; i < files.length; i++) {
-        setUpMsg(`กำลังอัปโหลดไฟล์ ${i+1}/${files.length}…`);
-        const r = await api.uploadCaseFile(c.id, files[i], c.cls || 'public');
-        if (r && r.id) ids.push(r.id);
-      }
-      setUpMsg('');
+      const ids = await uploadAttachFiles(c, files, setUpMsg);
       await api.caseReport({ action:'revise', case_id:c.id, note:note.trim(), lawyer_id:sel, file_ids: ids });
       await onDone();
     }
@@ -2539,26 +2690,8 @@ function ReviseReportModal({ c, officers, close, onDone }) {
               placeholder="ระบุสิ่งที่ต้องปรับแก้ในรายงาน (อย่างน้อย 3 ตัวอักษร)"
               style={{width:'100%',resize:'vertical',fontFamily:'inherit',lineHeight:1.7,fontSize:13}}/>
           </div>
-          <div style={{marginTop:16}}>
-            <label style={{fontSize:13,fontWeight:600,display:'block',marginBottom:6}}>ไฟล์แนบส่งกลับให้{wt} <span className="faint" style={{fontWeight:400}}>(ถ้ามี · เลือกได้หลายไฟล์)</span></label>
-            <label className="vcenter" style={{gap:8,justifyContent:'center',padding:'12px',border:'1.5px dashed var(--line-2, var(--line))',borderRadius:10,cursor:saving?'default':'pointer',fontSize:13,color:'var(--ink-2, inherit)'}}
-              onDragOver={e=>e.preventDefault()} onDrop={e=>{ e.preventDefault(); if (!saving) addFiles(e.dataTransfer.files); }}>
-              <Icon name="upload" style={{width:16,height:16,color:'var(--maroon)'}}/> คลิกหรือลากไฟล์มาวาง — PDF, รูปภาพ, Word, Excel, ZIP
-              <input type="file" multiple hidden disabled={saving} accept={REVISE_EXT.map(x=>'.'+x).join(',')}
-                onChange={e=>{ addFiles(e.target.files); e.target.value=''; }}/>
-            </label>
-            {files.length > 0 && <div style={{display:'flex',flexDirection:'column',gap:4,marginTop:8}}>
-              {files.map((f, i) => (
-                <div key={f.name + i} className="vcenter between" style={{gap:8,padding:'6px 10px',background:'var(--surface-2)',borderRadius:8,fontSize:12.5}}>
-                  <span className="vcenter" style={{gap:6,minWidth:0}}><Icon name="file" style={{width:14,height:14,flexShrink:0}}/>
-                    <span style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{f.name}</span>
-                    <span className="faint tiny" style={{flexShrink:0}}>{fmtSize(f.size)}</span></span>
-                  <button className="icon-btn" style={{width:26,height:26}} disabled={saving} title="นำออก"
-                    onClick={()=>setFiles(fs => fs.filter((_, j) => j !== i))}><Icon name="x" style={{width:14,height:14}}/></button>
-                </div>))}
-              <div className="tiny faint">ไฟล์จะถูกเก็บในคลังสำนวน และ{wt}จะเห็นในรายการแจ้งเตือน/การเกษียน</div>
-            </div>}
-          </div>
+          <AttachFilesField files={files} setFiles={setFiles} disabled={saving} onError={setErr}
+            label={'ไฟล์แนบส่งกลับให้' + wt} hint={'ไฟล์จะถูกเก็บในคลังสำนวน และ' + wt + 'จะเห็นในรายการแจ้งเตือน/การเกษียน'}/>
           {upMsg && <div className="tiny muted" style={{marginTop:10}}>{upMsg}</div>}
           {err && <div className="notice notice-danger" style={{marginTop:12}}><Icon name="alert"/><div>{err}</div></div>}
         </div>
@@ -3733,4 +3866,4 @@ function ImportDocument({ back }) {
   );
 }
 
-Object.assign(window, { PageHead, StatCard, MyCaseHistoryPage, OfficerDashboard, HeadSecretaryDashboard, CaseListPage, CaseDetail, AssignModal, ImportDocument, AssignProposalsPage, ChannelManagePage });
+Object.assign(window, { BossReportQueue, BossDecisionModal, AttachFilesField, PageHead, StatCard, MyCaseHistoryPage, OfficerDashboard, HeadSecretaryDashboard, CaseListPage, CaseDetail, AssignModal, ImportDocument, AssignProposalsPage, ChannelManagePage });

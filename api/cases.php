@@ -297,6 +297,18 @@ function buildCase(array $row, PDO $db): array {
             && (!array_key_exists('report_sent_at', $row) || !empty($row['report_sent_at']) || ($row['work_track'] ?? '') === 'general');
     } catch (Throwable $e) { $row['has_report'] = false; }
 
+    // ผอ.สำนักส่งกลับให้ ผอ.กลุ่มแก้ไข (ยังไม่ได้เสนอรายงานใหม่) — แสดงให้ ผอ.กลุ่มเห็น
+    $row['boss_return_note'] = null;
+    try {
+        $br = $db->prepare("SELECT id, actor, detail, moment FROM case_events WHERE case_id=? AND title='ผอ.สำนักส่งกลับให้ ผอ.กลุ่มแก้ไข' ORDER BY id DESC LIMIT 1");
+        $br->execute([$row['id']]);
+        if ($b = $br->fetch()) {
+            $fw = $db->prepare("SELECT 1 FROM case_events WHERE case_id=? AND id>? AND title IN ('ผอ.กลุ่มส่งรายงานให้ธุรการ','ผอ.กลุ่มเสนอรายงานถึง ผอ.สำนัก','หัวหน้าธุรการเสนอรายงานถึง ผอ.สำนัก') LIMIT 1");
+            $fw->execute([$row['id'], (int)$b['id']]);
+            if (!$fw->fetchColumn()) $row['boss_return_note'] = ['text' => $b['detail'], 'by' => $b['actor'], 'at' => $b['moment']];
+        }
+    } catch (Throwable $e) {}
+
     // ข้อสั่งการให้แก้ไขรายงานล่าสุด (ยังไม่ได้ส่งรายงานใหม่) — แสดงให้นิติกรเห็น
     $row['revise_note'] = null;
     if (array_key_exists('report_sent_at', $row) && empty($row['report_sent_at'])) {
@@ -715,6 +727,9 @@ if ($method === 'GET') {
                    c.agency, c.assignee_id AS assignee, $lawyerCol, $groupCol, $recvCol, $coCol, $parCol,
                    $rptNoteCol, $rptSentCol, $closedCol,
                    EXISTS(SELECT 1 FROM case_events ae WHERE ae.case_id = c.id AND ae.title IN ('เก็บเรื่องเสร็จสิ้น','ดำเนินการเป็นเรื่องใหม่')) AS has_archive,
+                   (SELECT MAX(bs.started_at) FROM case_events bs WHERE bs.case_id = c.id AND bs.step_key IN ('propose_boss','ga_propose_boss')
+                      AND bs.started_at IS NOT NULL AND c.status NOT IN ('closed','rejected')
+                      AND NOT EXISTS(SELECT 1 FROM case_events od WHERE od.case_id = c.id AND od.step_key IN ('order','ga_order') AND od.ev_status = 'done')) AS boss_since,
                    c.progress, c.received_date AS received, c.due_date AS due,
                    COALESCE(ss.days, 30) AS sla_days $histCols
             FROM cases c

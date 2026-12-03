@@ -6,6 +6,8 @@
      action = 'report'     → นิติกรรายงานผลการดำเนินการ (ข้อความ/แนบไฟล์)
      action = 'forward_up' → ผอ.กลุ่ม เกษียนรายงานผลถึง ผอ.สำนัก ผ่านธุรการ
      action = 'revise'     → ผอ.กลุ่ม ส่งรายงานกลับให้แก้ไข { note, lawyer_id?, file_ids? } (ค่าเริ่มต้น = นิติกรคนเดิม)
+     action = 'boss_close' → ผอ.สำนัก สั่งสิ้นสุดการดำเนินการ { note, order_items?, file_ids? }
+     action = 'boss_return'→ ผอ.สำนัก ส่งกลับ ผอ.กลุ่มแก้ไข { note, file_ids? }
      action = 'co_split'   → ผอ.กลุ่มร่วมดำเนินการ แยกเป็นเรื่องย่อยของกลุ่มตน { group? }
    ============================================================ */
 require_once __DIR__ . '/_common.php';
@@ -153,7 +155,7 @@ if ($action === 'revise') {
     if (empty($case['report_sent_at'])) err('ยังไม่มีรายงานที่ส่งมา หรือส่งกลับให้แก้ไขไปแล้ว', 409);
     if (in_array($case['status'], ['closed', 'rejected'], true)) err('เรื่องนี้สิ้นสุดแล้ว', 409);
     $done = $db->prepare("SELECT 1 FROM case_events WHERE case_id = ? AND title IN ('ผอ.กลุ่มส่งรายงานให้ธุรการ','ผอ.กลุ่มเสนอรายงานถึง ผอ.สำนัก','หัวหน้าธุรการเสนอรายงานถึง ผอ.สำนัก')
-                          AND id > COALESCE((SELECT MAX(id) FROM case_events WHERE case_id = ? AND title = 'รายงานผลการดำเนินการ'), 0) LIMIT 1");
+                          AND id > COALESCE((SELECT MAX(id) FROM case_events WHERE case_id = ? AND title IN ('รายงานผลการดำเนินการ','ผอ.สำนักส่งกลับให้ ผอ.กลุ่มแก้ไข')), 0) LIMIT 1");
     $done->execute([$caseId, $caseId]);
     if ($done->fetchColumn()) err('เสนอรายงานต่อ ผอ.สำนัก แล้ว ไม่สามารถส่งกลับให้แก้ไขได้', 409);
 
@@ -196,6 +198,77 @@ if ($action === 'revise') {
     }
     audit('report_revise', $caseId, ($changed ? "lawyer {$oldLawyer}->{$newLawyer} " : '') . $note);
     json_out(['ok' => true, 'lawyer_changed' => $changed]);
+}
+
+/* ── ไฟล์แนบประกอบข้อสั่งการ (อัปโหลดเข้าคลังสำนวนแล้ว — รับ id ของไฟล์ในเรื่องนี้) → บรรทัดสรุปชื่อไฟล์ ── */
+function attachedFilesLine(PDO $db, string $caseId, $ids, string $label): string {
+    $fids = array_values(array_filter(array_map('intval', (array)$ids)));
+    if (!$fids) return '';
+    $fq = $db->prepare("SELECT filename FROM case_files WHERE case_id = ? AND id IN (" . implode(',', array_fill(0, count($fids), '?')) . ") ORDER BY id");
+    $fq->execute(array_merge([$caseId], $fids));
+    $names = $fq->fetchAll(PDO::FETCH_COLUMN);
+    return $names ? chr(10) . '📎 ' . $label . ': ' . implode(', ', $names) : '';
+}
+
+/* ── ผอ.สำนัก พิจารณารายงานผล: สั่งสิ้นสุดการดำเนินการ (boss_close) / ส่งกลับ ผอ.กลุ่มแก้ไข (boss_return) ── */
+if ($action === 'boss_close' || $action === 'boss_return') {
+    if (!in_array($auth['role'], ['dir_admin', 'admin'], true)) err('เฉพาะผู้อำนวยการสำนัก', 403);
+    if (in_array($case['status'], ['closed', 'rejected'], true)) err('เรื่องนี้สิ้นสุดแล้ว', 409);
+    $note = trim($body['note'] ?? '');
+    if (mb_strlen($note) < 3) err('กรุณาระบุข้อสั่งการอย่างน้อย 3 ตัวอักษร', 422);
+    $kInv   = slaKeyForCase($db, $caseId, 'investigate');
+    $kBoss  = slaKeyForCase($db, $caseId, 'propose_boss');
+    $kOrder = slaKeyForCase($db, $caseId, 'order');
+    $leaderUid = groupLeaderUserId($db, $case['assigned_group'] ?? null);
+    $lawyerUid = null;
+    if (!empty($case['lawyer_id'])) {
+        $lu = $db->prepare("SELECT id FROM users WHERE officer_id = ? AND active = 1 LIMIT 1");
+        $lu->execute([$case['lawyer_id']]);
+        $lawyerUid = $lu->fetchColumn() ?: null;
+    }
+
+    if ($action === 'boss_close') {
+        $att = attachedFilesLine($db, $caseId, $body['file_ids'] ?? [], 'ไฟล์แนบประกอบข้อสั่งการ');
+        $items = array_values(array_filter(array_map('strval', (array)($body['order_items'] ?? [])), fn($x) => trim($x) !== ''));
+        completeSlaStep($db, $caseId, $kBoss);
+        startSlaStep($db, $caseId, $kOrder);
+        $evCols = $db->query("SHOW COLUMNS FROM case_events")->fetchAll(PDO::FETCH_COLUMN);
+        $set = "ev_status='done', started_at=COALESCE(started_at,NOW()), completed_at=NOW(), detail=?, actor=?, moment=?";
+        $par = [$note . $att, $actorName, $moment];
+        if (in_array('order_items', $evCols, true)) { $set .= ', order_items=?'; $par[] = $items ? json_encode($items, JSON_UNESCAPED_UNICODE) : null; }
+        $par[] = $caseId; $par[] = $kOrder;
+        $db->prepare("UPDATE case_events SET $set WHERE case_id = ? AND step_key = ?")->execute($par);
+        $db->prepare("UPDATE cases SET status='closed', progress=100 WHERE id = ?")->execute([$caseId]);
+
+        $msg = ($items ? '• ' . implode(chr(10) . '• ', $items) . chr(10) : '') . $note . $att;
+        foreach (array_unique(array_filter([$leaderUid, $lawyerUid])) as $uid) {
+            notifyUser($db, $uid, $caseId, 'order_done', "✅ ผอ.สำนักสั่งสิ้นสุดการดำเนินการ: {$subjShort}", $msg);
+        }
+        foreach (hs_user_ids($db) as $hsId) {
+            notifyUser($db, $hsId, $caseId, 'order_done', "📥 ออกคำสั่งเสร็จสิ้น: {$subjShort}",
+                "สำนวน {$caseId} ผอ.สำนักสั่งสิ้นสุดการดำเนินการแล้ว โปรดพิจารณาเก็บเรื่องหรือดำเนินการเป็นเรื่องใหม่");
+        }
+        audit('case_closed', $caseId, 'ผอ.สำนักสั่งสิ้นสุดการดำเนินการ — ' . $note);
+        json_out(['ok' => true]);
+    }
+
+    // boss_return: เปิดขั้นตรวจข้อเท็จจริงใหม่ ให้ ผอ.กลุ่มทบทวน/สั่งนิติกรแก้ไข แล้วเสนอรายงานใหม่
+    $att = attachedFilesLine($db, $caseId, $body['file_ids'] ?? [], 'ไฟล์แนบประกอบข้อสั่งการ');
+    $db->prepare("UPDATE case_events SET ev_status='active', completed_at=NULL, started_at=COALESCE(started_at,NOW()) WHERE case_id = ? AND step_key = ?")
+       ->execute([$caseId, $kInv]);
+    $db->prepare("UPDATE case_events SET ev_status='pending', started_at=NULL, completed_at=NULL WHERE case_id = ? AND step_key IN (?, ?)")
+       ->execute([$caseId, $kBoss, $kOrder]);
+    $db->prepare("UPDATE cases SET status='reporting' WHERE id = ?")->execute([$caseId]);
+    addEvent($db, $caseId, 'ผอ.สำนักส่งกลับให้ ผอ.กลุ่มแก้ไข', $actorName, $moment, $note . $att, 'flag');
+    $to = $leaderUid;
+    if (!$to && !empty($case['assignee_id'])) {
+        $cu = $db->prepare("SELECT id FROM users WHERE officer_id = ? AND active = 1 LIMIT 1");
+        $cu->execute([$case['assignee_id']]);
+        $to = $cu->fetchColumn() ?: null;
+    }
+    notifyUser($db, $to, $caseId, 'revise', "↩️ ผอ.สำนักส่งรายงานกลับให้แก้ไข: {$subjShort}", $note . $att);
+    audit('boss_return', $caseId, $note);
+    json_out(['ok' => true]);
 }
 
 /* ── ผอ.กลุ่มร่วมดำเนินการ: แยกเป็นเรื่องย่อยของกลุ่มตน (เรื่องที่มอบกลุ่มร่วมไว้ก่อนมีระบบเรื่องย่อย) ── */
