@@ -248,6 +248,14 @@ function SchemaMigrationCard() {
   );
 }
 
+const SETTINGS_TABS = [
+  { id: 'general',  label: 'ทั่วไป',             icon: 'home' },
+  { id: 'security', label: 'ความปลอดภัย',        icon: 'shieldCheck' },
+  { id: 'upload',   label: 'ไฟล์อัปโหลด',        icon: 'upload' },
+  { id: 'case',     label: 'รหัสสำนวน / เลขรับ', icon: 'hash' },
+  { id: 'database', label: 'ฐานข้อมูล',          icon: 'database' },
+];
+
 function SystemSettingsPage() {
   const [settings, setSettings] = React.useState(null);
   const [prefix,   setPrefix]   = React.useState('');
@@ -258,6 +266,8 @@ function SystemSettingsPage() {
   const [preview,  setPreview]  = React.useState('');
   const [saving,   setSaving]   = React.useState(false);
   const [msg,      setMsg]      = React.useState('');
+  const [tab,      setTab]      = React.useState(() => { try { return localStorage.getItem('settings_tab') || 'general'; } catch (_) { return 'general'; } });
+  const pickTab = (t) => { setTab(t); setMsg(''); try { localStorage.setItem('settings_tab', t); } catch (_) {} };
 
   const loadPreview = () => api.getNextCaseId().then(r=>setPreview(r.next_case_id||'')).catch(()=>{});
 
@@ -301,7 +311,16 @@ function SystemSettingsPage() {
   return (
     <div className="fade-in">
       <PageHead title="ตั้งค่าระบบ" sub="การตั้งค่าทั่วไปสำหรับผู้ดูแลระบบ"/>
+      <div className="tabs" style={{marginBottom:18,maxWidth:820,flexWrap:'wrap'}}>
+        {SETTINGS_TABS.map(t => (
+          <button key={t.id} className={'tab' + (tab === t.id ? ' active' : '')} onClick={() => pickTab(t.id)}>
+            <span className="vcenter" style={{gap:7}}><Icon name={t.icon} style={{width:15,height:15}}/>{t.label}</span>
+          </button>
+        ))}
+      </div>
+      {tab === 'database' ? <div style={{maxWidth:720}}><SchemaMigrationCard/></div> : (
       <div className="card card-pad" style={{maxWidth:720}}>
+        {tab === 'general' && <>
         <h3 style={{fontSize:15,marginBottom:16}}>หน่วยงาน</h3>
         <div className="field">
           <label>ชื่อหน่วยงาน (สำนัก)</label>
@@ -311,7 +330,9 @@ function SystemSettingsPage() {
             แสดงในหัวข้อหน้าภาพรวมและชื่อบทบาท ผอ.สำนัก — เมื่อบันทึก ระบบจะแทนชื่อเดิมในชื่อบทบาท ชื่อบัญชี และหมายเหตุขั้นตอน SLA ให้ด้วย
           </div>
         </div>
-        <h3 style={{fontSize:15,margin:'22px 0 16px'}}>ความปลอดภัย</h3>
+        </>}
+        {tab === 'security' && <>
+        <h3 style={{fontSize:15,marginBottom:16}}>การลงชื่อเข้าใช้</h3>
         <div className="field">
           <label>จำนวนอุปกรณ์สูงสุดที่ลงชื่อเข้าใช้พร้อมกันได้ (ต่อผู้ใช้)</label>
           <div className="vcenter" style={{gap:8}}>
@@ -323,6 +344,12 @@ function SystemSettingsPage() {
             ผู้ใช้กำหนดจำนวนของตัวเองให้น้อยกว่านี้ได้ที่เมนู "ความปลอดภัยบัญชี" · เมื่อเข้าสู่ระบบเกินจำนวน อุปกรณ์ที่ไม่ได้ใช้งานนานที่สุดจะถูกออกจากระบบ · การลดค่านี้มีผลกับเซสชันที่ใช้งานอยู่ทันที
           </div>
         </div>
+        <div className="faint tiny" style={{marginTop:4}}>
+          การยืนยันตัวตน 2 ขั้นตอน (2FA) ผู้ใช้แต่ละคนเลือกเปิดใช้เองได้ที่เมนู "ความปลอดภัยบัญชี" · ระงับเซสชันหรือรีเซ็ต 2FA ของผู้ใช้ได้ที่หน้า "จัดการผู้ใช้" (ปุ่มรูปโล่)
+        </div>
+        </>}
+        {tab === 'upload' && <>
+        <h3 style={{fontSize:15,marginBottom:16}}>ไฟล์อัปโหลด</h3>
         <div className="field">
           <label>ขนาดไฟล์อัปโหลดสูงสุด (ต่อไฟล์)</label>
           <div className="vcenter" style={{gap:8}}>
@@ -340,7 +367,9 @@ function SystemSettingsPage() {
             </div>
           )}
         </div>
-        <h3 style={{fontSize:15,margin:'22px 0 16px'}}>รหัสสำนวน / เลขรับ</h3>
+        </>}
+        {tab === 'case' && <>
+        <h3 style={{fontSize:15,marginBottom:16}}>รหัสสำนวน / เลขรับ</h3>
         <div className="field">
           <label>Prefix รหัสสำนวน</label>
           <div className="vcenter" style={{gap:8}}>
@@ -362,6 +391,7 @@ function SystemSettingsPage() {
           </div>
           <div className="faint tiny" style={{marginTop:4}}>ใช้ครั้งเดียว — หลังออกเลขแล้วจะกลับเป็นอัตโนมัติ</div>
         </div>
+        </>}
         {msg && <div className={'notice '+(msg.startsWith('บันทึก')?'notice-ok':'notice-err')} style={{marginTop:8}}>{msg}</div>}
         <div style={{marginTop:16,display:'flex',justifyContent:'flex-end'}}>
           <button className="btn btn-primary" disabled={saving} onClick={save}>
@@ -369,7 +399,7 @@ function SystemSettingsPage() {
           </button>
         </div>
       </div>
-      <SchemaMigrationCard/>
+      )}
     </div>
   );
 }
