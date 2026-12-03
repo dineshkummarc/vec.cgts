@@ -211,6 +211,9 @@ function slaKeyForCase(PDO $db, string $caseId, string $key): string {
 const DIR_LEGAL_ROLES = ['dir_legal', 'dir_legal2', 'dir_legal3'];
 function is_dir_legal(?string $role): bool { return in_array($role, DIR_LEGAL_ROLES, true); }
 
+/** เหตุการณ์ "ส่งรายงานกลับให้นิติกรแก้ไข" ทุกระดับ (ผอ.กลุ่ม / ผอ.สำนัก / ถูกตีกลับหลังส่งหน่วยงานภายนอก) */
+const REVISE_TITLES = ['ผอ.กลุ่มส่งกลับให้แก้ไขรายงาน', 'ผอ.สำนักส่งกลับให้นิติกรแก้ไข', 'ถูกตีกลับให้แก้ไข — ส่งนิติกรแก้ไข'];
+
 /** แจ้งเตือนในระบบถึงผู้ใช้ (ข้ามถ้าไม่มีผู้รับ) */
 function notify_user(PDO $db, $userId, ?string $caseId, string $type, string $title, string $body = ''): void {
     if (!$userId) return;

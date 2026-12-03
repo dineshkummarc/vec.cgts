@@ -6,8 +6,9 @@
      action = 'report'     → นิติกรรายงานผลการดำเนินการ (ข้อความ/แนบไฟล์)
      action = 'forward_up' → ผอ.กลุ่ม เกษียนรายงานผลถึง ผอ.สำนัก ผ่านธุรการ
      action = 'revise'     → ผอ.กลุ่ม ส่งรายงานกลับให้แก้ไข { note, lawyer_id?, file_ids? } (ค่าเริ่มต้น = นิติกรคนเดิม)
-     action = 'boss_close' → ผอ.สำนัก สั่งสิ้นสุดการดำเนินการ { note, order_items?, file_ids? }
-     action = 'boss_return'→ ผอ.สำนัก ส่งกลับ ผอ.กลุ่มแก้ไข { note, file_ids? }
+     action = 'boss_external' → ผอ.สำนัก ส่งรายงานให้หน่วยงานภายนอก { agency, note, file_ids? } (ส่งต่อหัวหน้าธุรการ)
+     action = 'boss_return'   → ผอ.สำนัก ส่งกลับให้นิติกรแก้ไขโดยตรง { note, file_ids? }
+     action = 'hs_dispatch' / 'hs_signed' / 'hs_returned' → หัวหน้าธุรการ: ส่งเอกสารออก / บันทึกการลงนาม / ถูกตีกลับ → นิติกร
      action = 'co_split'   → ผอ.กลุ่มร่วมดำเนินการ แยกเป็นเรื่องย่อยของกลุ่มตน { group? }
    ============================================================ */
 require_once __DIR__ . '/_common.php';
@@ -210,65 +211,155 @@ function attachedFilesLine(PDO $db, string $caseId, $ids, string $label): string
     return $names ? chr(10) . '📎 ' . $label . ': ' . implode(', ', $names) : '';
 }
 
-/* ── ผอ.สำนัก พิจารณารายงานผล: สั่งสิ้นสุดการดำเนินการ (boss_close) / ส่งกลับ ผอ.กลุ่มแก้ไข (boss_return) ── */
-if ($action === 'boss_close' || $action === 'boss_return') {
-    if (!in_array($auth['role'], ['dir_admin', 'admin'], true)) err('เฉพาะผู้อำนวยการสำนัก', 403);
-    if (in_array($case['status'], ['closed', 'rejected'], true)) err('เรื่องนี้สิ้นสุดแล้ว', 409);
-    $note = trim($body['note'] ?? '');
-    if (mb_strlen($note) < 3) err('กรุณาระบุข้อสั่งการอย่างน้อย 3 ตัวอักษร', 422);
+/**
+ * ส่งรายงานกลับให้นิติกรแก้ไขโดยตรง (ไม่ผ่านผู้บังคับบัญชาตามลำดับ) — ใช้ได้ทุกระดับ
+ * เปิดขั้นตรวจข้อเท็จจริงใหม่ · ล้างขั้นเสนอผู้บังคับบัญชา/ออกคำสั่ง · ปลดล็อกรายงาน (ร่างเดิมยังอยู่)
+ * นิติกรแก้แล้วส่งรายงานใหม่ → เสนอตามขั้นตอนเดิม (ผอ.กลุ่ม → (ธุรการ) → ผอ.สำนัก)
+ */
+function sendBackToLawyer(PDO $db, array $case, string $newLawyer, string $note, string $att, string $title,
+                          string $actorName, string $moment, string $notifTitle): array {
+    $caseId   = $case['id'];
+    $caseCols = $db->query("SHOW COLUMNS FROM cases")->fetchAll(PDO::FETCH_COLUMN);
+    $oldLawyer = (string)($case['lawyer_id'] ?? '');
+    $on = $db->prepare("SELECT name FROM officers WHERE id = ?");
+    $on->execute([$newLawyer]);
+    $newName = $on->fetchColumn();
+    if (!$newName) err('ไม่พบนิติกรที่เลือก', 404);
+    $changed = $newLawyer !== $oldLawyer;
+
     $kInv   = slaKeyForCase($db, $caseId, 'investigate');
     $kBoss  = slaKeyForCase($db, $caseId, 'propose_boss');
     $kOrder = slaKeyForCase($db, $caseId, 'order');
-    $leaderUid = groupLeaderUserId($db, $case['assigned_group'] ?? null);
-    $lawyerUid = null;
-    if (!empty($case['lawyer_id'])) {
-        $lu = $db->prepare("SELECT id FROM users WHERE officer_id = ? AND active = 1 LIMIT 1");
-        $lu->execute([$case['lawyer_id']]);
-        $lawyerUid = $lu->fetchColumn() ?: null;
-    }
-
-    if ($action === 'boss_close') {
-        $att = attachedFilesLine($db, $caseId, $body['file_ids'] ?? [], 'ไฟล์แนบประกอบข้อสั่งการ');
-        $items = array_values(array_filter(array_map('strval', (array)($body['order_items'] ?? [])), fn($x) => trim($x) !== ''));
-        completeSlaStep($db, $caseId, $kBoss);
-        startSlaStep($db, $caseId, $kOrder);
-        $evCols = $db->query("SHOW COLUMNS FROM case_events")->fetchAll(PDO::FETCH_COLUMN);
-        $set = "ev_status='done', started_at=COALESCE(started_at,NOW()), completed_at=NOW(), detail=?, actor=?, moment=?";
-        $par = [$note . $att, $actorName, $moment];
-        if (in_array('order_items', $evCols, true)) { $set .= ', order_items=?'; $par[] = $items ? json_encode($items, JSON_UNESCAPED_UNICODE) : null; }
-        $par[] = $caseId; $par[] = $kOrder;
-        $db->prepare("UPDATE case_events SET $set WHERE case_id = ? AND step_key = ?")->execute($par);
-        $db->prepare("UPDATE cases SET status='closed', progress=100 WHERE id = ?")->execute([$caseId]);
-
-        $msg = ($items ? '• ' . implode(chr(10) . '• ', $items) . chr(10) : '') . $note . $att;
-        foreach (array_unique(array_filter([$leaderUid, $lawyerUid])) as $uid) {
-            notifyUser($db, $uid, $caseId, 'order_done', "✅ ผอ.สำนักสั่งสิ้นสุดการดำเนินการ: {$subjShort}", $msg);
-        }
-        foreach (hs_user_ids($db) as $hsId) {
-            notifyUser($db, $hsId, $caseId, 'order_done', "📥 ออกคำสั่งเสร็จสิ้น: {$subjShort}",
-                "สำนวน {$caseId} ผอ.สำนักสั่งสิ้นสุดการดำเนินการแล้ว โปรดพิจารณาเก็บเรื่องหรือดำเนินการเป็นเรื่องใหม่");
-        }
-        audit('case_closed', $caseId, 'ผอ.สำนักสั่งสิ้นสุดการดำเนินการ — ' . $note);
-        json_out(['ok' => true]);
-    }
-
-    // boss_return: เปิดขั้นตรวจข้อเท็จจริงใหม่ ให้ ผอ.กลุ่มทบทวน/สั่งนิติกรแก้ไข แล้วเสนอรายงานใหม่
-    $att = attachedFilesLine($db, $caseId, $body['file_ids'] ?? [], 'ไฟล์แนบประกอบข้อสั่งการ');
     $db->prepare("UPDATE case_events SET ev_status='active', completed_at=NULL, started_at=COALESCE(started_at,NOW()) WHERE case_id = ? AND step_key = ?")
        ->execute([$caseId, $kInv]);
     $db->prepare("UPDATE case_events SET ev_status='pending', started_at=NULL, completed_at=NULL WHERE case_id = ? AND step_key IN (?, ?)")
        ->execute([$caseId, $kBoss, $kOrder]);
-    $db->prepare("UPDATE cases SET status='reporting' WHERE id = ?")->execute([$caseId]);
-    addEvent($db, $caseId, 'ผอ.สำนักส่งกลับให้ ผอ.กลุ่มแก้ไข', $actorName, $moment, $note . $att, 'flag');
-    $to = $leaderUid;
-    if (!$to && !empty($case['assignee_id'])) {
-        $cu = $db->prepare("SELECT id FROM users WHERE officer_id = ? AND active = 1 LIMIT 1");
-        $cu->execute([$case['assignee_id']]);
-        $to = $cu->fetchColumn() ?: null;
+
+    $set = ["status = 'reporting'"]; $par = [];
+    if (in_array('report_sent_at', $caseCols, true)) $set[] = 'report_sent_at = NULL';
+    foreach (['ext_sent_at', 'ext_dispatched_at'] as $c) if (in_array($c, $caseCols, true)) $set[] = "$c = NULL";
+    if ($changed) {
+        $set[] = 'lawyer_id = ?'; $par[] = $newLawyer;
+        if (in_array('lawyer_sent_at', $caseCols, true)) $set[] = 'lawyer_sent_at = NOW()';
     }
-    notifyUser($db, $to, $caseId, 'revise', "↩️ ผอ.สำนักส่งรายงานกลับให้แก้ไข: {$subjShort}", $note . $att);
-    audit('boss_return', $caseId, $note);
+    $par[] = $caseId;
+    $db->prepare('UPDATE cases SET ' . implode(', ', $set) . ' WHERE id = ?')->execute($par);
+
+    $detail = $note . $att . "\n— ส่งถึง: {$newName}" . ($changed ? ' (เปลี่ยนผู้ดำเนินการ)' : '');
+    addEvent($db, $caseId, $title, $actorName, $moment, $detail, 'flag');
+
+    $subj = mb_substr($case['subject'] ?? $caseId, 0, 50);
+    notify_officer($db, $newLawyer, $caseId, 'revise', ($changed ? "⚖️ ได้รับมอบหมายให้แก้ไขรายงาน: " : $notifTitle) . $subj, $note . $att);
+    if ($changed && $oldLawyer !== '') {
+        notify_officer($db, $oldLawyer, $caseId, 'revise', "ℹ️ มอบหมายให้ {$newName} แก้ไขรายงานแทน: {$subj}", $note);
+    }
+    // แจ้ง ผอ.กลุ่มทราบ (รายงานฉบับแก้ไขจะเสนอผ่าน ผอ.กลุ่มอีกครั้ง)
+    notify_user($db, groupLeaderUserId($db, $case['assigned_group'] ?? null), $caseId, 'revise',
+        "ℹ️ {$title}: {$subj}", "ส่งถึง {$newName} โดยตรง — รายงานฉบับแก้ไขจะเสนอผ่านท่านตามขั้นตอน" . "\n" . $note);
+    return ['lawyer_changed' => $changed, 'lawyer_name' => $newName];
+}
+
+/* ── ผอ.สำนัก พิจารณารายงานผล ──
+      boss_external → ส่งรายงานให้หน่วยงานภายนอก: ส่งต่อหัวหน้าธุรการนำเอกสารออก รอเลขาธิการ กอศ. (หรือผู้แทน) ลงนาม
+      boss_return   → ส่งกลับให้นิติกรผู้ดำเนินการแก้ไขโดยตรง (ไม่ผ่าน ผอ.กลุ่ม) — รายงานฉบับแก้ไขเสนอตามขั้นตอนเดิม */
+if ($action === 'boss_external' || $action === 'boss_return') {
+    if (!in_array($auth['role'], ['dir_admin', 'admin'], true)) err('เฉพาะผู้อำนวยการสำนัก', 403);
+    if (in_array($case['status'], ['closed', 'rejected'], true)) err('เรื่องนี้สิ้นสุดแล้ว', 409);
+    $note = trim($body['note'] ?? '');
+    if (mb_strlen($note) < 3) err('กรุณาระบุข้อสั่งการอย่างน้อย 3 ตัวอักษร', 422);
+    $att = attachedFilesLine($db, $caseId, $body['file_ids'] ?? [], 'ไฟล์แนบประกอบข้อสั่งการ');
+
+    if ($action === 'boss_return') {
+        $lawyer = (string)($case['lawyer_id'] ?? '');
+        if ($lawyer === '') err('เรื่องนี้ยังไม่มีนิติกรผู้ดำเนินการ', 409);
+        $r = sendBackToLawyer($db, $case, $lawyer, $note, $att, 'ผอ.สำนักส่งกลับให้นิติกรแก้ไข', $actorName, $moment,
+            "↩️ ผอ.สำนักส่งรายงานกลับให้แก้ไข: ");
+        audit('boss_return', $caseId, $note);
+        json_out(['ok' => true] + $r);
+    }
+
+    if (!in_array('ext_sent_at', $caseCols, true)) err('ระบบยังไม่รองรับ (รอ migrate)', 409);
+    $agency = trim((string)($body['agency'] ?? ''));
+    if ($agency === '') err('กรุณาเลือกหน่วยงานที่จะส่งรายงาน', 422);
+    if (mb_strlen($agency) > 400) $agency = mb_substr($agency, 0, 400);
+    completeSlaStep($db, $caseId, slaKeyForCase($db, $caseId, 'propose_boss'));
+    startSlaStep($db, $caseId, slaKeyForCase($db, $caseId, 'order'));
+    $db->prepare("UPDATE cases SET ext_agency = ?, ext_sent_at = NOW(), ext_dispatched_at = NULL,
+                  sign_name = NULL, sign_position = NULL, sign_date = NULL WHERE id = ?")->execute([$agency, $caseId]);
+    addEvent($db, $caseId, 'ผอ.สำนักสั่งส่งรายงานให้หน่วยงานภายนอก', $actorName, $moment,
+        "ส่งถึง: {$agency}\n{$note}{$att}", 'send');
+    foreach (hs_user_ids($db) as $hsId) {
+        notify_user($db, $hsId, $caseId, 'ext_send', "📤 ส่งรายงานให้หน่วยงานภายนอก: {$subjShort}",
+            "ผอ.สำนักสั่งส่งรายงานถึง {$agency} — โปรดนำเอกสารส่งออกเพื่อรอเลขาธิการ กอศ. ลงนาม\nข้อสั่งการ: {$note}{$att}");
+    }
+    $info = "ผอ.สำนักสั่งส่งรายงานถึง {$agency} — รอเลขาธิการ กอศ. ลงนาม";
+    notify_user($db, groupLeaderUserId($db, $case['assigned_group'] ?? null), $caseId, 'ext_send', "📤 {$subjShort}", $info);
+    if (!empty($case['lawyer_id'])) notify_officer($db, $case['lawyer_id'], $caseId, 'ext_send', "📤 {$subjShort}", $info);
+    audit('boss_external', $caseId, "{$agency} — {$note}");
     json_out(['ok' => true]);
+}
+
+/* ── หัวหน้าธุรการ: เรื่องที่ ผอ.สำนักสั่งส่งหน่วยงานภายนอก ──
+      hs_dispatch → นำเอกสารส่งออกจากสำนักแล้ว (รอลงนาม)
+      hs_signed   → บันทึกการลงนาม { sign_name, sign_position, sign_date } → เสร็จสิ้น
+      hs_returned → ถูกตีกลับให้แก้ไข → ส่งนิติกร (ค่าเริ่มต้นคนเดิม) แก้ไขโดยตรง { note, lawyer_id?, file_ids? } */
+if (in_array($action, ['hs_dispatch', 'hs_signed', 'hs_returned'], true)) {
+    if (!in_array($auth['role'], ['head_secretary', 'admin'], true)) err('เฉพาะหัวหน้าธุรการ', 403);
+    if (empty($case['ext_sent_at'])) err('เรื่องนี้ยังไม่ได้รับคำสั่งให้ส่งหน่วยงานภายนอก', 409);
+    if (in_array($case['status'], ['closed', 'rejected'], true)) err('เรื่องนี้สิ้นสุดแล้ว', 409);
+    $note = trim($body['note'] ?? '');
+
+    if ($action === 'hs_dispatch') {
+        $db->prepare("UPDATE cases SET ext_dispatched_at = NOW() WHERE id = ?")->execute([$caseId]);
+        addEvent($db, $caseId, 'หัวหน้าธุรการส่งเอกสารออกจากสำนัก', $actorName, $moment,
+            'ส่งถึง: ' . ($case['ext_agency'] ?? '-') . ' — รอเลขาธิการ กอศ. หรือผู้ทำหน้าที่แทนลงนาม' . ($note !== '' ? "\n{$note}" : ''), 'send');
+        audit('hs_dispatch', $caseId, $note);
+        json_out(['ok' => true]);
+    }
+
+    if ($action === 'hs_signed') {
+        $sn = trim((string)($body['sign_name'] ?? ''));
+        $sp = trim((string)($body['sign_position'] ?? ''));
+        $sd = trim((string)($body['sign_date'] ?? ''));
+        if (mb_strlen($sn) < 2) err('กรุณาระบุชื่อผู้ลงนาม', 422);
+        if (mb_strlen($sp) < 2) err('กรุณาระบุตำแหน่งผู้ลงนาม', 422);
+        $dt = DateTime::createFromFormat('Y-m-d', $sd);
+        if (!$dt || $dt->format('Y-m-d') !== $sd) err('กรุณาระบุวันที่ลงนาม', 422);
+        if ($sd > date('Y-m-d')) err('วันที่ลงนามต้องไม่เป็นวันในอนาคต', 422);
+        $att = attachedFilesLine($db, $caseId, $body['file_ids'] ?? [], 'ไฟล์แนบ');
+        $thM = ['','ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+        $sdTh = (int)$dt->format('j') . ' ' . $thM[(int)$dt->format('n')] . ' ' . ((int)$dt->format('Y') + 543);
+        $signTxt = "ลงนามโดย {$sn} ตำแหน่ง {$sp} เมื่อวันที่ {$sdTh}";
+
+        $db->prepare("UPDATE cases SET sign_name = ?, sign_position = ?, sign_date = ?, status = 'closed', progress = 100,
+                      ext_dispatched_at = COALESCE(ext_dispatched_at, NOW()) WHERE id = ?")->execute([$sn, $sp, $sd, $caseId]);
+        $kOrder = slaKeyForCase($db, $caseId, 'order');
+        startSlaStep($db, $caseId, $kOrder);
+        $db->prepare("UPDATE case_events SET ev_status='done', completed_at=NOW(), started_at=COALESCE(started_at,NOW()),
+                      detail=?, actor=?, moment=? WHERE case_id=? AND step_key=?")
+           ->execute(["{$signTxt}\nส่งถึง: " . ($case['ext_agency'] ?? '-') . ($note !== '' ? "\n{$note}" : '') . $att, $actorName, $moment, $caseId, $kOrder]);
+        addEvent($db, $caseId, 'บันทึกการลงนาม — เสร็จสิ้น', $actorName, $moment, $signTxt . ($note !== '' ? "\n{$note}" : '') . $att, 'checkCircle');
+        // เรื่องเสร็จสิ้นสมบูรณ์ (ไม่ต้องเก็บเรื่องซ้ำ)
+        addEvent($db, $caseId, 'เก็บเรื่องเสร็จสิ้น', $actorName, $moment, 'เสร็จสิ้น — ' . $signTxt, 'checkCircle');
+        $info = "สำนวน {$caseId} {$signTxt} — เสร็จสิ้นการดำเนินการ";
+        notify_role($db, 'dir_admin', $caseId, 'order_done', "✅ ลงนามแล้ว — เสร็จสิ้น: {$subjShort}", $info);
+        notify_user($db, groupLeaderUserId($db, $case['assigned_group'] ?? null), $caseId, 'order_done', "✅ ลงนามแล้ว — เสร็จสิ้น: {$subjShort}", $info);
+        if (!empty($case['lawyer_id'])) notify_officer($db, $case['lawyer_id'], $caseId, 'order_done', "✅ ลงนามแล้ว — เสร็จสิ้น: {$subjShort}", $info);
+        audit('case_closed', $caseId, $signTxt);
+        json_out(['ok' => true]);
+    }
+
+    // hs_returned
+    if (mb_strlen($note) < 3) err('กรุณาระบุประเด็นที่ต้องแก้ไขอย่างน้อย 3 ตัวอักษร', 422);
+    $lawyer = trim((string)($body['lawyer_id'] ?? '')) ?: (string)($case['lawyer_id'] ?? '');
+    if ($lawyer === '') err('กรุณาเลือกนิติกรผู้ดำเนินการแก้ไข', 422);
+    $att = attachedFilesLine($db, $caseId, $body['file_ids'] ?? [], 'ไฟล์แนบประกอบการแก้ไข');
+    $r = sendBackToLawyer($db, $case, $lawyer, $note, $att, 'ถูกตีกลับให้แก้ไข — ส่งนิติกรแก้ไข', $actorName, $moment,
+        "↩️ เรื่องถูกตีกลับให้แก้ไข: ");
+    notify_role($db, 'dir_admin', $caseId, 'revise', "↩️ เรื่องถูกตีกลับให้แก้ไข: {$subjShort}",
+        "หัวหน้าธุรการส่งให้ {$r['lawyer_name']} แก้ไข\n{$note}");
+    audit('hs_returned', $caseId, $note);
+    json_out(['ok' => true] + $r);
 }
 
 /* ── ผอ.กลุ่มร่วมดำเนินการ: แยกเป็นเรื่องย่อยของกลุ่มตน (เรื่องที่มอบกลุ่มร่วมไว้ก่อนมีระบบเรื่องย่อย) ── */

@@ -684,7 +684,7 @@ function ApproveProposalModal({ proposal, officers, onClose, onApproved }) {
 }
 
 /* ---------------- รายการเรื่องทั้งหมด ---------------- */
-function CaseListPage({ cases, officers, openCase, title="จัดการเรื่องร้องเรียน–ร้องทุกข์", sub="เรื่องทั้งหมดในระบบ พร้อมสถานะและการติดตาม SLA", lockTrack, defaultStatus="all" }) {
+function CaseListPage({ cases, officers, openCase, title="จัดการเรื่องร้องเรียน–ร้องทุกข์", sub="เรื่องทั้งหมดในระบบ พร้อมสถานะและการติดตาม SLA", lockTrack, defaultStatus="all", top=null }) {
   const [q, setQ]           = useState("");
   const [matchMode, setMatchMode] = useState("any");
   const [scope, setScope]   = useState("all");
@@ -732,6 +732,7 @@ function CaseListPage({ cases, officers, openCase, title="จัดการเ�
   return (
     <div className="fade-in">
       <PageHead title={title} sub={sub}/>
+      {top}
       <div className="fbar-card">
         <div className="fbar">
           <div className="fbar-search">
@@ -1710,7 +1711,8 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
   const [caseProposal, setCaseProposal] = useState(null); // ข้อเสนอรอพิจารณาของเรื่องนี้ (dir_admin)
   const [pdfModal, setPdfModal] = useState(null); // {url, filename}
   const [splitBusy, setSplitBusy] = useState(false); // แยกเรื่องย่อยของกลุ่มร่วมดำเนินการ
-  const [bossMode, setBossMode] = useState(null);   // ผอ.สำนัก: 'close' | 'return'
+  const [bossMode, setBossMode] = useState(null);   // ผอ.สำนัก: 'external' | 'return'
+  const [extAct, setExtAct] = useState(null);       // หัวหน้าธุรการ: 'dispatch' | 'sign' | 'return'
   const [memosVersion, setMemosVersion] = useState(0); // bump เพื่อให้แท็บการเกษียน refetch
   const bumpMemos = () => setMemosVersion(v => v + 1);
   const [loading, setLoading] = useState(!c || !(c.events));
@@ -2065,7 +2067,10 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
             {/* ผู้ดำเนินการ (นิติกร): ผอ.กลุ่มส่งรายงานกลับให้แก้ไข */}
             {viewerIsLawyer && c.revise_note && !c.report_sent_at &&
               <div className="notice notice-warn" style={{marginTop:14}}><Icon name="flag"/><div>
-                <b>{leadTitle}ส่งรายงานกลับให้แก้ไข</b>{c.revise_note.by ? ` (${c.revise_note.by})` : ''}
+                <b>{c.revise_note.title === 'ผอ.สำนักส่งกลับให้นิติกรแก้ไข' ? 'ผอ.สำนักส่งรายงานกลับให้แก้ไข'
+                   : c.revise_note.title === 'ถูกตีกลับให้แก้ไข — ส่งนิติกรแก้ไข' ? 'เรื่องถูกตีกลับให้แก้ไข'
+                   : leadTitle + 'ส่งรายงานกลับให้แก้ไข'}</b>{c.revise_note.by ? ` (${c.revise_note.by})` : ''}
+                <div className="tiny muted" style={{marginTop:2}}>แก้ไขแล้วส่งรายงาน — รายงานจะเสนอตามขั้นตอนเดิม ({leadTitle} → ผอ.สำนัก)</div>
                 <div className="sm" style={{whiteSpace:'pre-wrap',marginTop:4}}>{c.revise_note.text}</div>
               </div></div>}
 
@@ -2105,20 +2110,43 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
               <div className="notice notice-ok" style={{marginTop:14}}><Icon name="checkCircle"/><div>ได้เสนอรายงานต่อผู้อำนวยการสำนักเรียบร้อยแล้ว</div></div>}
 
             {/* ผอ.สำนัก: ได้รับรายงานผลคืนจากธุรการ → ดูรายงาน (เริ่มขั้นออกคำสั่งอัตโนมัติ) + สั่งการ */}
-            {(role==="dir_admin" || role==="admin") && proposeBossStarted && c.status!=="closed" && <>
+            {(role==="dir_admin" || role==="admin") && proposeBossStarted && c.status!=="closed" && !c.ext_sent_at && <>
               <button className="btn btn-primary btn-block" style={{marginTop:14}}
                 onClick={()=>{ setViewReportOpen(true); ensureOrderStarted(); }}>
                 <Icon name="eye" style={{width:16,height:16}}/> ดูรายงานผลการดำเนินงาน
               </button>
               <button className="btn btn-outline btn-block" style={{marginTop:10,borderColor:'var(--maroon)',color:'var(--maroon)'}}
-                onClick={()=>setBossMode('close')}>
-                <Icon name="checkCircle" style={{width:16,height:16}}/> สั่งสิ้นสุดการดำเนินการ
+                onClick={()=>setBossMode('external')}>
+                <Icon name="send" style={{width:16,height:16}}/> ส่งรายงานให้หน่วยงานภายนอก
               </button>
               <button className="btn btn-outline btn-block" style={{marginTop:10}}
-                onClick={()=>setBossMode('return')}>
-                <Icon name="flag" style={{width:16,height:16}}/> ส่งกลับให้ ผอ.กลุ่มแก้ไข
+                onClick={()=>setBossMode('return')} disabled={!c.lawyer}
+                title={c.lawyer ? '' : 'เรื่องนี้ยังไม่มีนิติกรผู้ดำเนินการ'}>
+                <Icon name="flag" style={{width:16,height:16}}/> ส่งกลับให้นิติกรแก้ไข
               </button>
             </>}
+
+            {/* ส่งรายงานให้หน่วยงานภายนอก: สถานะ + หัวหน้าธุรการ (ส่งเอกสารออก / บันทึกการลงนาม / ถูกตีกลับ) */}
+            {c.ext_sent_at && c.status!=="closed" && <>
+              <div className="notice notice-info" style={{marginTop:14}}><Icon name="send"/><div>
+                <b>ผอ.สำนักสั่งส่งรายงานให้หน่วยงานภายนอก</b>{c.ext_agency ? <> — {c.ext_agency}</> : ''}
+                <div className="sm" style={{marginTop:4}}>{c.ext_dispatched_at ? 'หัวหน้าธุรการส่งเอกสารออกแล้ว — รอเลขาธิการ กอศ. หรือผู้ทำหน้าที่แทนลงนาม' : 'รอหัวหน้าธุรการนำเอกสารส่งออกจากสำนัก'}</div>
+                {c.ext_note?.text && <div className="sm muted" style={{whiteSpace:'pre-wrap',marginTop:4}}>{c.ext_note.text}</div>}
+              </div></div>
+              {(role==="head_secretary" || role==="admin") && <>
+                {!c.ext_dispatched_at && <button className="btn btn-primary btn-block" style={{marginTop:10}} onClick={()=>setExtAct('dispatch')}>
+                  <Icon name="send" style={{width:16,height:16}}/> บันทึกส่งเอกสารออกจากสำนัก</button>}
+                <button className={"btn btn-block " + (c.ext_dispatched_at ? "btn-primary" : "btn-outline")} style={{marginTop:10}} onClick={()=>setExtAct('sign')}>
+                  <Icon name="checkCircle" style={{width:16,height:16}}/> บันทึกการลงนาม — เสร็จสิ้น</button>
+                <button className="btn btn-outline btn-block" style={{marginTop:10,borderColor:'var(--sla-a)',color:'var(--sla-a)'}} onClick={()=>setExtAct('return')}>
+                  <Icon name="flag" style={{width:16,height:16}}/> ถูกตีกลับให้แก้ไข — ส่งนิติกร</button>
+              </>}
+            </>}
+            {c.sign_name && c.status==="closed" &&
+              <div className="notice notice-ok" style={{marginTop:14}}><Icon name="checkCircle"/><div>
+                <b>ลงนามแล้ว — เสร็จสิ้น</b>
+                <div className="sm" style={{marginTop:4}}>{c.sign_name} · {c.sign_position}{c.sign_date ? ` · ${thDate(String(c.sign_date).slice(0,10))}` : ''}{c.ext_agency ? ` · ส่งถึง ${c.ext_agency}` : ''}</div>
+              </div></div>}
 
             {/* หัวหน้าธุรการ: หลังออกคำสั่งเสร็จ → เก็บเรื่อง / ดำเนินการเป็นเรื่องใหม่ */}
             {role==="head_secretary" && c.status==="closed" && orderDone && !c.has_archive && <>
@@ -2270,6 +2298,16 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
         const fresh = await api.getCase(c.id); setC(fresh); bumpMemos();
         if (onRefresh) onRefresh();
       }}/>}
+      {extAct === 'dispatch' && <ForwardUpModal c={c} close={()=>setExtAct(null)}
+        action="hs_dispatch" title="บันทึกส่งเอกสารออกจากสำนัก"
+        info={'นำเอกสารส่งออกจากสำนักถึง ' + (c.ext_agency || 'หน่วยงานภายนอก') + ' เพื่อรอเลขาธิการ กอศ. หรือผู้ทำหน้าที่แทนลงนาม'}
+        noteLabel="หมายเหตุ (เช่น เลขที่หนังสือส่ง)" prefill={'ส่งเอกสารออกจากสำนักแล้ว'}
+        onDone={async ()=>{ setExtAct(null); const fresh = await api.getCase(c.id); setC(fresh); bumpMemos(); if (onRefresh) onRefresh(); }}/>}
+      {extAct === 'sign' && <SignRecordModal c={c} close={()=>setExtAct(null)}
+        onDone={async ()=>{ setExtAct(null); const fresh = await api.getCase(c.id); setC(fresh); bumpMemos(); if (onRefresh) onRefresh(); }}/>}
+      {extAct === 'return' && <ReviseReportModal c={c} officers={officers} close={()=>setExtAct(null)}
+        action="hs_returned" title="ถูกตีกลับให้แก้ไข — ส่งนิติกร" intro="เรื่องถูกตีกลับให้แก้ไข ส่งให้นิติกรแก้ไขโดยตรง"
+        onDone={async ()=>{ setExtAct(null); const fresh = await api.getCase(c.id); setC(fresh); bumpMemos(); if (onRefresh) onRefresh(); }}/>}
       {bossMode && <BossDecisionModal c={c} mode={bossMode} close={()=>setBossMode(null)} onDone={async ()=>{
         setBossMode(null);
         const fresh = await api.getCase(c.id); setC(fresh); bumpMemos();
@@ -2543,23 +2581,29 @@ async function uploadAttachFiles(c, files, setMsg) {
 
 /* ---------------- ผอ.สำนัก พิจารณารายงานผล: สั่งสิ้นสุดการดำเนินการ / ส่งกลับ ผอ.กลุ่มแก้ไข ---------------- */
 function BossDecisionModal({ c, mode, close, onDone }) {
-  const isClose = mode === 'close';
+  const isExt = mode === 'external';
   const [note, setNote] = useState('');
   const [files, setFiles] = useState([]);
-  const [items, setItems] = useState([]);
-  const [templates, setTemplates] = useState([]);
+  const [agencies, setAgencies] = useState([]);
+  const [agency, setAgency] = useState('');
+  const [subs, setSubs] = useState([]);
+  const [sub, setSub] = useState('');
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState('');
   const [upMsg, setUpMsg] = useState('');
-  useEffect(() => { if (isClose) api.getLookups('order_template').then(r => setTemplates(r || [])).catch(()=>{}); }, [isClose]);
-  const lead = c.assigned_group ? 'ผอ.' + c.assigned_group.replace(/^กลุ่มงาน|^กลุ่ม/, 'กลุ่ม') : 'ผอ.กลุ่ม';
+  useEffect(() => { if (isExt) api.getLookups('external_agency').then(r => setAgencies(r || [])).catch(()=>{}); }, [isExt]);
+  useEffect(() => {
+    setSub(''); setSubs([]);
+    if (agency) api.getLookupsSub('external_agency_sub', agency).then(r => setSubs(r || [])).catch(()=>{});
+  }, [agency]);
   const submit = async () => {
+    if (isExt && !agency) { setErr('กรุณาเลือกหน่วยงานที่จะส่งรายงาน'); return; }
     if (note.trim().length < 3) { setErr('กรุณาระบุข้อสั่งการอย่างน้อย 3 ตัวอักษร'); return; }
     setSaving(true); setErr('');
     try {
       const ids = await uploadAttachFiles(c, files, setUpMsg);
-      await api.caseReport({ action: isClose ? 'boss_close' : 'boss_return', case_id: c.id, note: note.trim(), file_ids: ids,
-        ...(isClose ? { order_items: items } : {}) });
+      await api.caseReport({ action: isExt ? 'boss_external' : 'boss_return', case_id: c.id, note: note.trim(), file_ids: ids,
+        ...(isExt ? { agency: sub ? `${agency} › ${sub}` : agency } : {}) });
       await onDone();
     } catch (e) { setErr(e.message); setUpMsg(''); }
     setSaving(false);
@@ -2568,29 +2612,36 @@ function BossDecisionModal({ c, mode, close, onDone }) {
     <div className="overlay">
       <div className="modal" onClick={e=>e.stopPropagation()}>
         <div className="modal-h">
-          <div className="vcenter"><Icon name={isClose ? 'checkCircle' : 'flag'} style={{width:20,height:20,color:"var(--maroon)"}}/>
-            <h3 style={{fontSize:17}}>{isClose ? 'สั่งสิ้นสุดการดำเนินการ' : 'ส่งกลับให้ ผอ.กลุ่มแก้ไข'}</h3></div>
+          <div className="vcenter"><Icon name={isExt ? 'send' : 'flag'} style={{width:20,height:20,color:"var(--maroon)"}}/>
+            <h3 style={{fontSize:17}}>{isExt ? 'ส่งรายงานให้หน่วยงานภายนอก' : 'ส่งกลับให้นิติกรแก้ไข'}</h3></div>
           <button className="icon-btn" onClick={close} disabled={saving}><Icon name="x"/></button>
         </div>
         <div className="modal-b">
-          <div className={"notice " + (isClose ? "notice-warn" : "notice-info")} style={{marginBottom:16}}><Icon name={isClose ? 'alert' : 'info'}/><div>
-            {isClose
-              ? <>เรื่องจะ<b>สิ้นสุดการดำเนินการ</b> (ขั้นออกคำสั่งเสร็จ) — แจ้ง ผอ.กลุ่ม นิติกร และหัวหน้าธุรการเพื่อเก็บเรื่อง</>
-              : <>ส่งรายงานกลับให้ <b>{lead}</b> ทบทวนพร้อมข้อสั่งการใหม่ — ผอ.กลุ่มสั่งนิติกรแก้ไขแล้วเสนอรายงานกลับมาอีกครั้ง</>}
+          <div className="notice notice-info" style={{marginBottom:16}}><Icon name="info"/><div>
+            {isExt
+              ? <>เรื่องจะส่งต่อให้<b>หัวหน้าธุรการ</b>นำเอกสารส่งออกจากสำนัก เพื่อรอเลขาธิการคณะกรรมการการอาชีวศึกษาหรือผู้ทำหน้าที่แทนลงนาม — เมื่อบันทึกการลงนามแล้วเรื่องจะเสร็จสิ้น</>
+              : <>ส่งรายงานกลับให้นิติกรผู้ดำเนินการ{c.lawyer_name ? <> (<b>{c.lawyer_name}</b>)</> : ''} แก้ไข<b>โดยตรง</b> ไม่ต้องผ่าน ผอ.กลุ่ม — รายงานฉบับแก้ไขจะเสนอตามขั้นตอนเดิม (ผอ.กลุ่ม → ผอ.สำนัก)</>}
           </div></div>
-          {isClose && templates.length > 0 && <div style={{marginBottom:14}}>
-            <label style={{fontSize:13,fontWeight:600,display:'block',marginBottom:6}}>การสั่งการ <span className="faint" style={{fontWeight:400}}>(ถ้ามี)</span></label>
-            <div style={{display:'flex',flexDirection:'column',gap:6,maxHeight:180,overflowY:'auto',border:'1px solid var(--line)',borderRadius:8,padding:'8px 10px'}}>
-              {templates.map(t => (
-                <label key={t.id || t.name} className="vcenter" style={{gap:8,fontSize:13,cursor:'pointer'}}>
-                  <input type="checkbox" checked={items.includes(t.name)} disabled={saving}
-                    onChange={()=>setItems(xs => xs.includes(t.name) ? xs.filter(x => x !== t.name) : [...xs, t.name])}/> {t.name}
-                </label>))}
+          {isExt && <div style={{display:'grid',gap:10,marginBottom:14}}>
+            <div>
+              <label style={{fontSize:13,fontWeight:600,display:'block',marginBottom:6}}>หน่วยงานต้นสังกัด <span style={{color:'var(--danger)'}}>*</span></label>
+              <select className="input" value={agency} onChange={e=>setAgency(e.target.value)} disabled={saving} style={{width:'100%'}}>
+                <option value="">— เลือกหน่วยงาน —</option>
+                {agencies.map(a => <option key={a.id} value={a.name}>{a.name}</option>)}
+              </select>
+              {agencies.length === 0 && <div className="tiny faint" style={{marginTop:4}}>ยังไม่มีรายชื่อหน่วยงาน — หัวหน้าธุรการเพิ่มได้ที่เมนู "ประเภท & รายชื่อหน่วยงาน"</div>}
             </div>
+            {subs.length > 0 && <div>
+              <label style={{fontSize:13,fontWeight:600,display:'block',marginBottom:6}}>หน่วยงานย่อย <span className="faint" style={{fontWeight:400}}>(ถ้ามี)</span></label>
+              <select className="input" value={sub} onChange={e=>setSub(e.target.value)} disabled={saving} style={{width:'100%'}}>
+                <option value="">— ส่งถึงหน่วยงานต้นสังกัด —</option>
+                {subs.map(x => <option key={x.id} value={x.name}>{x.name}</option>)}
+              </select>
+            </div>}
           </div>}
           <label style={{fontSize:13,fontWeight:600,display:'block',marginBottom:6}}>ข้อสั่งการ <span style={{color:'var(--danger)'}}>*</span></label>
           <textarea className="input" rows={5} value={note} onChange={e=>setNote(e.target.value)} disabled={saving}
-            placeholder={isClose ? 'ระบุข้อสั่งการ/ความเห็นในการสิ้นสุดการดำเนินการ (อย่างน้อย 3 ตัวอักษร)' : 'ระบุประเด็นที่ต้องแก้ไข/ข้อสั่งการใหม่ (อย่างน้อย 3 ตัวอักษร)'}
+            placeholder={isExt ? 'ระบุข้อสั่งการ/ความเห็นประกอบการส่งรายงาน (อย่างน้อย 3 ตัวอักษร)' : 'ระบุประเด็นที่ต้องแก้ไข/ข้อสั่งการใหม่ (อย่างน้อย 3 ตัวอักษร)'}
             style={{width:'100%',resize:'vertical',fontFamily:'inherit',lineHeight:1.7,fontSize:13}}/>
           <AttachFilesField files={files} setFiles={setFiles} disabled={saving} onError={setErr}
             label="ไฟล์แนบประกอบข้อสั่งการ" hint="ไฟล์จะถูกเก็บในคลังสำนวน และแสดงในการแจ้งเตือน/การเกษียน"/>
@@ -2600,8 +2651,109 @@ function BossDecisionModal({ c, mode, close, onDone }) {
         <div className="modal-f">
           <button className="btn btn-outline" onClick={close} disabled={saving}>ยกเลิก</button>
           <button className="btn btn-primary" disabled={saving} onClick={submit}>
-            <Icon name={isClose ? 'checkCircle' : 'send'} style={{width:16,height:16}}/> {saving ? 'กำลังส่ง…' : (isClose ? 'ยืนยันสิ้นสุดการดำเนินการ' : 'ส่งกลับให้ ผอ.กลุ่มแก้ไข')}</button>
+            <Icon name="send" style={{width:16,height:16}}/> {saving ? 'กำลังส่ง…' : (isExt ? 'ส่งต่อหัวหน้าธุรการ' : 'ส่งกลับให้นิติกรแก้ไข')}</button>
         </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- หัวหน้าธุรการ: บันทึกการลงนาม (เลขาธิการ กอศ. หรือผู้ทำหน้าที่แทน) → เสร็จสิ้น ---------------- */
+function SignRecordModal({ c, close, onDone }) {
+  const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const [name, setName] = useState('');
+  const [pos, setPos] = useState('เลขาธิการคณะกรรมการการอาชีวศึกษา');
+  const [date, setDate] = useState(today);
+  const [note, setNote] = useState('');
+  const [files, setFiles] = useState([]);
+  const [saving, setSaving] = useState(false);
+  const [err, setErr] = useState('');
+  const [upMsg, setUpMsg] = useState('');
+  const POS_OPTS = ['เลขาธิการคณะกรรมการการอาชีวศึกษา', 'รองเลขาธิการคณะกรรมการการอาชีวศึกษา ปฏิบัติราชการแทน', 'ผู้ทำหน้าที่แทนเลขาธิการคณะกรรมการการอาชีวศึกษา'];
+  useEffect(() => {
+    api.getSendRecipients().then(r => { const ex = (r && r.executives) || []; if (ex.length) setName(n => n || ex[0]); }).catch(()=>{});
+  }, []);
+  const submit = async () => {
+    if (name.trim().length < 2) { setErr('กรุณาระบุชื่อผู้ลงนาม'); return; }
+    if (pos.trim().length < 2) { setErr('กรุณาระบุตำแหน่งผู้ลงนาม'); return; }
+    if (!date) { setErr('กรุณาระบุวันที่ลงนาม'); return; }
+    if (date > today) { setErr('วันที่ลงนามต้องไม่เป็นวันในอนาคต'); return; }
+    setSaving(true); setErr('');
+    try {
+      const ids = await uploadAttachFiles(c, files, setUpMsg);
+      await api.caseReport({ action:'hs_signed', case_id:c.id, sign_name:name.trim(), sign_position:pos.trim(), sign_date:date, note:note.trim(), file_ids:ids });
+      await onDone();
+    } catch (e) { setErr(e.message); setUpMsg(''); }
+    setSaving(false);
+  };
+  const lbl = {fontSize:13,fontWeight:600,display:'block',marginBottom:6};
+  return (
+    <div className="overlay">
+      <div className="modal" onClick={e=>e.stopPropagation()}>
+        <div className="modal-h">
+          <div className="vcenter"><Icon name="checkCircle" style={{width:20,height:20,color:"var(--maroon)"}}/><h3 style={{fontSize:17}}>บันทึกการลงนาม</h3></div>
+          <button className="icon-btn" onClick={close} disabled={saving}><Icon name="x"/></button>
+        </div>
+        <div className="modal-b">
+          <div className="notice notice-warn" style={{marginBottom:16}}><Icon name="alert"/><div>
+            เมื่อบันทึกการลงนามแล้ว เรื่อง/สำนวนนี้จะ<b>เสร็จสิ้นการดำเนินการ</b>{c.ext_agency ? <> · ส่งถึง <b>{c.ext_agency}</b></> : ''}
+          </div></div>
+          <div style={{display:'grid',gap:12}}>
+            <div><label style={lbl}>ผู้ลงนาม <span style={{color:'var(--danger)'}}>*</span></label>
+              <input className="input" style={{width:'100%'}} value={name} onChange={e=>setName(e.target.value)} disabled={saving} placeholder="ชื่อ–นามสกุลผู้ลงนาม"/></div>
+            <div><label style={lbl}>ตำแหน่ง <span style={{color:'var(--danger)'}}>*</span></label>
+              <input className="input" style={{width:'100%'}} value={pos} onChange={e=>setPos(e.target.value)} disabled={saving} list="sign-pos-opts"/>
+              <datalist id="sign-pos-opts">{POS_OPTS.map(p => <option key={p} value={p}/>)}</datalist></div>
+            <div><label style={lbl}>วันที่ลงนาม <span style={{color:'var(--danger)'}}>*</span></label>
+              <input type="date" className="input" value={date} max={today} onChange={e=>setDate(e.target.value)} disabled={saving}/>
+              {date && <span className="sm muted" style={{marginLeft:10}}>{thDate(date)}</span>}</div>
+            <div><label style={lbl}>หมายเหตุ <span className="faint" style={{fontWeight:400}}>(ถ้ามี)</span></label>
+              <textarea className="input" rows={3} value={note} onChange={e=>setNote(e.target.value)} disabled={saving}
+                placeholder="เช่น เลขที่หนังสือส่ง" style={{width:'100%',resize:'vertical',fontFamily:'inherit',lineHeight:1.6,fontSize:13}}/></div>
+          </div>
+          <AttachFilesField files={files} setFiles={setFiles} disabled={saving} onError={setErr}
+            label="ไฟล์แนบ (เช่น หนังสือที่ลงนามแล้ว)" hint="ไฟล์จะถูกเก็บในคลังสำนวน"/>
+          {upMsg && <div className="tiny muted" style={{marginTop:10}}>{upMsg}</div>}
+          {err && <div className="notice notice-danger" style={{marginTop:12}}><Icon name="alert"/><div>{err}</div></div>}
+        </div>
+        <div className="modal-f">
+          <button className="btn btn-outline" onClick={close} disabled={saving}>ยกเลิก</button>
+          <button className="btn btn-primary" disabled={saving} onClick={submit}><Icon name="checkCircle" style={{width:16,height:16}}/> {saving ? 'กำลังบันทึก…' : 'บันทึก — เสร็จสิ้น'}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- หัวหน้าธุรการ: เรื่องรอส่งหน่วยงานภายนอก / รอลงนาม ---------------- */
+function ExternalSignQueue({ cases, openCase }) {
+  const rows = (cases || []).filter(c => c.ext_sent_at && c.status !== 'closed' && c.status !== 'rejected')
+    .sort((a, b) => String(a.ext_sent_at).localeCompare(String(b.ext_sent_at)));
+  if (!rows.length) return null;
+  return (
+    <div className="card" style={{marginBottom:20}}>
+      <div className="vcenter between" style={{padding:'14px 18px',borderBottom:'1px solid var(--line)'}}>
+        <div className="vcenter" style={{gap:8}}><Icon name="send" style={{width:18,height:18,color:'var(--maroon)'}}/>
+          <h3 style={{fontSize:15}}>ส่งรายงานหน่วยงานภายนอก — รอส่งออก / รอลงนาม</h3></div>
+        <span className="badge badge-warn">{rows.length} เรื่อง</span>
+      </div>
+      <div className="table-wrap">
+        <table className="tbl">
+          <thead><tr><th>สำนวน</th><th>เรื่อง</th><th>ส่งถึง</th><th>สถานะ</th><th>สั่งเมื่อ</th><th></th></tr></thead>
+          <tbody>
+            {rows.map(c => (
+              <tr key={c.id} onClick={()=>openCase(c.id)} style={{cursor:'pointer'}}>
+                <td><div className="code sm">{c.id}</div></td>
+                <td style={{maxWidth:260}}><div style={{fontWeight:500,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{c.subject}</div></td>
+                <td className="sm">{c.ext_agency || '—'}</td>
+                <td>{c.ext_dispatched_at
+                  ? <span className="badge badge-info" style={{fontSize:11}}>ส่งออกแล้ว · รอลงนาม</span>
+                  : <span className="badge badge-warn" style={{fontSize:11}}>รอส่งเอกสารออก</span>}</td>
+                <td className="sm muted tnum">{thDate(String(c.ext_sent_at).slice(0,10))}</td>
+                <td><button className="btn btn-primary btn-sm" onClick={e=>{ e.stopPropagation(); openCase(c.id); }}>ดำเนินการ</button></td>
+              </tr>))}
+          </tbody>
+        </table>
       </div>
     </div>
   );
@@ -2642,7 +2794,7 @@ function BossReportQueue({ cases, officers, openCase }) {
   );
 }
 
-function ReviseReportModal({ c, officers, close, onDone }) {
+function ReviseReportModal({ c, officers, close, onDone, action='revise', title='ส่งกลับให้แก้ไขรายงาน', intro=null }) {
   const wt = c.work_track === 'general' ? 'เจ้าหน้าที่ธุรการ' : 'นิติกร';
   const grp = c.assigned_group || null;
   const inGroup = grp ? (officers||[]).filter(o => o.group === grp) : [];
@@ -2663,7 +2815,7 @@ function ReviseReportModal({ c, officers, close, onDone }) {
     try {
       // อัปโหลดไฟล์เข้าคลังสำนวนก่อน แล้วอ้างถึงในการส่งกลับ
       const ids = await uploadAttachFiles(c, files, setUpMsg);
-      await api.caseReport({ action:'revise', case_id:c.id, note:note.trim(), lawyer_id:sel, file_ids: ids });
+      await api.caseReport({ action, case_id:c.id, note:note.trim(), lawyer_id:sel, file_ids: ids });
       await onDone();
     }
     catch (e) { setErr(e.message); setUpMsg(''); }
@@ -2673,12 +2825,12 @@ function ReviseReportModal({ c, officers, close, onDone }) {
     <div className="overlay">
       <div className="modal" onClick={e=>e.stopPropagation()}>
         <div className="modal-h">
-          <div className="vcenter"><Icon name="flag" style={{width:20,height:20,color:"var(--maroon)"}}/><h3 style={{fontSize:17}}>ส่งกลับให้แก้ไขรายงาน</h3></div>
+          <div className="vcenter"><Icon name="flag" style={{width:20,height:20,color:"var(--maroon)"}}/><h3 style={{fontSize:17}}>{title}</h3></div>
           <button className="icon-btn" onClick={close} disabled={saving}><Icon name="x"/></button>
         </div>
         <div className="modal-b">
           <div className="notice notice-info" style={{marginBottom:16}}><Icon name="info"/><div>
-            ส่งรายงานกลับเพื่อแก้ไข — ร่างรายงานเดิมยังอยู่ให้แก้ต่อได้ · ค่าเริ่มต้นคือ{wt}คนเดิม{c.lawyer_name ? <> (<b>{c.lawyer_name}</b>)</> : ''} หรือเลือก{wt}คนอื่นให้ดำเนินการต่อ
+            {intro || 'ส่งรายงานกลับเพื่อแก้ไข'} — ร่างรายงานเดิมยังอยู่ให้แก้ต่อได้ · ค่าเริ่มต้นคือ{wt}คนเดิม{c.lawyer_name ? <> (<b>{c.lawyer_name}</b>)</> : ''} หรือเลือก{wt}คนอื่นให้ดำเนินการต่อ
           </div></div>
           <label style={{fontSize:13,fontWeight:600,display:'block',marginBottom:6}}>{wt}ผู้ดำเนินการ <span style={{color:'var(--danger)'}}>*</span></label>
           <OfficerPicker value={sel} onChange={setSel} placeholder={"พิมพ์ชื่อ" + wt + "เพื่อค้นหา…"}
@@ -3287,7 +3439,19 @@ function AssignModal({ c, officers, close, onAssign }) {
 /* ---------------- นำเข้าเรื่องจากเอกสาร ---------------- */
 /* ---- จัดการรายชื่อประเภทหน่วยงาน / หน่วยงานที่ส่งเรื่อง ----
    Admin + หัวหน้าธุรการ แก้/ลบได้ทุกรายการ · ผู้ใช้อื่นแก้/ลบได้เฉพาะรายการที่ตัวเองเพิ่ม (API ตรวจสิทธิ์ซ้ำ) */
-function ChannelManager({ initialType, page }) {
+const CHANNEL_MGR_CFG = {
+  typeCat: 'channel_type', itemCat: 'channel_item',
+  typeTitle: 'ประเภทหน่วยงาน', itemTitle: 'หน่วยงานที่ส่งเรื่อง',
+  addType: 'เพิ่มประเภทหน่วยงาน…', pickType: 'เลือกประเภทหน่วยงานทางซ้าย', emptyItems: 'ยังไม่มีหน่วยงานในประเภทนี้',
+  removeTypeNote: 'หน่วยงานในประเภทนี้จะไม่แสดงในรายการเลือกด้วย', hideOther: true,
+};
+const EXT_AGENCY_MGR_CFG = {
+  typeCat: 'external_agency', itemCat: 'external_agency_sub',
+  typeTitle: 'หน่วยงานต้นสังกัด', itemTitle: 'หน่วยงานย่อย',
+  addType: 'เพิ่มหน่วยงานต้นสังกัด…', pickType: 'เลือกหน่วยงานต้นสังกัดทางซ้าย', emptyItems: 'ไม่มีหน่วยงานย่อย (ส่งถึงหน่วยงานต้นสังกัดโดยตรง)',
+  removeTypeNote: 'หน่วยงานย่อยของหน่วยงานนี้จะไม่แสดงในรายการเลือกด้วย', hideOther: false,
+};
+function ChannelManager({ initialType, page, cfg = CHANNEL_MGR_CFG }) {
   const [types, setTypes]     = useState([]);
   const [selType, setSelType] = useState(initialType || "");
   const [items, setItems]     = useState([]);
@@ -3298,8 +3462,9 @@ function ChannelManager({ initialType, page }) {
   const [newType, setNewType] = useState("");
   const [newItem, setNewItem] = useState("");
 
-  const loadTypes = () => api.getChannelTypes().then(r => setTypes(r.filter(x => x.name !== "อื่น ๆ"))).catch(e => setErr(e.message));
-  const loadItems = (t) => t ? api.getChannelItems(t).then(r => setItems(r.filter(x => x.name !== "อื่น ๆ"))).catch(e => setErr(e.message)) : setItems([]);
+  const notOther = (r) => cfg.hideOther ? (r || []).filter(x => x.name !== "อื่น ๆ") : (r || []);
+  const loadTypes = () => api.getLookups(cfg.typeCat).then(r => setTypes(notOther(r))).catch(e => setErr(e.message));
+  const loadItems = (t) => t ? api.getLookupsSub(cfg.itemCat, t).then(r => setItems(notOther(r))).catch(e => setErr(e.message)) : setItems([]);
   useEffect(() => { loadTypes(); }, []);
   useEffect(() => { loadItems(selType); setEditId(null); }, [selType]);
 
@@ -3314,16 +3479,16 @@ function ChannelManager({ initialType, page }) {
   });
   const addType = () => run(async () => {
     const name = newType.trim(); if (!name) return;
-    await api.createLookup({ category: "channel_type", name });
+    await api.createLookup({ category: cfg.typeCat, name });
     setNewType(""); await loadTypes(); setSelType(name);
   });
   const addItem = () => run(async () => {
     const name = newItem.trim(); if (!name || !selType) return;
-    await api.createLookup({ category: "channel_item", name, sub_category: selType });
+    await api.createLookup({ category: cfg.itemCat, name, sub_category: selType });
     setNewItem(""); await loadItems(selType);
   });
   const remove = (row, isType) => {
-    if (!confirm(`ลบ "${row.name}" ออกจากรายการ?` + (isType ? "\n\nหน่วยงานในประเภทนี้จะไม่แสดงในรายการเลือกด้วย" : ""))) return;
+    if (!confirm(`ลบ "${row.name}" ออกจากรายการ?` + (isType ? "\n\n" + cfg.removeTypeNote : ""))) return;
     run(async () => {
       await api.deleteLookup(row.id);
       if (isType) { if (selType === row.name) setSelType(""); await loadTypes(); }
@@ -3373,21 +3538,21 @@ function ChannelManager({ initialType, page }) {
       <div className="faint tiny">ผู้ดูแลระบบและหัวหน้าธุรการแก้ไข/ลบได้ทุกรายการ · ผู้ใช้อื่นแก้ไข/ลบได้เฉพาะรายการที่ตัวเองเพิ่ม · รายการที่ลบจะไม่แสดงในตัวเลือก แต่เรื่องเดิมยังเก็บชื่อไว้</div>
       <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) minmax(0,1fr)",gap:14}}>
         <div style={{border:"1px solid var(--line)",borderRadius:8,overflow:"hidden",display:"flex",flexDirection:"column",background:"var(--surface)"}}>
-          <div className="sm" style={{fontWeight:600,padding:"8px 10px",background:"var(--surface-2)"}}>ประเภทหน่วยงาน <span className="faint" style={{fontWeight:400}}>({types.length})</span></div>
+          <div className="sm" style={{fontWeight:600,padding:"8px 10px",background:"var(--surface-2)"}}>{cfg.typeTitle} <span className="faint" style={{fontWeight:400}}>({types.length})</span></div>
           <div style={{maxHeight:listH,minHeight:page?240:undefined,overflowY:"auto",flex:1}}>
             {types.length === 0 && <div className="faint sm" style={{padding:10}}>ยังไม่มีรายการ</div>}
             {types.map(t => renderRow(t, true))}
           </div>
-          {addRow(newType, setNewType, addType, "เพิ่มประเภทหน่วยงาน…")}
+          {addRow(newType, setNewType, addType, cfg.addType)}
         </div>
         <div style={{border:"1px solid var(--line)",borderRadius:8,overflow:"hidden",display:"flex",flexDirection:"column",background:"var(--surface)"}}>
-          <div className="sm" style={{fontWeight:600,padding:"8px 10px",background:"var(--surface-2)"}}>หน่วยงานที่ส่งเรื่อง{selType ? " — " + selType : ""}{selType && <span className="faint" style={{fontWeight:400}}> ({items.length})</span>}</div>
+          <div className="sm" style={{fontWeight:600,padding:"8px 10px",background:"var(--surface-2)"}}>{cfg.itemTitle}{selType ? " — " + selType : ""}{selType && <span className="faint" style={{fontWeight:400}}> ({items.length})</span>}</div>
           <div style={{maxHeight:listH,minHeight:page?240:undefined,overflowY:"auto",flex:1}}>
-            {!selType && <div className="faint sm" style={{padding:10}}>เลือกประเภทหน่วยงานทางซ้าย</div>}
-            {selType && items.length === 0 && <div className="faint sm" style={{padding:10}}>ยังไม่มีหน่วยงานในประเภทนี้</div>}
+            {!selType && <div className="faint sm" style={{padding:10}}>{cfg.pickType}</div>}
+            {selType && items.length === 0 && <div className="faint sm" style={{padding:10}}>{cfg.emptyItems}</div>}
             {items.map(i => renderRow(i, false))}
           </div>
-          {addRow(newItem, setNewItem, addItem, selType ? `เพิ่มหน่วยงานใน "${selType}"…` : "เลือกประเภทก่อน", !selType)}
+          {addRow(newItem, setNewItem, addItem, selType ? `เพิ่ม${cfg.itemTitle}ใน "${selType}"…` : "เลือกทางซ้ายก่อน", !selType)}
         </div>
       </div>
     </div>
@@ -3411,10 +3576,15 @@ function ChannelManageModal({ initialType, onClose }) {
 
 /* หน้าเมนู "ประเภท & รายชื่อหน่วยงาน" (admin + หัวหน้าธุรการ) */
 function ChannelManagePage() {
+  const [tab, setTab] = useState('channel');
   return (
     <div className="fade-in">
-      <PageHead title="ประเภท & รายชื่อหน่วยงาน" sub="รายชื่อที่ใช้เลือกในฟอร์มนำเข้าเรื่อง — ประเภทหน่วยงาน และหน่วยงานที่ส่งเรื่องในแต่ละประเภท"/>
-      <ChannelManager page/>
+      <PageHead title="ประเภท & รายชื่อหน่วยงาน" sub="รายชื่อหน่วยงานที่ส่งเรื่องเข้ามา และหน่วยงานภายนอกที่ ผอ.สำนักส่งรายงานไป (มีหน่วยงานย่อยได้)"/>
+      <div className="vcenter" style={{gap:8,marginBottom:14,flexWrap:'wrap'}}>
+        <button className={"btn btn-sm " + (tab==='channel' ? 'btn-primary' : 'btn-outline')} onClick={()=>setTab('channel')}>หน่วยงานที่ส่งเรื่อง</button>
+        <button className={"btn btn-sm " + (tab==='external' ? 'btn-primary' : 'btn-outline')} onClick={()=>setTab('external')}>หน่วยงานภายนอก (ส่งรายงาน)</button>
+      </div>
+      {tab === 'channel' ? <ChannelManager key="ch" page/> : <ChannelManager key="ext" page cfg={EXT_AGENCY_MGR_CFG}/>}
     </div>
   );
 }
@@ -3866,4 +4036,4 @@ function ImportDocument({ back }) {
   );
 }
 
-Object.assign(window, { BossReportQueue, BossDecisionModal, AttachFilesField, PageHead, StatCard, MyCaseHistoryPage, OfficerDashboard, HeadSecretaryDashboard, CaseListPage, CaseDetail, AssignModal, ImportDocument, AssignProposalsPage, ChannelManagePage });
+Object.assign(window, { ExternalSignQueue, SignRecordModal, BossReportQueue, BossDecisionModal, AttachFilesField, PageHead, StatCard, MyCaseHistoryPage, OfficerDashboard, HeadSecretaryDashboard, CaseListPage, CaseDetail, AssignModal, ImportDocument, AssignProposalsPage, ChannelManagePage });

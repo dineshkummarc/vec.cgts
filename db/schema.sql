@@ -116,6 +116,12 @@ CREATE TABLE IF NOT EXISTS cases (
   created_by    INT          DEFAULT NULL,   -- user id ที่สร้าง (NULL = ประชาชน)
   origin_case_id VARCHAR(20) DEFAULT NULL,   -- เรื่องสืบเนื่องจากสำนวนเดิม
   parent_case_id VARCHAR(20) DEFAULT NULL,   -- เรื่องย่อยของกลุ่มร่วมดำเนินการ → เรื่องหลัก
+  ext_agency     VARCHAR(400) DEFAULT NULL,  -- หน่วยงานภายนอกที่ส่งรายงานไป (ผอ.สำนักเลือก — "หน่วยงาน › หน่วยงานย่อย")
+  ext_sent_at    DATETIME     DEFAULT NULL,  -- ผอ.สำนักสั่งส่งรายงานให้หน่วยงานภายนอก (ส่งต่อหัวหน้าธุรการ)
+  ext_dispatched_at DATETIME  DEFAULT NULL,  -- หัวหน้าธุรการนำเอกสารส่งออกจากสำนักแล้ว (รอลงนาม)
+  sign_name      VARCHAR(200) DEFAULT NULL,  -- ผู้ลงนาม (เลขาธิการ กอศ. หรือผู้ทำหน้าที่แทน)
+  sign_position  VARCHAR(200) DEFAULT NULL,  -- ตำแหน่งผู้ลงนาม
+  sign_date      DATE         DEFAULT NULL,  -- วันที่ลงนาม
   created_at    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),

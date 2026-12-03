@@ -230,6 +230,7 @@ const api = {
   getRoleLabels:     ()         => apiFetch('/api/role_labels.php'),
   saveRoleLabel:     (data)     => apiFetch('/api/role_labels.php', { method:'POST', body: JSON.stringify(data) }),
   getLookups:        (cat)      => apiFetch('/api/lookup.php?cat=' + encodeURIComponent(cat)),
+  getLookupsSub:     (cat, sub) => apiFetch('/api/lookup.php?cat=' + encodeURIComponent(cat) + '&sub_cat=' + encodeURIComponent(sub)),
   createLookup:      (data)     => apiFetch('/api/lookup.php', { method:'POST', body: JSON.stringify(data) }),
   updateLookup:      (id, data) => apiFetch('/api/lookup.php?id=' + id, { method:'PATCH', body: JSON.stringify(data) }),
   deleteLookup:      (id)       => apiFetch('/api/lookup.php?id=' + id, { method:'DELETE' }),

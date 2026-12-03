@@ -1085,7 +1085,7 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
 
   const counts = {
     newQ: role === 'head_secretary'
-      ? cases.filter(c => !c.assignee && c.status === 'received').length
+      ? cases.filter(c => (!c.assignee && c.status === 'received') || (c.ext_sent_at && c.status !== 'closed')).length
       : role === 'officer'
       ? cases.filter(c => !['investigating','reporting','closed','rejected'].includes(c.status)).length
       : cases.filter(c=>["received","screening"].includes(c.status)).length,
@@ -1174,6 +1174,7 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
     const caseListRows  = role === "head_secretary" ? cases.filter(c => c.status !== "closed") : cases;
     content = <CaseListPage key={view} cases={caseListRows} officers={officers} openCase={openCase}
       title={caseListTitle} sub={caseListSub}
+      top={(role === "head_secretary" || role === "admin") ? <ExternalSignQueue cases={cases} openCase={openCase}/> : null}
       defaultStatus={role === "head_secretary" ? "received" : "all"}/>;
   } else if (view === "completed") {
     content = <CaseListPage key={view} cases={cases.filter(c => c.status === "closed" && !c.has_archive)} officers={officers} openCase={openCase}

@@ -6,7 +6,7 @@ $method = $_SERVER['REQUEST_METHOD'];
 $db     = getDB();
 $id     = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 
-$VALID_CATS = ['group_name', 'job_title', 'channel_type', 'channel_item', 'order_template', 'external_agency'];
+$VALID_CATS = ['group_name', 'job_title', 'channel_type', 'channel_item', 'order_template', 'external_agency', 'external_agency_sub'];
 
 function isLookupAdmin($actor): bool {
     return $actor['role'] === 'admin' || !empty($actor['can_manage_users']);
@@ -21,6 +21,8 @@ function needAdmin($actor) {
 
 // หมวดที่ผู้ใช้ทั่วไปเพิ่มเองได้ และแก้/ลบได้เฉพาะรายการที่ตัวเองสร้าง
 $USER_CATS = ['channel_type', 'channel_item'];
+// หน่วยงานต้นสังกัดภายนอก (+ หน่วยงานย่อย) — หัวหน้าธุรการจัดการได้ทั้งหมด
+$HS_CATS = ['external_agency', 'external_agency_sub'];
 
 // lookup_items.created_by อาจยังไม่ได้ migrate
 $HAS_CREATOR = in_array('created_by', $db->query("SHOW COLUMNS FROM lookup_items")->fetchAll(PDO::FETCH_COLUMN), true);
@@ -33,6 +35,7 @@ function lookupRowForEdit(PDO $db, int $id, array $actor, array $userCats, bool 
     if (!$row) err('ไม่พบรายการ', 404);
     if (isLookupAdmin($actor)) return $row;
     if (isChannelManager($actor) && in_array($row['category'], $userCats, true)) return $row;
+    if (isChannelManager($actor) && in_array($row['category'], ['external_agency', 'external_agency_sub'], true)) return $row;
     $own = $hasCreator && (int)($row['created_by'] ?? 0) === (int)$actor['id'];
     if (!$own || !in_array($row['category'], $userCats, true))
         err('แก้ไขได้เฉพาะผู้ดูแลระบบ หัวหน้าธุรการ หรือผู้ที่เพิ่มรายการนี้', 403);
@@ -41,7 +44,7 @@ function lookupRowForEdit(PDO $db, int $id, array $actor, array $userCats, bool 
 
 /** เติม can_edit ให้แต่ละแถว */
 function withCanEdit(array $rows, array $actor, string $cat, array $userCats): array {
-    $admin = isLookupAdmin($actor) || (isChannelManager($actor) && in_array($cat, $userCats, true));
+    $admin = isLookupAdmin($actor) || (isChannelManager($actor) && in_array($cat, array_merge($userCats, ['external_agency', 'external_agency_sub']), true));
     foreach ($rows as &$r) {
         $r['can_edit'] = $admin || (in_array($cat, $userCats, true) && (int)($r['created_by'] ?? 0) === (int)$actor['id']);
     }
@@ -185,7 +188,7 @@ if ($method === 'POST' && ($_GET['action'] ?? '') === 'import') {
 
 /* ── POST — เพิ่มรายการ ──────────────────────────────────── */
 if ($method === 'POST') {
-    global $VALID_CATS;
+    global $VALID_CATS, $HS_CATS;
     $body    = json_decode(file_get_contents('php://input'), true) ?? [];
     $cat     = trim($body['category']     ?? '');
     $name    = trim($body['name']         ?? '');
@@ -197,7 +200,7 @@ if ($method === 'POST') {
     // channel_type / channel_item: ผู้ใช้ทุกคนที่ login แล้วเพิ่มได้
     // หมวดอื่น: เฉพาะ admin / user manager
     $selfService = in_array($cat, ['channel_type', 'channel_item']);
-    if (!$selfService) needAdmin($actor);
+    if (!$selfService && !(in_array($cat, $HS_CATS, true) && isChannelManager($actor))) needAdmin($actor);
 
     /* ตรวจซ้ำในหมวดเดียวกัน (+ sub_category ถ้ามี) */
     if ($subCat !== '') {
@@ -246,6 +249,9 @@ if ($method === 'PATCH' && $id) {
     // เปลี่ยนชื่อประเภทหน่วยงาน → หน่วยงานในประเภทนั้นย้ายตามชื่อใหม่
     if ($row['category'] === 'channel_type' && $row['name'] !== $name) {
         $db->prepare("UPDATE lookup_items SET sub_category=? WHERE category='channel_item' AND sub_category=?")->execute([$name, $row['name']]);
+    }
+    if ($row['category'] === 'external_agency' && $row['name'] !== $name) {
+        $db->prepare("UPDATE lookup_items SET sub_category=? WHERE category='external_agency_sub' AND sub_category=?")->execute([$name, $row['name']]);
     }
     audit('lookup_update', $id, "{$row['category']}: {$row['name']} → {$name}");
 

@@ -309,15 +309,25 @@ function buildCase(array $row, PDO $db): array {
         }
     } catch (Throwable $e) {}
 
+    // ส่งรายงานให้หน่วยงานภายนอก — ข้อสั่งการ ผอ.สำนักล่าสุด
+    $row['ext_note'] = null;
+    if (!empty($row['ext_sent_at'])) {
+        try {
+            $xn = $db->prepare("SELECT detail, actor, moment FROM case_events WHERE case_id=? AND title='ผอ.สำนักสั่งส่งรายงานให้หน่วยงานภายนอก' ORDER BY id DESC LIMIT 1");
+            $xn->execute([$row['id']]);
+            if ($x = $xn->fetch()) $row['ext_note'] = ['text' => $x['detail'], 'by' => $x['actor'], 'at' => $x['moment']];
+        } catch (Throwable) {}
+    }
+
     // ข้อสั่งการให้แก้ไขรายงานล่าสุด (ยังไม่ได้ส่งรายงานใหม่) — แสดงให้นิติกรเห็น
     $row['revise_note'] = null;
     if (array_key_exists('report_sent_at', $row) && empty($row['report_sent_at'])) {
         try {
-            $rv = $db->prepare("SELECT detail, actor, started_at FROM case_events WHERE case_id = ? AND title = 'ผอ.กลุ่มส่งกลับให้แก้ไขรายงาน'
+            $rv = $db->prepare("SELECT title, detail, actor, started_at FROM case_events WHERE case_id = ? AND title IN ('" . implode("','", REVISE_TITLES) . "')
                                   AND id > COALESCE((SELECT MAX(id) FROM case_events WHERE case_id = ? AND title = 'รายงานผลการดำเนินการ'), 0)
                                 ORDER BY id DESC LIMIT 1");
             $rv->execute([$row['id'], $row['id']]);
-            if ($r = $rv->fetch()) $row['revise_note'] = ['text' => trim(preg_replace('/\n— ส่งถึง: .+$/u', '', (string)$r['detail'])), 'by' => $r['actor'], 'at' => $r['started_at']];
+            if ($r = $rv->fetch()) $row['revise_note'] = ['text' => trim(preg_replace('/\n— ส่งถึง: .+$/u', '', (string)$r['detail'])), 'by' => $r['actor'], 'at' => $r['started_at'], 'title' => $r['title']];
         } catch (Throwable) {}
     }
 
@@ -714,6 +724,8 @@ if ($method === 'GET') {
     $parCol    = in_array('parent_case_id', $caseColsList)
         ? "c.parent_case_id, (SELECT GROUP_CONCAT(k.assigned_group SEPARATOR '|') FROM cases k WHERE k.parent_case_id = c.id) AS child_groups"
         : 'NULL AS parent_case_id, NULL AS child_groups';
+    $hasExt    = in_array('ext_sent_at', $caseColsList);
+    $extCol    = $hasExt ? 'c.ext_agency, c.ext_sent_at, c.ext_dispatched_at' : 'NULL AS ext_agency, NULL AS ext_sent_at, NULL AS ext_dispatched_at';
     $rptNoteCol = in_array('report_note', $caseColsList)    ? 'c.report_note'    : 'NULL AS report_note';
     $rptSentCol = in_array('report_sent_at', $caseColsList) ? 'c.report_sent_at' : 'NULL AS report_sent_at';
     // วันที่เสร็จสิ้น (ปิดเรื่อง) = เวลาปิดขั้นออกคำสั่ง/สั่งการ — สำหรับกราฟรายเดือน
@@ -724,11 +736,11 @@ if ($method === 'GET') {
     $origCol = (bool)$db->query("SHOW COLUMNS FROM cases LIKE 'orig_doc_no'")->fetch() ? 'c.orig_doc_no' : 'NULL AS orig_doc_no';
     $sql = "SELECT c.id, c.reg_number AS reg, $origCol, c.subject, c.track, c.cat, c.channel,
                    c.cls, c.status, c.priority, c.anon, c.complainant, c.contact,
-                   c.agency, c.assignee_id AS assignee, $lawyerCol, $groupCol, $recvCol, $coCol, $parCol,
+                   c.agency, c.assignee_id AS assignee, $lawyerCol, $groupCol, $recvCol, $coCol, $parCol, $extCol,
                    $rptNoteCol, $rptSentCol, $closedCol,
                    EXISTS(SELECT 1 FROM case_events ae WHERE ae.case_id = c.id AND ae.title IN ('เก็บเรื่องเสร็จสิ้น','ดำเนินการเป็นเรื่องใหม่')) AS has_archive,
                    (SELECT MAX(bs.started_at) FROM case_events bs WHERE bs.case_id = c.id AND bs.step_key IN ('propose_boss','ga_propose_boss')
-                      AND bs.started_at IS NOT NULL AND c.status NOT IN ('closed','rejected')
+                      AND bs.started_at IS NOT NULL AND c.status NOT IN ('closed','rejected') " . ($hasExt ? 'AND c.ext_sent_at IS NULL' : '') . "
                       AND NOT EXISTS(SELECT 1 FROM case_events od WHERE od.case_id = c.id AND od.step_key IN ('order','ga_order') AND od.ev_status = 'done')) AS boss_since,
                    c.progress, c.received_date AS received, c.due_date AS due,
                    COALESCE(ss.days, 30) AS sla_days $histCols
