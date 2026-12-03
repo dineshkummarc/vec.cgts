@@ -745,7 +745,7 @@ function UserMenu({ user, role, roleLabels, onEditProfile, onSecurity, onDelegat
         className="vcenter" style={{gap:isSm?9:10,padding:isSm?"0 6px":"6px 8px",background:"none",border:"none",cursor:"pointer",width:"100%",textAlign:"left",borderRadius:8,color:"inherit"}}>
         <Avatar user={user} size={isSm ? "sm" : "md"}/>
         {isSm ? (
-          <div style={{lineHeight:1.2}}>
+          <div style={{lineHeight:1.4,textAlign:"left"}}>
             <div className="sm" style={{fontWeight:600}}>{(user.display_name||"").split(" ")[0]}</div>
             <div className="faint tiny">{roleLabel(role, roleLabels)}</div>
           </div>
