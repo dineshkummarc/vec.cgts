@@ -2087,6 +2087,79 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
   );
 }
 
+/* ---------------- ช่องเลือกบุคลากรแบบค้นหา (autocomplete) — แสดงเฉพาะคนที่เลือก ----------------
+   items: [{ id, name, init?, sub?, badge?, load? }] · value: id ที่เลือก · onChange(id|'') */
+function OfficerPicker({ items, value, onChange, placeholder = "พิมพ์ชื่อ ตำแหน่ง หรือกลุ่มงานเพื่อค้นหา…", autoFocus }) {
+  const [q, setQ] = useState("");
+  const [open, setOpen] = useState(false);
+  const [hi, setHi] = useState(0);
+  const inputRef = useRef(null);
+  const listRef = useRef(null);
+  const picked = (items || []).find(i => String(i.id) === String(value));
+  const kw = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const list = (items || []).filter(i => {
+    const t = [i.name, i.sub, i.badge].filter(Boolean).join(" ").toLowerCase();
+    return kw.every(k => t.includes(k));
+  });
+  useEffect(() => { setHi(0); }, [q]);
+  useEffect(() => {
+    const el = listRef.current && listRef.current.children[hi];
+    if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest" });
+  }, [hi]);
+  const choose = (i) => { onChange(i.id); setQ(""); setOpen(false); };
+  const change = () => { onChange(""); setOpen(true); setTimeout(() => inputRef.current && inputRef.current.focus(), 0); };
+  const avatar = (i) => <span className="avatar" style={{flexShrink:0}}>{i.init || (i.name || "?").replace(/^(นาย|นางสาว|นาง|ว่าที่\s*ร\.ต\.\s*)/, "")[0]}</span>;
+
+  if (picked) return (
+    <div className="choice active" style={{cursor:"default"}}>
+      {avatar(picked)}
+      <div style={{flex:1,minWidth:0}}>
+        <div className="between" style={{gap:8}}>
+          <div className="ct">{picked.name}</div>
+          {picked.load !== undefined && <span className="badge" style={{flexShrink:0}}>{picked.load || 0} เรื่องในมือ</span>}
+        </div>
+        <div className="cd">{[picked.sub, picked.badge].filter(Boolean).join(" · ") || "—"}</div>
+      </div>
+      <button type="button" className="btn btn-ghost btn-sm" style={{flexShrink:0}} onClick={change}>เปลี่ยน</button>
+    </div>
+  );
+
+  return (
+    <div>
+      <div style={{position:"relative"}}>
+        <Icon name="search" style={{width:16,height:16,position:"absolute",left:12,top:12,color:"var(--ink-3)"}}/>
+        <input ref={inputRef} className="input" style={{paddingLeft:36}} value={q} placeholder={placeholder} autoFocus={autoFocus}
+          onChange={e => { setQ(e.target.value); setOpen(true); }}
+          onFocus={() => setOpen(true)}
+          onBlur={() => setTimeout(() => setOpen(false), 150)}
+          onKeyDown={e => {
+            if (e.key === "ArrowDown") { e.preventDefault(); setOpen(true); setHi(h => Math.min(h + 1, list.length - 1)); }
+            else if (e.key === "ArrowUp") { e.preventDefault(); setHi(h => Math.max(h - 1, 0)); }
+            else if (e.key === "Enter") { e.preventDefault(); if (open && list[hi]) choose(list[hi]); }
+            else if (e.key === "Escape") { setOpen(false); }
+          }}/>
+      </div>
+      {open && (
+        <div ref={listRef} style={{marginTop:6,maxHeight:240,overflowY:"auto",border:"1px solid var(--line)",borderRadius:10,background:"var(--surface)",boxShadow:"var(--shadow-sm)"}}>
+          {list.length === 0 && <div className="faint sm" style={{padding:"12px 14px"}}>ไม่พบรายชื่อที่ตรงกับ "{q}"</div>}
+          {list.map((i, idx) => (
+            <div key={i.id} onMouseDown={e => { e.preventDefault(); choose(i); }} onMouseEnter={() => setHi(idx)}
+              className="vcenter" style={{gap:10,padding:"8px 12px",cursor:"pointer",borderBottom:"1px solid var(--line)",background: idx === hi ? "var(--maroon-50)" : "transparent"}}>
+              {avatar(i)}
+              <div style={{flex:1,minWidth:0}}>
+                <div style={{fontWeight:600,fontSize:13.5}}>{i.name}</div>
+                <div className="faint tiny" style={{whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{[i.sub, i.badge].filter(Boolean).join(" · ") || "—"}</div>
+              </div>
+              {i.load !== undefined && <span className="badge" style={{fontSize:11,flexShrink:0}}>{i.load || 0} เรื่อง</span>}
+            </div>
+          ))}
+        </div>
+      )}
+      {!open && <div className="faint tiny" style={{marginTop:6}}>ทั้งหมด {(items || []).length} คน — คลิกช่องค้นหาเพื่อดูรายชื่อ</div>}
+    </div>
+  );
+}
+
 /* ---------------- Modal มอบหมายนิติกร (clerk ส่งต่อให้นิติกรในกลุ่ม) ---------------- */
 function AssignLawyerModal({ c, officers, close, onAssign }) {
   const wt = c.work_track === 'general' ? 'เจ้าหน้าที่ธุรการ' : 'นิติกร';
@@ -2138,18 +2211,11 @@ function AssignLawyerModal({ c, officers, close, onAssign }) {
           </div></div>
           {pool.length === 0
             ? <div className="faint sm" style={{padding:'16px 0',textAlign:'center'}}>ไม่พบรายชื่อ{wt}</div>
-            : <div className="choices">
-                {pool.map(o=>(
-                  <div key={o.id} className={"choice "+(sel===o.id?"active":"")} onClick={()=>setSel(o.id)}>
-                    <span className="radio"></span>
-                    <span className="avatar">{o.init}</span>
-                    <div style={{flex:1}}>
-                      <div className="between"><div className="ct">{o.name}</div><span className="badge">{o.load} เรื่องในมือ</span></div>
-                      <div className="cd">{o.duty || o.role}</div>
-                    </div>
-                  </div>
-                ))}
-              </div>}
+            : <>
+                <label style={{fontSize:13,fontWeight:600,display:'block',marginBottom:6}}>{wt}ผู้ดำเนินการ <span style={{color:'var(--danger)'}}>*</span></label>
+                <OfficerPicker value={sel} onChange={setSel} placeholder={"พิมพ์ชื่อ" + wt + "เพื่อค้นหา…"}
+                  items={pool.map(o => ({ id: o.id, name: o.name, init: o.init, sub: o.duty || o.role, badge: fallback ? (o.group || o.group_name) : undefined, load: o.load || 0 }))}/>
+              </>}
 
           {/* ข้อสั่งการจาก ผอ.กลุ่ม (บังคับอย่างน้อย 3 ตัวอักษร) */}
           <div style={{marginTop:16}}>
@@ -2713,21 +2779,8 @@ function AssignModal({ c, officers, close, onAssign }) {
         <div className="modal-b">
           {allUsers.length === 0
             ? <div className="faint sm" style={{padding:'16px 0',textAlign:'center'}}>ไม่พบบุคลากรในระบบ</div>
-            : <div className="choices">
-                {allUsers.map(u=>(
-                  <div key={u.id} className={"choice "+(sel===String(u.id)?"active":"")} onClick={()=>setSel(String(u.id))}>
-                    <span className="radio"></span>
-                    <span className="avatar">{u.init || u.display_name[0]}</span>
-                    <div style={{flex:1}}>
-                      <div className="between">
-                        <div className="ct">{u.display_name}</div>
-                        {u.group_name && <span className="badge" style={{fontSize:11}}>{u.group_name}</span>}
-                      </div>
-                      <div className="cd">{u.job_title || '—'}{u.load ? ` · งานค้าง ${u.load} เรื่อง` : ''}</div>
-                    </div>
-                  </div>
-                ))}
-              </div>
+            : <OfficerPicker value={sel} onChange={v => setSel(v ? String(v) : '')} autoFocus
+                items={allUsers.map(u => ({ id: String(u.id), name: u.display_name, init: u.init, sub: u.job_title, badge: u.group_name, load: u.load || 0 }))}/>
           }
         </div>
         <div className="modal-f">
