@@ -782,7 +782,7 @@ function ProfileModal({ user, onSave, onClose }) {
 }
 
 /* ---------------- User menu (dropdown) ---------------- */
-function UserMenu({ user, role, roleLabels, onEditProfile, onSecurity, onDelegate, onLogout, onSwitchRole, size = "md" }) {
+function UserMenu({ user, role, roleLabels, onEditProfile, onSecurity, onDelegate, onSignatures, onLogout, onSwitchRole, size = "md" }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
@@ -853,6 +853,11 @@ function UserMenu({ user, role, roleLabels, onEditProfile, onSecurity, onDelegat
           <button className="nav-item" onClick={()=>{ setOpen(false); onEditProfile(); }}>
             <Icon name="edit" style={{width:16,height:16}}/> แก้ไขโปรไฟล์
           </button>
+          {onSignatures && (
+            <button className="nav-item" onClick={()=>{ setOpen(false); onSignatures(); }}>
+              <Icon name="stamp" style={{width:16,height:16}}/> ลายเซ็นของฉัน
+            </button>
+          )}
           {onDelegate && user.can_delegate && (
             <button className="nav-item" onClick={()=>{ setOpen(false); onDelegate(); }}>
               <Icon name="users" style={{width:16,height:16}}/> ผู้ทำหน้าที่แทน
@@ -1293,6 +1298,7 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
   }
 
   const [showProfile, setShowProfile] = useState(false);
+  const [showSignatures, setShowSignatures] = useState(false);
   const [showSecurity, setShowSecurity] = useState(false);
   const [showDelegate, setShowDelegate] = useState(false);
   const [switchingRole, setSwitchingRole] = useState(null); // ชื่อบทบาทที่กำลังสลับไป (แสดง overlay)
@@ -1401,7 +1407,7 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
           <div className="vcenter" style={{gap:8}}>
             <ThemeToggle theme={theme} setTheme={setTheme}/>
             <NotificationBell onOpenCase={openCase} onOpenCircular={openCircular}/>
-            <UserMenu user={user} role={role} roleLabels={roleLabels} onEditProfile={()=>setShowProfile(true)} onSecurity={()=>setShowSecurity(true)} onDelegate={()=>setShowDelegate(true)} onLogout={handleLogout} onSwitchRole={handleSwitchRole} size="sm"/>
+            <UserMenu user={user} role={role} roleLabels={roleLabels} onEditProfile={()=>setShowProfile(true)} onSecurity={()=>setShowSecurity(true)} onDelegate={()=>setShowDelegate(true)} onSignatures={()=>setShowSignatures(true)} onLogout={handleLogout} onSwitchRole={handleSwitchRole} size="sm"/>
           </div>
         </div>
         <div className="content">
@@ -1425,6 +1431,7 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
       {showProfile && (
         <ProfileModal user={user} onSave={handleProfileSave} onClose={()=>setShowProfile(false)}/>
       )}
+      {showSignatures && <SignatureManagerModal onClose={()=>setShowSignatures(false)}/>}
     </div>
   );
 }

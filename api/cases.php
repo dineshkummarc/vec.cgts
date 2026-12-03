@@ -52,7 +52,14 @@ function syncSlaCalEvent(PDO $db, string $caseId, int $createdBy): void {
 
 function buildCase(array $row, PDO $db): array {
     // files
-    $fs = $db->prepare('SELECT id, filename AS n, stored_name AS sn, size_label AS s, cls AS c FROM case_files WHERE case_id = ?');
+    // ฉบับลงนาม (ฟีเจอร์ทดลอง) — kind/parent_file_id อาจยังไม่ได้ migrate
+    static $signCols = null;
+    if ($signCols === null) $signCols = in_array('kind', $db->query("SHOW COLUMNS FROM case_files")->fetchAll(PDO::FETCH_COLUMN), true);
+    $fs = $db->prepare($signCols
+        ? "SELECT f.id, f.filename AS n, f.stored_name AS sn, f.size_label AS s, f.cls AS c, f.created_at AS at,
+                  f.kind, f.parent_file_id AS parent, f.signed_at, f.sign_note, f.sha256, u.display_name AS signed_by_name
+             FROM case_files f LEFT JOIN users u ON u.id = f.signed_by WHERE f.case_id = ? ORDER BY f.id"
+        : 'SELECT id, filename AS n, stored_name AS sn, size_label AS s, cls AS c FROM case_files WHERE case_id = ? ORDER BY id');
     $fs->execute([$row['id']]);
     $row['files'] = $fs->fetchAll();
 

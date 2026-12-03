@@ -184,9 +184,18 @@ CREATE TABLE IF NOT EXISTS case_files (
   stored_name  VARCHAR(300) DEFAULT NULL,
   size_label   VARCHAR(50)  DEFAULT NULL,
   cls          ENUM('public','secret','topsecret','classified') NOT NULL DEFAULT 'public',
+  kind           VARCHAR(10)  NOT NULL DEFAULT 'original',   -- original = ต้นฉบับ (ห้ามแก้) | signed = ฉบับลงนาม
+  parent_file_id INT          DEFAULT NULL,                  -- ฉบับลงนาม: id ไฟล์ต้นฉบับ (root)
+  source_file_id INT          DEFAULT NULL,                  -- ฉบับลงนาม: ไฟล์ที่นำมาลงนาม (ต้นฉบับหรือฉบับลงนามก่อนหน้า)
+  signed_by      INT          DEFAULT NULL,
+  signed_at      DATETIME     DEFAULT NULL,
+  sign_note      TEXT         DEFAULT NULL,                  -- ข้อสั่งการที่ประทับในไฟล์
+  sha256         CHAR(64)     DEFAULT NULL,
+  stamp_meta     TEXT         DEFAULT NULL,                  -- JSON: หน้า/ตำแหน่ง/ขนาดกล่องลงนาม, sha256 ต้นทาง
   created_at   TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   KEY idx_case_files_case (case_id),
+  KEY idx_case_files_parent (parent_file_id),
   CONSTRAINT fk_file_case FOREIGN KEY (case_id) REFERENCES cases (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -552,4 +561,19 @@ CREATE TABLE IF NOT EXISTS disk_usage_log (
   db_bytes       BIGINT    NOT NULL DEFAULT 0,
   updated_at     TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (log_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ----------------------------------------------------------------
+-- user_signatures: ภาพลายเซ็นของผู้ใช้ (สูงสุด 5 ต่อคน) — เก็บแบบเข้ารหัส AES-256-GCM
+-- ----------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS user_signatures (
+  id          INT          NOT NULL AUTO_INCREMENT,
+  user_id     INT          NOT NULL,
+  label       VARCHAR(100) NOT NULL DEFAULT 'ลายเซ็น',
+  image_enc   MEDIUMTEXT   NOT NULL,
+  is_default  TINYINT(1)   NOT NULL DEFAULT 0,
+  created_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_user_sig_user (user_id),
+  CONSTRAINT fk_user_sig_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

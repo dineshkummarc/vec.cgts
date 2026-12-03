@@ -1714,6 +1714,7 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
   const [approveOpen, setApproveOpen] = useState(false);
   const [caseProposal, setCaseProposal] = useState(null); // ข้อเสนอรอพิจารณาของเรื่องนี้ (dir_admin)
   const [pdfModal, setPdfModal] = useState(null); // {url, filename}
+  const [signFile, setSignFile] = useState(null);  // ลงนามในไฟล์ (ทดลอง)
   const [splitBusy, setSplitBusy] = useState(false); // แยกเรื่องย่อยของกลุ่มร่วมดำเนินการ
   const [bossMode, setBossMode] = useState(null);   // ผอ.สำนัก: 'external' | 'return'
   const [extAct, setExtAct] = useState(null);       // หัวหน้าธุรการ: 'dispatch' | 'sign' | 'return'
@@ -1900,17 +1901,25 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
             </>}
             {tab==="files" && <div className="grid" style={{gap:10}}>
               <div className="notice notice-info"><Icon name="shieldCheck"/><div>ไฟล์เก็บนอก web root · ตรวจไวรัสแล้ว · ดาวน์โหลดต้องตรวจสิทธิ์ซ้ำและบันทึก Audit</div></div>
-              {(c.files||[]).map((f,i)=>{
+              {orderSignedFiles(c.files).map(({f, child},i)=>{
                 const base = window.__APP_BASE__ || '';
                 const isPdf = f.sn ? f.sn.toLowerCase().endsWith('.pdf') || f.n.toLowerCase().endsWith('.pdf') : f.n.toLowerCase().endsWith('.pdf');
                 const fileUrl = f.sn ? base + '/api/file.php?case=' + encodeURIComponent(f.sn) : null;
                 const isImg = /\.(jpe?g|png|gif|webp|bmp)$/i.test(f.sn || f.n || '');
+                const signed = f.kind === 'signed';
                 return (
-                  <div key={i} className="file-row">
+                  <React.Fragment key={f.id || i}>
+                  <div className="file-row" style={child ? {marginLeft:28,borderLeft:'3px solid var(--accent)'} : undefined}>
                     {isImg && fileUrl
                       ? <img src={fileUrl+'&inline=1'} alt="" loading="lazy" style={{width:40,height:40,objectFit:"cover",borderRadius:6,border:"1px solid var(--line)",cursor:"pointer"}} onClick={()=>setPdfModal({url: fileUrl+'&inline=1', filename: f.n})}/>
                       : <Icon name="file" style={{width:18,height:18,color:isPdf?"#ef4444":"var(--maroon)"}}/>}
-                    <span style={{fontWeight:500,flex:1,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{f.n}</span>
+                    <span style={{flex:1,minWidth:0,display:'flex',flexDirection:'column'}}>
+                      <span style={{fontWeight:500,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{f.n}</span>
+                      {signed && <span className="tiny muted" style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}} title={f.sign_note ? 'ข้อสั่งการ: ' + f.sign_note : undefined}>
+                        ลงนามโดย {f.signed_by_name || '-'}{f.signed_at ? ' · ' + thDate(String(f.signed_at).slice(0,10)) + ' ' + String(f.signed_at).slice(11,16) + ' น.' : ''}{f.sign_note ? ' · ' + f.sign_note : ''}</span>}
+                    </span>
+                    {signed ? <span className="badge badge-ok" style={{fontSize:11}} title={f.sha256 ? 'SHA-256: ' + f.sha256 : undefined}>ฉบับลงนาม</span>
+                      : (c.files||[]).some(x => x.kind === 'signed' && x.parent === f.id) && <span className="badge" style={{fontSize:11}}>ต้นฉบับ</span>}
                     <span className={"badge "+(CLASS[f.c]||CLASS.public).c} style={{fontSize:11}}>{(CLASS[f.c]||CLASS.public).l}</span>
                     <span className="fmeta">{f.s}</span>
                     {(isPdf || isImg) && fileUrl && (
@@ -1924,12 +1933,20 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
                         <Icon name="download" style={{width:15,height:15}}/>
                       </a>
                     )}
+                    {fileUrl && f.id && signCanSign(f) && (
+                      <button className="icon-btn" style={{width:30,height:30}} title={signed ? 'ลงนามต่อจากฉบับนี้ (ทดลอง)' : 'ลงนามพร้อมข้อสั่งการ (ทดลอง)'} onClick={()=>setSignFile(f)}>
+                        <Icon name="stamp" style={{width:15,height:15,color:'var(--accent)'}}/>
+                      </button>
+                    )}
                   </div>
+                  </React.Fragment>
                 );
               })}
               {(!c.files||c.files.length===0) && <div className="muted sm" style={{padding:'12px 0'}}>ยังไม่มีไฟล์แนบ</div>}
             </div>}
             {pdfModal && <PdfModal url={pdfModal.url} filename={pdfModal.filename} onClose={()=>setPdfModal(null)}/>}
+            {signFile && <SignFileModal file={signFile} currentUser={currentUser} onClose={()=>setSignFile(null)}
+              onDone={async ()=>{ setSignFile(null); try { setC(await api.getCase(c.id)); } catch {} }}/>}
             {tab==="timeline" && (canEditSla || c.sla_override) && (c.steps||[]).length > 0 && (
               <div className="vcenter between" style={{gap:8,marginBottom:10,flexWrap:'wrap'}}>
                 <span className="sm muted">{c.sla_override ? <><Icon name="clock" style={{width:13,height:13,verticalAlign:-2}}/> เรื่องนี้ใช้ SLA ที่ปรับเฉพาะเรื่อง</> : 'ใช้ SLA ตามค่าเริ่มต้นของระบบ'}</span>

@@ -221,6 +221,12 @@ const api = {
   uploadEventFile:  (eventId, file) => { const fd = new FormData(); fd.append('event_id', eventId); fd.append('file', file); return apiFetch('/api/upload_event.php', { method:'POST', body: fd }); },
   uploadCaseFile:   (caseId, file, cls='public') => { const fd = new FormData(); fd.append('case_id', caseId); fd.append('cls', cls); fd.append('file', file); return apiFetch('/api/upload.php', { method:'POST', body: fd }); },
   caseReport:       (data)       => apiFetch('/api/case_report.php', { method:'POST', body: JSON.stringify(data) }),
+  // ลงนามในไฟล์ (ทดลอง)
+  getSignatures:    ()           => apiFetch('/api/signatures.php'),
+  addSignature:     (data)       => apiFetch('/api/signatures.php', { method:'POST', body: JSON.stringify(data) }),
+  updateSignature:  (id, data)   => apiFetch('/api/signatures.php?id=' + id, { method:'PATCH', body: JSON.stringify(data) }),
+  deleteSignature:  (id)         => apiFetch('/api/signatures.php?id=' + id, { method:'DELETE' }),
+  signFile:         (formData)   => apiFetch('/api/file_sign.php', { method:'POST', body: formData }),
   getSendRecipients: ()          => apiFetch('/api/case_report.php?action=recipients'),
   getClerks:         ()          => apiFetch('/api/case_report.php?action=clerks'),
   getBackupLog:     ()           => apiFetch('/api/backup.php?action=log'),

@@ -55,7 +55,7 @@ Test accounts (password: `password`): `officer`, `dir_legal`, `dir_admin`
 `index.php` loads JSX files in this fixed order via `<script type="text/babel">`:
 
 ```
-data → ai-assistant → public → admin-officer → admin-directors → admin-users →
+data → ai-assistant → signature → public → admin-officer → admin-directors → admin-users →
 admin-sla → admin-roles → admin-officers → admin-lookup →
 admin-exec → admin-case-tasks → admin-calendar → admin-groups → app
 ```
