@@ -489,6 +489,22 @@ table.tbl tbody tr:last-child td { border-bottom: none; }
   background: linear-gradient(135deg, var(--primary), #b8434f); color: #fff; display: grid; place-items: center;
   box-shadow: 0 8px 24px -6px rgba(122,30,42,.55); transition: transform .15s ease, box-shadow .15s ease; }
 .ai-fab:hover { transform: translateY(-2px) scale(1.04); box-shadow: 0 12px 28px -6px rgba(122,30,42,.65); }
+/* ลอยขึ้นลงพร้อมเอียงเล็กน้อย + ไอคอนประกายหมุนแกว่งช้า ๆ (ใช้ translate/rotate แยกจาก transform ตอน hover) */
+.ai-fab { animation: aiFabFloat 4.8s ease-in-out infinite; }
+.ai-fab svg { animation: aiFabSpark 6s ease-in-out infinite; }
+.ai-fab:hover, .ai-fab:hover svg { animation-play-state: paused; }
+@keyframes aiFabFloat {
+  0%, 100% { translate: 0 0;     rotate: 0deg; }
+  25%      { translate: 0 -5px;  rotate: -4deg; }
+  50%      { translate: 0 -8px;  rotate: 0deg; }
+  75%      { translate: 0 -4px;  rotate: 4deg; }
+}
+@keyframes aiFabSpark {
+  0%, 100% { rotate: 0deg;   scale: 1; }
+  30%      { rotate: 18deg;  scale: 1.08; }
+  60%      { rotate: -10deg; scale: .96; }
+}
+@media (prefers-reduced-motion: reduce) { .ai-fab, .ai-fab svg { animation: none; } }
 .ai-panel { position: fixed; right: 22px; bottom: 22px; z-index: 250; width: 400px; max-width: calc(100vw - 24px); height: 600px; max-height: calc(100vh - 44px);
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow-lg); display: flex; flex-direction: column; overflow: hidden; }
 .ai-panel-h { display: flex; align-items: center; gap: 4px; padding: 10px 10px 10px 14px; border-bottom: 1px solid var(--line); background: var(--surface-2); }
