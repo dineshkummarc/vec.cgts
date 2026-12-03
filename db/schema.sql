@@ -60,6 +60,7 @@ CREATE TABLE IF NOT EXISTS lookup_items (
   name         VARCHAR(200) NOT NULL,
   sort_order   SMALLINT     NOT NULL DEFAULT 0,
   active       TINYINT(1)   NOT NULL DEFAULT 1,
+  created_by   INT          DEFAULT NULL,           -- ผู้เพิ่มรายการ (แก้/ลบรายการของตัวเองได้)
   PRIMARY KEY (id),
   KEY idx_lookup_cat (category, active)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

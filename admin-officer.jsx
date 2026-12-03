@@ -2509,6 +2509,102 @@ function AssignModal({ c, officers, close, onAssign }) {
 }
 
 /* ---------------- นำเข้าเรื่องจากเอกสาร ---------------- */
+/* ---- จัดการรายชื่อประเภทหน่วยงาน / หน่วยงานที่ส่งเรื่อง ----
+   Admin แก้/ลบได้ทุกรายการ · ผู้ใช้อื่นแก้/ลบได้เฉพาะรายการที่ตัวเองเพิ่ม (API ตรวจสิทธิ์ซ้ำ) */
+function ChannelManageModal({ initialType, onClose }) {
+  const [types, setTypes]     = useState([]);
+  const [selType, setSelType] = useState(initialType || "");
+  const [items, setItems]     = useState([]);
+  const [editId, setEditId]   = useState(null);
+  const [editName, setEditName] = useState("");
+  const [busy, setBusy]       = useState(false);
+  const [err, setErr]         = useState("");
+
+  const loadTypes = () => api.getChannelTypes().then(r => setTypes(r.filter(x => x.name !== "อื่น ๆ"))).catch(e => setErr(e.message));
+  const loadItems = (t) => t ? api.getChannelItems(t).then(r => setItems(r.filter(x => x.name !== "อื่น ๆ"))).catch(e => setErr(e.message)) : setItems([]);
+  useEffect(() => { loadTypes(); }, []);
+  useEffect(() => { loadItems(selType); setEditId(null); }, [selType]);
+
+  const run = async (fn) => { setBusy(true); setErr(""); try { await fn(); } catch (e) { setErr(e.message || "เกิดข้อผิดพลาด"); } setBusy(false); };
+  const saveEdit = (row, isType) => run(async () => {
+    const name = editName.trim();
+    if (!name || name === row.name) { setEditId(null); return; }
+    await api.updateLookup(row.id, { name });
+    setEditId(null);
+    if (isType) { await loadTypes(); if (selType === row.name) setSelType(name); }
+    else await loadItems(selType);
+  });
+  const remove = (row, isType) => {
+    if (!confirm(`ลบ "${row.name}" ออกจากรายการ?` + (isType ? "\n\nหน่วยงานในประเภทนี้จะไม่แสดงในรายการเลือกด้วย" : ""))) return;
+    run(async () => {
+      await api.deleteLookup(row.id);
+      if (isType) { if (selType === row.name) setSelType(""); await loadTypes(); }
+      else await loadItems(selType);
+    });
+  };
+
+  // เรียกเป็นฟังก์ชัน (ไม่ใช่ <Row/>) เพื่อไม่ให้ช่องแก้ชื่อหลุดโฟกัสทุกครั้งที่พิมพ์
+  const renderRow = (row, isType) => (
+    <React.Fragment key={row.id}>
+    <div className="vcenter between" style={{gap:8,padding:"8px 10px",borderBottom:"1px solid var(--line)",background:isType && selType===row.name ? "var(--surface-2)" : "transparent"}}>
+      {editId === row.id ? (
+        <input className="input" style={{flex:1}} autoFocus value={editName} onChange={e => setEditName(e.target.value)}
+          onKeyDown={e => { if (e.key === "Enter") saveEdit(row, isType); }}/>
+      ) : (
+        <div style={{flex:1,minWidth:0,cursor:isType?"pointer":"default"}} onClick={() => isType && setSelType(row.name)}>
+          <div className="sm" style={{fontWeight:isType && selType===row.name ? 600 : 400}}>{row.name}</div>
+          <div className="tiny faint">{row.created_by_name ? "เพิ่มโดย " + row.created_by_name : "รายการตั้งต้นของระบบ"}</div>
+        </div>
+      )}
+      {row.can_edit && (editId === row.id ? (
+        <div className="vcenter" style={{gap:4}}>
+          <button className="btn btn-primary btn-sm" disabled={busy} onClick={() => saveEdit(row, isType)}>บันทึก</button>
+          <button className="btn btn-ghost btn-sm" onClick={() => setEditId(null)}>ยกเลิก</button>
+        </div>
+      ) : (
+        <div className="vcenter" style={{gap:2}}>
+          <button className="icon-btn" title="แก้ไขชื่อ" style={{width:30,height:30}} disabled={busy} onClick={() => { setEditId(row.id); setEditName(row.name); }}><Icon name="edit" style={{width:14,height:14}}/></button>
+          <button className="icon-btn" title="ลบ" style={{width:30,height:30,color:"var(--danger)"}} disabled={busy} onClick={() => remove(row, isType)}><Icon name="trash" style={{width:14,height:14}}/></button>
+        </div>
+      ))}
+    </div>
+    </React.Fragment>
+  );
+
+  return (
+    <div className="overlay">
+      <div className="modal" style={{maxWidth:760}}>
+        <div className="modal-h">
+          <h3 style={{fontSize:17}}>จัดการรายชื่อหน่วยงาน</h3>
+          <button className="icon-btn" onClick={onClose}><Icon name="x"/></button>
+        </div>
+        <div className="modal-b" style={{display:"flex",flexDirection:"column",gap:12}}>
+          {err && <div className="notice notice-err"><Icon name="alert"/><div>{err}</div></div>}
+          <div className="faint tiny">ผู้ดูแลระบบแก้ไข/ลบได้ทุกรายการ · ผู้ใช้อื่นแก้ไข/ลบได้เฉพาะรายการที่ตัวเองเพิ่ม · เพิ่มรายการใหม่ได้จากตัวเลือก "อื่น ๆ (ระบุเพิ่ม)" ในฟอร์ม</div>
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
+            <div style={{border:"1px solid var(--line)",borderRadius:8,overflow:"hidden"}}>
+              <div className="sm" style={{fontWeight:600,padding:"8px 10px",background:"var(--surface-2)"}}>ประเภทหน่วยงาน</div>
+              <div style={{maxHeight:340,overflowY:"auto"}}>
+                {types.length === 0 && <div className="faint sm" style={{padding:10}}>ยังไม่มีรายการ</div>}
+                {types.map(t => renderRow(t, true))}
+              </div>
+            </div>
+            <div style={{border:"1px solid var(--line)",borderRadius:8,overflow:"hidden"}}>
+              <div className="sm" style={{fontWeight:600,padding:"8px 10px",background:"var(--surface-2)"}}>หน่วยงานที่ส่งเรื่อง{selType ? " — " + selType : ""}</div>
+              <div style={{maxHeight:340,overflowY:"auto"}}>
+                {!selType && <div className="faint sm" style={{padding:10}}>เลือกประเภทหน่วยงานทางซ้าย</div>}
+                {selType && items.length === 0 && <div className="faint sm" style={{padding:10}}>ยังไม่มีหน่วยงานในประเภทนี้</div>}
+                {items.map(i => renderRow(i, false))}
+              </div>
+            </div>
+          </div>
+        </div>
+        <div className="modal-f"><button className="btn btn-primary" onClick={onClose}>เสร็จสิ้น</button></div>
+      </div>
+    </div>
+  );
+}
+
 function ImportDocument({ back }) {
   const [d, setD] = useState({
     subject:"", group:"", channelType:"", channelItem:"",
@@ -2519,6 +2615,7 @@ function ImportDocument({ back }) {
 
   const [groups,       setGroups]       = useState([]);
   const [channelTypes, setChannelTypes] = useState([]);
+  const [showChannelMgr, setShowChannelMgr] = useState(false);
   const [channelItems, setChannelItems] = useState([]);
   const [newTypeName,  setNewTypeName]  = useState("");
   const [newItemName,  setNewItemName]  = useState("");
@@ -2665,7 +2762,12 @@ function ImportDocument({ back }) {
             </div>}
 
             {/* ประเภทหน่วยงาน */}
-            <div className="field"><label>ประเภทหน่วยงาน <span className="req">*</span></label>
+            <div className="field"><label className="vcenter between">
+                <span>ประเภทหน่วยงาน <span className="req">*</span></span>
+                <button type="button" className="btn btn-ghost btn-sm" style={{padding:"2px 8px",fontWeight:400}} onClick={()=>setShowChannelMgr(true)}>
+                  <Icon name="edit" style={{width:13,height:13}}/> จัดการรายชื่อ
+                </button>
+              </label>
               <select className="select" value={d.channelType} onChange={e=>{ set("channelType",e.target.value); setNewTypeName(""); }}>
                 <option value="">— เลือกประเภท —</option>
                 {channelTypes.map(t=><option key={t.id} value={t.name}>{t.name}</option>)}
@@ -2737,6 +2839,19 @@ function ImportDocument({ back }) {
           }}><Icon name="hash" style={{width:17,height:17}}/> ลงทะเบียน & แปลงเป็นสำนวน</button>
         </div>
       </div>
+      {showChannelMgr && (
+        <ChannelManageModal initialType={d.channelType && d.channelType !== "__other__" ? d.channelType : ""}
+          onClose={() => {
+            setShowChannelMgr(false);
+            api.getChannelTypes().then(rows => {
+              const list = rows.filter(r => r.name !== "อื่น ๆ");
+              setChannelTypes(list);
+              if (d.channelType && d.channelType !== "__other__" && !list.some(t => t.name === d.channelType)) set("channelType", "");
+              else if (d.channelType && d.channelType !== "__other__")
+                api.getChannelItems(d.channelType).then(r => setChannelItems(r.filter(x => x.name !== "อื่น ๆ"))).catch(() => {});
+            }).catch(() => {});
+          }}/>
+      )}
     </div>
   );
 }

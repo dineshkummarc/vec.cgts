@@ -8,9 +8,39 @@ $id     = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 
 $VALID_CATS = ['group_name', 'job_title', 'channel_type', 'channel_item', 'order_template', 'external_agency'];
 
+function isLookupAdmin($actor): bool {
+    return $actor['role'] === 'admin' || !empty($actor['can_manage_users']);
+}
 function needAdmin($actor) {
-    if ($actor['role'] !== 'admin' && empty($actor['can_manage_users']))
-        err('ไม่มีสิทธิ์จัดการรายการอ้างอิง', 403);
+    if (!isLookupAdmin($actor)) err('ไม่มีสิทธิ์จัดการรายการอ้างอิง', 403);
+}
+
+// หมวดที่ผู้ใช้ทั่วไปเพิ่มเองได้ และแก้/ลบได้เฉพาะรายการที่ตัวเองสร้าง
+$USER_CATS = ['channel_type', 'channel_item'];
+
+// lookup_items.created_by อาจยังไม่ได้ migrate
+$HAS_CREATOR = in_array('created_by', $db->query("SHOW COLUMNS FROM lookup_items")->fetchAll(PDO::FETCH_COLUMN), true);
+
+/** แถวเป้าหมาย + ตรวจสิทธิ์: admin ทุกหมวด / ผู้สร้าง เฉพาะหมวด channel_* */
+function lookupRowForEdit(PDO $db, int $id, array $actor, array $userCats, bool $hasCreator): array {
+    $st = $db->prepare('SELECT * FROM lookup_items WHERE id = ?');
+    $st->execute([$id]);
+    $row = $st->fetch();
+    if (!$row) err('ไม่พบรายการ', 404);
+    if (isLookupAdmin($actor)) return $row;
+    $own = $hasCreator && (int)($row['created_by'] ?? 0) === (int)$actor['id'];
+    if (!$own || !in_array($row['category'], $userCats, true))
+        err('แก้ไขได้เฉพาะผู้ดูแลระบบหรือผู้ที่เพิ่มรายการนี้', 403);
+    return $row;
+}
+
+/** เติม can_edit ให้แต่ละแถว */
+function withCanEdit(array $rows, array $actor, string $cat, array $userCats): array {
+    $admin = isLookupAdmin($actor);
+    foreach ($rows as &$r) {
+        $r['can_edit'] = $admin || (in_array($cat, $userCats, true) && (int)($r['created_by'] ?? 0) === (int)$actor['id']);
+    }
+    return $rows;
 }
 
 /* ── GET ?action=export — ส่งออก ZIP ────────────────────── */
@@ -72,22 +102,24 @@ if ($method === 'GET') {
         json_out($stmt->fetchAll());
     }
 
+    $creatorSel = $HAS_CREATOR ? ', l.created_by, u.display_name AS created_by_name' : ', NULL AS created_by, NULL AS created_by_name';
+    $creatorJoin = $HAS_CREATOR ? ' LEFT JOIN users u ON u.id = l.created_by' : '';
     if ($subCat !== '') {
         $stmt = $db->prepare(
-            "SELECT id, name, sub_category, sort_order FROM lookup_items
-             WHERE category=? AND sub_category=? AND active=1
-             ORDER BY sort_order, name"
+            "SELECT l.id, l.name, l.sub_category, l.sort_order $creatorSel FROM lookup_items l $creatorJoin
+             WHERE l.category=? AND l.sub_category=? AND l.active=1
+             ORDER BY l.sort_order, l.name"
         );
         $stmt->execute([$cat, $subCat]);
     } else {
         $stmt = $db->prepare(
-            "SELECT id, name, sub_category, sort_order FROM lookup_items
-             WHERE category=? AND active=1
-             ORDER BY sort_order, name"
+            "SELECT l.id, l.name, l.sub_category, l.sort_order $creatorSel FROM lookup_items l $creatorJoin
+             WHERE l.category=? AND l.active=1
+             ORDER BY l.sort_order, l.name"
         );
         $stmt->execute([$cat]);
     }
-    json_out($stmt->fetchAll());
+    json_out(withCanEdit($stmt->fetchAll(), $actor, $cat, $USER_CATS));
 }
 
 /* ── POST ?action=import — นำเข้าจาก ZIP ────────────────── */
@@ -177,7 +209,10 @@ if ($method === 'POST') {
         json_out($ex->fetch());
     }
 
-    if ($subCat !== '') {
+    if ($HAS_CREATOR) {
+        $db->prepare("INSERT INTO lookup_items (category, sub_category, name, created_by) VALUES (?,?,?,?)")
+           ->execute([$cat, $subCat !== '' ? $subCat : null, $name, (int)$actor['id']]);
+    } elseif ($subCat !== '') {
         $db->prepare("INSERT INTO lookup_items (category, sub_category, name) VALUES (?,?,?)")->execute([$cat, $subCat, $name]);
     } else {
         $db->prepare("INSERT INTO lookup_items (category, name) VALUES (?,?)")->execute([$cat, $name]);
@@ -192,13 +227,22 @@ if ($method === 'POST') {
 
 /* ── PATCH ?id= — แก้ไขชื่อ ─────────────────────────────── */
 if ($method === 'PATCH' && $id) {
-    needAdmin($actor);
+    $row  = lookupRowForEdit($db, $id, $actor, $USER_CATS, $HAS_CREATOR);
     $body = json_decode(file_get_contents('php://input'), true) ?? [];
     $name = trim($body['name'] ?? '');
     if (!$name) err('name จำเป็น', 400);
+    if (mb_strlen($name) > 200) err('ชื่อยาวเกิน 200 ตัวอักษร');
+
+    $dup = $db->prepare("SELECT id FROM lookup_items WHERE category=? AND name=? AND active=1 AND id<>? AND COALESCE(sub_category,'')=COALESCE(?, '')");
+    $dup->execute([$row['category'], $name, $id, $row['sub_category']]);
+    if ($dup->fetch()) err('มีชื่อนี้อยู่แล้ว');
 
     $db->prepare("UPDATE lookup_items SET name=? WHERE id=?")->execute([$name, $id]);
-    audit('lookup_update', $id, $name);
+    // เปลี่ยนชื่อประเภทหน่วยงาน → หน่วยงานในประเภทนั้นย้ายตามชื่อใหม่
+    if ($row['category'] === 'channel_type' && $row['name'] !== $name) {
+        $db->prepare("UPDATE lookup_items SET sub_category=? WHERE category='channel_item' AND sub_category=?")->execute([$name, $row['name']]);
+    }
+    audit('lookup_update', $id, "{$row['category']}: {$row['name']} → {$name}");
 
     $stmt = $db->prepare("SELECT id, name, sort_order FROM lookup_items WHERE id=?");
     $stmt->execute([$id]);
@@ -207,9 +251,9 @@ if ($method === 'PATCH' && $id) {
 
 /* ── DELETE ?id= — ปิดใช้งาน (soft delete) ─────────────── */
 if ($method === 'DELETE' && $id) {
-    needAdmin($actor);
+    $row = lookupRowForEdit($db, $id, $actor, $USER_CATS, $HAS_CREATOR);
     $db->prepare("UPDATE lookup_items SET active=0 WHERE id=?")->execute([$id]);
-    audit('lookup_delete', $id);
+    audit('lookup_delete', $id, "{$row['category']}: {$row['name']}");
     json_out(['ok' => true]);
 }
 
