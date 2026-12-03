@@ -315,6 +315,10 @@ table.tbl tbody tr:last-child td { border-bottom: none; }
 .modal-h { padding: 20px 24px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; }
 .modal-b { padding: 24px; overflow-y: auto; }
 .modal-f { padding: 16px 24px; border-top: 1px solid var(--line); display: flex; justify-content: flex-end; gap: 10px; }
+/* ฟอร์มยาวใน .modal: เลื่อนเนื้อหาได้ ปุ่มบันทึก (.modal-foot) ติดด้านล่างเสมอ */
+.modal > form { overflow-y: auto; min-height: 0; flex: 1 1 auto; }
+.modal-foot { display: flex; justify-content: flex-end; gap: 10px; flex-shrink: 0; padding: 14px 24px 20px; background: var(--surface); border-top: 1px solid var(--line); }
+.modal > form > .modal-foot { position: sticky; bottom: -20px; z-index: 1; margin: 4px -24px -20px; }
 @keyframes fade { from { opacity: 0; } }
 @keyframes pop { from { opacity: 0; transform: translateY(12px) scale(.98); } }
 .modal-overlay { position: fixed; inset: 0; background: rgba(20,10,12,.5); backdrop-filter: blur(3px); display: grid; place-items: center; z-index: 100; padding: 24px; animation: fade .2s ease; }
