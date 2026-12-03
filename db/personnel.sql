@@ -57,8 +57,8 @@ INSERT INTO users (username, password_hash, display_name, role, init, officer_id
 ('chotika',  @ph, 'นางสาวโชติกา วิริยะจีระพิพัฒน์',    'officer', 'ชก', 'o7')
 ON DUPLICATE KEY UPDATE display_name=VALUES(display_name), officer_id=VALUES(officer_id), init=VALUES(init);
 
--- ผอ.สำนักอำนวยการ (ยังคงไว้ account เดิม แต่ปรับชื่อ)
-UPDATE users SET display_name = 'ผู้อำนวยการสำนักอำนวยการ', init = 'ผอ' WHERE username = 'dir_admin';
+-- ผอ.สำนักนิติกร (ยังคงไว้ account เดิม แต่ปรับชื่อ)
+UPDATE users SET display_name = 'ผู้อำนวยการสำนักนิติกร', init = 'ผอ' WHERE username = 'dir_admin';
 
 -- -------------------------------------------------------
 -- ปรับ display_name บัญชีทดสอบเดิม ให้สื่อความหมาย

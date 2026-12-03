@@ -269,7 +269,7 @@ const DEFAULT_ROLE_LABELS = {
   clerk:            'ธุรการ',
   head_secretary:   'หัวหน้าธุรการ',
   dir_legal:        'ผอ.กลุ่มนิติการ',
-  dir_admin:        'ผอ.สำนักอำนวยการ',
+  dir_admin:        'ผอ.สำนักนิติกร',
   secretary:        'เลขาธิการ สอศ.',
   deputy_secretary: 'รองเลขาธิการ สอศ.',
   admin:            'ผู้ดูแลระบบ',

@@ -126,7 +126,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'migra
             INSERT INTO role_labels (role, label) VALUES
               ('officer',          'เจ้าหน้าที่นิติการ / ธุรการ'),
               ('dir_legal',        'ผอ.กลุ่มนิติการ'),
-              ('dir_admin',        'ผอ.สำนักอำนวยการ'),
+              ('dir_admin',        'ผอ.สำนักนิติกร'),
               ('secretary',        'เลขาธิการ สอศ.'),
               ('deputy_secretary', 'รองเลขาธิการ สอศ.'),
               ('admin',            'ผู้ดูแลระบบ')
@@ -377,7 +377,7 @@ $allDone = $status['todo'] && $status['enum'] && $status['users'] >= 4 && $statu
           <div class="step-title">เพิ่ม <code>role</code> ใหม่ใน ENUM</div>
           <div class="step-desc">เพิ่ม <code>secretary</code> และ <code>deputy_secretary</code>
             เข้าไปใน <code>users.role</code><br>
-            บทบาทเหมือน ผอ.สำนักอำนวยการ แยกประเภทรองรับสิทธิ์ในอนาคต</div>
+            บทบาทเหมือน ผอ.สำนักนิติกร แยกประเภทรองรับสิทธิ์ในอนาคต</div>
           <span class="step-badge <?= $status['enum'] ? 'badge-done' : 'badge-pending' ?>">
             <?= $status['enum'] ? '✓ มี ENUM นี้แล้ว' : '⏳ ยังไม่ได้เพิ่ม' ?>
           </span>
