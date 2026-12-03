@@ -878,13 +878,21 @@ function MyCaseHistoryPage({ openCase }) {
 /* ---- PdfModal — แสดง PDF ใน modal ขนาดใหญ่ ---- */
 function PdfModal({ url, filename, onClose }) {
   const downloadUrl = url.replace('&inline=1','').replace('?inline=1','');
+  // ปิดด้วยปุ่ม Esc ได้เสมอ
+  React.useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [onClose]);
 
-  return (
+  // render ผ่าน portal ที่ <body> — ถ้าอยู่ใน element ที่มี transform/stacking context (เช่น .fade-in, modal)
+  // แถบเครื่องมือ (ปุ่มปิด) จะถูกแถบ "กำลังสวมสิทธิ์" (zIndex 9999) บังได้
+  return ReactDOM.createPortal(
     <>
       {/* backdrop + iframe container — zIndex เหนือ banner (9999) */}
       <div style={{
         position:'fixed', inset:0, background:'#1a0a0e',
-        zIndex:10000, display:'flex', flexDirection:'column',
+        zIndex:10050, display:'flex', flexDirection:'column',
       }}>
         {/* toolbar — fixed ที่ระดับเดียวกับ modal แต่อยู่บนสุด */}
         <div style={{
@@ -909,7 +917,7 @@ function PdfModal({ url, filename, onClose }) {
             background:'var(--maroon)', border:'none', color:'#fff',
             borderRadius:6, padding:'5px 16px', cursor:'pointer',
             fontSize:13, fontWeight:700, letterSpacing:'.5px',
-          }}>✕ ปิด</button>
+          }} title="ปิด (Esc)">✕ ปิด</button>
         </div>
         {/\.(jpe?g|png|gif|webp|bmp)$/i.test(filename||'')
           ? <div style={{flex:1, overflow:'auto', display:'flex', alignItems:'center', justifyContent:'center', padding:16}}>
@@ -921,7 +929,8 @@ function PdfModal({ url, filename, onClose }) {
               title={filename}
             />}
       </div>
-    </>
+    </>,
+    document.body
   );
 }
 
