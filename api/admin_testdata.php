@@ -88,11 +88,13 @@ if ($action === 'bulk_delete') {
             foreach ($fs->fetchAll(PDO::FETCH_COLUMN) as $sn) {
                 if ($sn && is_file($uploadDir . $sn)) @unlink($uploadDir . $sn);
             }
-            $ea = $db->prepare("SELECT attachment_path FROM case_events WHERE case_id = ? AND attachment_path IS NOT NULL");
-            $ea->execute([$cid]);
-            foreach ($ea->fetchAll(PDO::FETCH_COLUMN) as $ap) {
-                if ($ap && is_file($uploadDir . $ap)) @unlink($uploadDir . $ap);
-            }
+            try { // case_events.attachment_path อาจยังไม่ได้ migrate
+                $ea = $db->prepare("SELECT attachment_path FROM case_events WHERE case_id = ? AND attachment_path IS NOT NULL");
+                $ea->execute([$cid]);
+                foreach ($ea->fetchAll(PDO::FETCH_COLUMN) as $ap) {
+                    if ($ap && is_file($uploadDir . $ap)) @unlink($uploadDir . $ap);
+                }
+            } catch (Throwable) {}
 
             // ล้างการอ้างอิงเรื่องสืบเนื่อง (กัน FK/ค้างอ้างอิง)
             try { $db->prepare("UPDATE cases SET origin_case_id = NULL WHERE origin_case_id = ?")->execute([$cid]); } catch (Throwable) {}

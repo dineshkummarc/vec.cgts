@@ -98,6 +98,12 @@ CREATE TABLE IF NOT EXISTS cases (
   assigned_group VARCHAR(200) DEFAULT NULL,
   group_recv_no VARCHAR(40)  DEFAULT NULL,
   lawyer_id     VARCHAR(10)  DEFAULT NULL,
+  lawyer_note   TEXT         DEFAULT NULL,   -- ข้อสั่งการถึงนิติกรผู้ดำเนินการ
+  lawyer_note_by INT         DEFAULT NULL,
+  lawyer_note_at DATETIME    DEFAULT NULL,
+  lawyer_sent_at DATETIME    DEFAULT NULL,   -- ส่งเรื่องให้นิติกรแล้ว (ล็อก)
+  report_note   TEXT         DEFAULT NULL,   -- บันทึกรายงานผลของนิติกร
+  report_sent_at DATETIME    DEFAULT NULL,
   sla           ENUM('g','a','r') NOT NULL DEFAULT 'g',
   progress      TINYINT      NOT NULL DEFAULT 0,
   received_date DATE         DEFAULT NULL,
@@ -129,6 +135,9 @@ CREATE TABLE IF NOT EXISTS case_events (
   step_key     VARCHAR(50)  DEFAULT NULL,
   started_at   DATETIME     DEFAULT NULL,
   completed_at DATETIME     DEFAULT NULL,
+  attachment_name VARCHAR(255) DEFAULT NULL,  -- ไฟล์แนบของขั้นตอน (upload_event.php)
+  attachment_path VARCHAR(255) DEFAULT NULL,
+  attachment_size VARCHAR(30)  DEFAULT NULL,
   PRIMARY KEY (id),
   KEY idx_case_events_case (case_id),
   CONSTRAINT fk_event_case FOREIGN KEY (case_id) REFERENCES cases (id) ON DELETE CASCADE
