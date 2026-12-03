@@ -124,6 +124,130 @@ function RoleLabelsPage({ roleLabels, onUpdate }) {
 }
 
 /* ---------------- SystemSettingsPage — ตั้งค่าระบบ (admin) ---------------- */
+/* ---------------- โครงสร้างฐานข้อมูล (migration) ---------------- */
+function SchemaMigrationCard() {
+  const [st, setSt]       = React.useState(null);
+  const [err, setErr]     = React.useState('');
+  const [busy, setBusy]   = React.useState(false);
+  const [log, setLog]     = React.useState(null);
+  const [showAll, setShowAll] = React.useState(false);
+
+  const check = () => {
+    setErr('');
+    return api.getSchemaStatus().then(setSt).catch(e => setErr(e.message || 'ตรวจสอบไม่สำเร็จ'));
+  };
+  React.useEffect(() => { check(); }, []);
+
+  const apply = async () => {
+    if (!confirm('ปรับโครงสร้างฐานข้อมูลให้ตรงกับเวอร์ชันปัจจุบัน?\n\nระบบจะสร้างตาราง/เพิ่มคอลัมน์ที่ขาดเท่านั้น (ไม่ลบข้อมูล)\nแนะนำให้สำรองข้อมูลก่อน')) return;
+    setBusy(true); setErr(''); setLog(null);
+    try {
+      const r = await api.applySchema();
+      setLog(r.log); setSt(r.status);
+    } catch (e) { setErr(e.message || 'ปรับโครงสร้างไม่สำเร็จ'); }
+    setBusy(false);
+  };
+
+  const needs = st && (!st.up_to_date || !st.version_match);
+  const problemTables = st ? st.tables.filter(t => !t.exists || t.missing_columns.length) : [];
+
+  return (
+    <div className="card card-pad" style={{maxWidth:720,marginTop:16}}>
+      <div className="vcenter between" style={{marginBottom:12}}>
+        <div className="vcenter" style={{gap:8}}>
+          <Icon name="database" style={{width:18,height:18,color:'var(--maroon)'}}/>
+          <h3 style={{fontSize:15,margin:0}}>โครงสร้างฐานข้อมูล (Migration)</h3>
+        </div>
+        {st && (needs
+          ? <span className="badge badge-warn">ต้องอัปเดต</span>
+          : <span className="badge badge-ok">เป็นปัจจุบัน</span>)}
+      </div>
+
+      {err && <div className="notice notice-err" style={{marginBottom:12}}><Icon name="alert"/><div>{err}</div></div>}
+      {!st && !err && <LoadingSpinner/>}
+
+      {st && <>
+        <table className="tbl" style={{marginBottom:12}}><tbody>
+          <tr><td className="muted" style={{width:200}}>ฐานข้อมูล</td><td className="tnum">{st.database} · {st.server_version}</td></tr>
+          <tr><td className="muted">เวอร์ชันโครงสร้างในระบบ</td><td className="tnum">{st.code_version}</td></tr>
+          <tr><td className="muted">เวอร์ชันในฐานข้อมูล</td><td className="tnum">{st.db_version || <span className="faint">ยังไม่เคยบันทึก</span>}
+            {!st.version_match && <span className="badge badge-warn" style={{marginLeft:8}}>ไม่ตรง</span>}</td></tr>
+          <tr><td className="muted">ตารางตาม schema.sql</td><td>{st.tables.length} ตาราง
+            {st.missing_tables > 0 && <span className="badge badge-danger" style={{marginLeft:8}}>ขาด {st.missing_tables} ตาราง</span>}
+            {st.missing_columns > 0 && <span className="badge badge-danger" style={{marginLeft:8}}>ขาด {st.missing_columns} คอลัมน์</span>}</td></tr>
+        </tbody></table>
+
+        {problemTables.length > 0 && (
+          <div className="notice notice-warn" style={{marginBottom:12}}>
+            <Icon name="alert"/>
+            <div>
+              <b>รายการที่ต้องเพิ่ม</b>
+              <ul style={{margin:'6px 0 0 18px',padding:0}}>
+                {problemTables.map(t => (
+                  <li key={t.name} className="sm">
+                    <code>{t.name}</code>{!t.exists ? ' — ยังไม่มีตาราง' : ': ' + t.missing_columns.join(', ')}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        )}
+        {st.up_to_date && !st.version_match && (
+          <div className="faint sm" style={{marginBottom:12}}>โครงสร้างตารางครบแล้ว แต่ยังไม่ได้รัน data migration ของเวอร์ชันนี้ ({st.data_migrations.join(', ')})</div>
+        )}
+
+        {log && (
+          <div style={{background:'#1a1a1a',color:'#e5e5e5',borderRadius:8,padding:'12px 14px',fontFamily:'monospace',fontSize:12.5,lineHeight:1.7,marginBottom:12,maxHeight:260,overflow:'auto'}}>
+            {log.length === 0 && <div>ไม่มีอะไรต้องเปลี่ยน</div>}
+            {log.map((l, i) => <div key={i} style={{color: l.ok ? '#4ade80' : '#f87171'}}>{l.ok ? '✓' : '✗'} {l.msg}</div>)}
+          </div>
+        )}
+
+        <div className="vcenter between" style={{flexWrap:'wrap',gap:8}}>
+          <button className="btn btn-ghost btn-sm" onClick={()=>setShowAll(v=>!v)}>
+            {showAll ? 'ซ่อนรายการตาราง' : 'ดูรายการตารางทั้งหมด'}
+          </button>
+          <div className="vcenter" style={{gap:8}}>
+            <button className="btn btn-outline" disabled={busy} onClick={check}>
+              <Icon name="refresh" style={{width:15,height:15}}/> ตรวจสอบอีกครั้ง
+            </button>
+            <button className="btn btn-primary" disabled={busy} onClick={apply}>
+              <Icon name="database" style={{width:15,height:15}}/> {busy ? 'กำลังปรับโครงสร้าง…' : 'อัปเดตโครงสร้างฐานข้อมูล'}
+            </button>
+          </div>
+        </div>
+
+        {showAll && (
+          <div className="table-wrap" style={{marginTop:12,maxHeight:320,overflow:'auto',border:'1px solid var(--line)',borderRadius:8}}>
+            <table className="tbl">
+              <thead><tr><th>ตาราง</th><th style={{width:90}}>คอลัมน์</th><th>สถานะ</th></tr></thead>
+              <tbody>
+                {st.tables.map(t => (
+                  <tr key={t.name}>
+                    <td className="tnum">{t.name}</td>
+                    <td className="tnum muted">{t.columns}</td>
+                    <td className="sm">{!t.exists
+                      ? <span className="badge badge-danger">ยังไม่มี</span>
+                      : t.missing_columns.length
+                        ? <span className="badge badge-warn">ขาด {t.missing_columns.join(', ')}</span>
+                        : <span className="badge badge-ok">ครบ</span>}</td>
+                  </tr>
+                ))}
+                {st.extra_tables.map(n => (
+                  <tr key={'x'+n}><td className="tnum faint">{n}</td><td></td><td className="tiny faint">ไม่มีใน schema.sql (ไม่แตะต้อง)</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <div className="faint tiny" style={{marginTop:10}}>
+          ระบบตรวจและอัปเดตให้อัตโนมัติเมื่อมีเวอร์ชันใหม่ · เพิ่มได้อย่างเดียว ไม่ลบตาราง/คอลัมน์หรือเปลี่ยนชนิดข้อมูลเดิม · แนะนำให้สำรองข้อมูลก่อนอัปเดต
+        </div>
+      </>}
+    </div>
+  );
+}
+
 function SystemSettingsPage() {
   const [settings, setSettings] = React.useState(null);
   const [prefix,   setPrefix]   = React.useState('');
@@ -168,7 +292,7 @@ function SystemSettingsPage() {
   return (
     <div className="fade-in">
       <PageHead title="ตั้งค่าระบบ" sub="การตั้งค่าทั่วไปสำหรับผู้ดูแลระบบ"/>
-      <div className="card card-pad" style={{maxWidth:520}}>
+      <div className="card card-pad" style={{maxWidth:720}}>
         <h3 style={{fontSize:15,marginBottom:16}}>หน่วยงาน</h3>
         <div className="field">
           <label>ชื่อหน่วยงาน (สำนัก)</label>
@@ -207,6 +331,7 @@ function SystemSettingsPage() {
           </button>
         </div>
       </div>
+      <SchemaMigrationCard/>
     </div>
   );
 }
