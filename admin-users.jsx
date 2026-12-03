@@ -798,8 +798,8 @@ function UserManagementPage({ currentUser, officers, roleLabels }) {
       </td>
       <td>
         <div className="vcenter" style={{gap:4,flexWrap:'wrap'}}>
-          {u.can_manage_users ? <span className="badge badge-info"><Icon name="shieldCheck" style={{width:11,height:11}}/> จัดการผู้ใช้</span> : null}
-          {Number(u.totp_enabled) ? <span className="badge badge-ok" title="เปิดใช้การยืนยันตัวตน 2 ขั้นตอน"><Icon name="lock" style={{width:11,height:11}}/> 2FA</span> : null}
+          {u.can_manage_users ? <IconTip ic="shieldCheck" tone="info" label="จัดการผู้ใช้" desc="ได้รับสิทธิ์เพิ่ม/แก้ไขบัญชีผู้ใช้"/> : null}
+          {Number(u.totp_enabled) ? <IconTip ic="lock" tone="ok" label="2FA" desc="เปิดใช้การยืนยันตัวตน 2 ขั้นตอนแล้ว"/> : null}
           {Number(u.active_sessions) > 0 ? <span className="badge" title="จำนวนอุปกรณ์ที่เข้าสู่ระบบอยู่"><Icon name="monitor" style={{width:11,height:11}}/> {u.active_sessions}</span> : null}
           {!u.can_manage_users && !Number(u.totp_enabled) && !Number(u.active_sessions) && <span className="faint tiny">—</span>}
         </div>

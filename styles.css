@@ -186,6 +186,29 @@ button { font-family: inherit; cursor: pointer; }
 .sla-g { color: var(--sla-g); } .sla-g::before { background: var(--sla-g); }
 .sla-a { color: var(--sla-a); } .sla-a::before { background: var(--sla-a); }
 .sla-r { color: var(--sla-r); } .sla-r::before { background: var(--sla-r); }
+/* ไอคอนสถานะ (IconTip) — วงกลมสีตามความหมาย ชี้เมาส์/คลิกเพื่อดูคำอธิบาย */
+.itip { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; flex: none; cursor: help; vertical-align: middle;
+  background: var(--surface-3); color: var(--ink-3); transition: transform .15s ease, box-shadow .15s ease; outline: none; }
+.itip svg { width: 14px; height: 14px; }
+.itip:hover, .itip:focus-visible, .itip.on { transform: scale(1.12); box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 22%, transparent); }
+.itip + .itip { margin-left: 4px; }
+.itip-ok     { background: var(--ok-bg);     color: var(--ok); }
+.itip-warn   { background: var(--warn-bg);   color: var(--warn); }
+.itip-danger { background: var(--danger-bg); color: var(--danger); }
+.itip-info   { background: var(--info-bg);   color: var(--info); }
+.itip-maroon { background: var(--maroon-50); color: var(--maroon); }
+.itip-gold   { background: var(--gold-soft); color: var(--gold); }
+.itip.itip-pri-3 { background: var(--danger); color: #fff; }
+.itip-pop { position: fixed; z-index: 10000; transform: translate(-50%, -100%); max-width: 240px; padding: 8px 11px; border-radius: 10px; pointer-events: none;
+  background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-lg, 0 10px 30px rgba(0,0,0,.18));
+  display: flex; flex-direction: column; gap: 3px; text-align: left; animation: itipIn .14s ease-out; font-weight: 400; }
+.itip-pop.below { transform: translate(-50%, 0); }
+.itip-pop .itip-t { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; background: none; }
+.itip-pop .itip-t svg { width: 13px; height: 13px; }
+.itip-pop .itip-t.itip-neutral { color: var(--ink); }
+.itip-pop .itip-d { font-size: 12px; color: var(--ink-2); line-height: 1.45; }
+@keyframes itipIn { from { opacity: 0; } to { opacity: 1; } }
+.status-icons { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 
 /* ---------- Forms ---------- */
 .field { display: flex; flex-direction: column; gap: 7px; }

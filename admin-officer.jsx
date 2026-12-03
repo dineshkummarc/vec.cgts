@@ -62,7 +62,7 @@ function OfficerDashboard({ cases, officers, openCase, setView }) {
                 {newQ.map(c=>(
                   <tr key={c.id} onClick={()=>openCase(c.id)}>
                     <td><div className="code">{c.id}</div><div className="faint tiny">{c.reg!=="—"?c.reg:"ยังไม่ลงทะเบียน"}</div></td>
-                    <td style={{maxWidth:240}}><div style={{fontWeight:500,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{c.subject}</div>{c.anon&&<span className="badge badge-warn" style={{marginTop:4}}><span className="dot"></span>ไม่ประสงค์ออกนาม</span>}</td>
+                    <td style={{maxWidth:240}}><div style={{fontWeight:500,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{c.subject}</div>{c.anon&&<div style={{marginTop:4}}><IconTip ic="eyeOff" tone="warn" label="ไม่ประสงค์ออกนาม" desc="ผู้ร้องไม่เปิดเผยตัวตน"/></div>}</td>
                     <td className="sm muted">{c.channel}</td>
                     <td><StatusBadge s={c.status}/></td>
                     <td><Icon name="chevR" style={{width:16,height:16,color:"var(--ink-3)"}}/></td>
@@ -106,7 +106,7 @@ function HeadSecretaryDashboard({ cases, officers, openCase, setView, onProposed
       </td>
       <td onClick={()=>openCase(c.id)} style={{cursor:'pointer',maxWidth:240}}>
         <div style={{fontWeight:500,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{c.subject}</div>
-        {c.anon && <span className="badge badge-warn" style={{marginTop:4,fontSize:11}}>ไม่ประสงค์ออกนาม</span>}
+        {c.anon && <div style={{marginTop:4}}><IconTip ic="eyeOff" tone="warn" label="ไม่ประสงค์ออกนาม" desc="ผู้ร้องไม่เปิดเผยตัวตน"/></div>}
       </td>
       <td className="sm"><span className="badge badge-maroon">{TRACKS[c.track]?.label||'—'}</span></td>
       <td><StatusBadge s={c.status}/></td>
@@ -787,17 +787,17 @@ function CaseListPage({ cases, officers, openCase, title="จัดการเ�
                       <div style={{fontWeight:500,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{c.subject}</div>
                       <div className="vcenter" style={{gap:6,marginTop:3}}>
                         <PriBadge p={c.priority}/>
-                        <span className={"badge "+(CLASS[c.cls]||CLASS.public).c} style={{fontSize:11}}>{(CLASS[c.cls]||CLASS.public).l}</span>
+                        <ClassIcon c={c.cls}/>
                       </div>
                     </td>
                     <td className="sm"><span className="badge badge-maroon">{TRACKS[c.track]?.label||c.track}</span><div className="faint tiny" style={{marginTop:3}}>{c.cat}</div></td>
                     <td>{o ? <div className="vcenter"><span className="avatar avatar-sm">{o.init}</span><span className="sm">{(o.name||"").split(" ")[0]}</span></div> : <span className="faint sm">ยังไม่มอบหมาย</span>}</td>
                     <td>
-                      <StatusBadge s={c.status}/>
-                      {c.status==="reporting" && !c.report_sent_at &&
-                        <div className="tiny" style={{color:'var(--warn)',marginTop:4,display:'flex',alignItems:'center',gap:4}}>
-                          <Icon name="alert" style={{width:12,height:12}}/> ยังไม่ได้ส่งรายงานให้ ผอ.กลุ่ม
-                        </div>}
+                      <span className="status-icons">
+                        <StatusBadge s={c.status}/>
+                        {c.status==="reporting" && !c.report_sent_at &&
+                          <IconTip ic="send" tone="warn" label="ยังไม่ได้ส่งรายงาน" desc="ยังไม่ได้ส่งรายงานให้ ผอ.กลุ่ม"/>}
+                      </span>
                     </td>
                     <td><SLAText s={c.sla}/></td>
                     <td className="sm muted tnum">{thDate(c.due)}</td>
@@ -859,10 +859,14 @@ function MyCaseHistoryPage({ openCase }) {
                       {c.agency && <div className="tiny muted">{c.agency}</div>}
                     </td>
                     <td>
-                      <StatusBadge s={c.status}/>
-                      <div style={{marginTop:4}}>{c.still_mine
-                        ? <span className="badge badge-ok" style={{fontSize:11}}>ท่านรับผิดชอบอยู่</span>
-                        : <span className="badge" style={{fontSize:11}}>{ended(c) ? 'สิ้นสุดแล้ว' : 'อยู่ที่ผู้อื่น'}</span>}</div>
+                      <span className="status-icons">
+                        <StatusBadge s={c.status}/>
+                        {c.still_mine
+                          ? <IconTip ic="user" tone="ok" label="ท่านรับผิดชอบอยู่" desc="เรื่องนี้อยู่ในความรับผิดชอบของท่านขณะนี้"/>
+                          : ended(c)
+                            ? <IconTip ic="check" tone="neutral" label="สิ้นสุดแล้ว" desc="เรื่องนี้ดำเนินการสิ้นสุดแล้ว"/>
+                            : <IconTip ic="forward" tone="neutral" label="อยู่ที่ผู้อื่น" desc="ส่งต่อไปยังผู้อื่นแล้ว ท่านไม่ได้รับผิดชอบอยู่"/>}
+                      </span>
                     </td>
                     <td className="tiny">{(c.involved_kinds || []).filter(k => k !== 'current').map(k => INVOLVE_LABEL[k] || k).join(' · ') || '—'}</td>
                     <td className="tiny muted tnum" style={{whiteSpace:'nowrap'}}>{fmtAt(c.involved_last)}</td>
@@ -1827,7 +1831,7 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
             <span className="code" style={{fontSize:16}}>{c.id}</span>
             <span className="faint">·</span>
             <span className="muted sm">เลขรับ {c.reg}</span>
-            <StatusBadge s={c.status}/>
+            <StatusBadge s={c.status} full/>
           </div>
           <h1 style={{fontSize:22,lineHeight:1.45}}>{c.subject}</h1>
           {c.origin_case_id && <div className="vcenter" style={{gap:6,marginTop:8,padding:'6px 12px',background:'var(--surface-2)',borderRadius:8,fontSize:13,display:'inline-flex'}}>
@@ -1846,10 +1850,10 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
                  : <button className="btn btn-primary btn-sm" disabled={splitBusy} onClick={()=>doCoSplit(g)}>{splitBusy ? 'กำลังสร้าง…' : 'แยกเป็นเรื่องของกลุ่ม'}</button>}
             </div>); })}
           <div className="vcenter" style={{gap:8,marginTop:16,flexWrap:"wrap"}}>
-            <PriBadge p={c.priority}/>
+            <PriBadge p={c.priority} full/>
             <span className="badge badge-maroon">{TRACKS[c.track]?.label||c.track} · {c.cat}</span>
             <span className={"badge "+(CLASS[c.cls]||CLASS.public).c}><Icon name="lock" style={{width:12,height:12}}/> ชั้น{(CLASS[c.cls]||CLASS.public).l}</span>
-            <SLAText s={c.sla}/>
+            <SLAText s={c.sla} full/>
           </div>
         </div>
         <div className="vcenter" style={{gap:8}}>
@@ -1891,7 +1895,7 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
                 <dt>หน่วยงานเกี่ยวข้อง</dt><dd>{c.agency}</dd>
                 <dt>ช่องทางรับเรื่อง</dt><dd>{c.channel}</dd>
                 <dt>วันที่รับเรื่อง</dt><dd className="tnum">{thDate(c.received)}</dd>
-                <dt>ครบกำหนด (SLA)</dt><dd className="tnum">{thDate(c.due)} <SLAText s={c.sla}/></dd>
+                <dt>ครบกำหนด (SLA)</dt><dd className="tnum">{thDate(c.due)} <SLAText s={c.sla} full/></dd>
               </dl>
             </>}
             {tab==="files" && <div className="grid" style={{gap:10}}>
@@ -2747,8 +2751,8 @@ function ExternalSignQueue({ cases, openCase }) {
                 <td style={{maxWidth:260}}><div style={{fontWeight:500,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{c.subject}</div></td>
                 <td className="sm">{c.ext_agency || '—'}</td>
                 <td>{c.ext_dispatched_at
-                  ? <span className="badge badge-info" style={{fontSize:11}}>ส่งออกแล้ว · รอลงนาม</span>
-                  : <span className="badge badge-warn" style={{fontSize:11}}>รอส่งเอกสารออก</span>}</td>
+                  ? <IconTip ic="stamp" tone="info" label="ส่งออกแล้ว · รอลงนาม" desc="ส่งเอกสารถึงหน่วยงานภายนอกแล้ว รอบันทึกการลงนาม"/>
+                  : <IconTip ic="send" tone="warn" label="รอส่งเอกสารออก" desc="ยังไม่ได้ส่งเอกสารออกไปยังหน่วยงานภายนอก"/>}</td>
                 <td className="sm muted tnum">{thDate(String(c.ext_sent_at).slice(0,10))}</td>
                 <td><button className="btn btn-primary btn-sm" onClick={e=>{ e.stopPropagation(); openCase(c.id); }}>ดำเนินการ</button></td>
               </tr>))}

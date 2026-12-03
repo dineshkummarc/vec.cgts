@@ -604,8 +604,8 @@ function OfficerManagePage({ roleLabels }) {
                     <td className="sm muted">{o.load} เรื่อง</td>
                     <td>
                       {o.active
-                        ? <span className="badge badge-ok">ปฏิบัติงาน</span>
-                        : <span className="badge badge-warn">ไม่ active</span>
+                        ? <IconTip ic="checkCircle" tone="ok" label="ปฏิบัติงาน" desc="รับมอบหมายงานได้ตามปกติ"/>
+                        : <IconTip ic="x" tone="warn" label="ไม่ปฏิบัติงาน" desc="ไม่แสดงในรายชื่อสำหรับมอบหมายงาน"/>
                       }
                     </td>
                     <td>

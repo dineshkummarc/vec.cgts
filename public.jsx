@@ -707,7 +707,7 @@ function TrackStatus({ go, preset }) {
               <div className="muted sm">รหัสติดตาม</div>
               <div className="code" style={{fontSize:20}}>{result.track_token || result.id}</div>
             </div>
-            <StatusBadge s={result.status}/>
+            <StatusBadge s={result.status} full/>
           </div>
           {result.subject &&
             <div style={{marginTop:10,padding:"10px 14px",background:"var(--surface-2)",borderRadius:8,display:"flex",alignItems:"center",gap:10}}>

@@ -87,14 +87,14 @@ function Icon({ name, style, className }) {
 
 /* ---------------- Master data (constants) ---------------- */
 const STATUS = {
-  received:      { label: "รับเรื่อง",          cls: "badge-info",   step: 0 },
-  screening:     { label: "คัดกรอง",            cls: "badge-warn",   step: 1 },
-  rejected:      { label: "ไม่รับเรื่อง",        cls: "badge-danger", step: 1 },
-  case:          { label: "แปลงเป็นสำนวน",      cls: "badge-maroon", step: 2 },
-  assigned:      { label: "มอบหมายแล้ว",        cls: "badge-maroon", step: 3 },
-  investigating: { label: "อยู่ระหว่างสอบสวน", cls: "badge-warn",   step: 4 },
-  reporting:     { label: "สรุป/รายงานผล",      cls: "badge-info",   step: 5 },
-  closed:        { label: "เสร็จสิ้น",           cls: "badge-ok",     step: 6 },
+  received:      { label: "รับเรื่อง",          cls: "badge-info",   step: 0, ic: "inbox",       tone: "info",   desc: "รับเรื่องเข้าระบบแล้ว รอคัดกรองและลงทะเบียน" },
+  screening:     { label: "คัดกรอง",            cls: "badge-warn",   step: 1, ic: "filter",      tone: "warn",   desc: "อยู่ระหว่างคัดกรอง ลงทะเบียน และเกษียนเสนอ" },
+  rejected:      { label: "ไม่รับเรื่อง",        cls: "badge-danger", step: 1, ic: "x",           tone: "danger", desc: "ไม่รับเรื่องไว้พิจารณา" },
+  case:          { label: "แปลงเป็นสำนวน",      cls: "badge-maroon", step: 2, ic: "layers",      tone: "maroon", desc: "แปลงเป็นสำนวนแล้ว รอมอบหมายผู้รับผิดชอบ" },
+  assigned:      { label: "มอบหมายแล้ว",        cls: "badge-maroon", step: 3, ic: "user",        tone: "maroon", desc: "มอบหมายผู้รับผิดชอบแล้ว" },
+  investigating: { label: "อยู่ระหว่างสอบสวน", cls: "badge-warn",   step: 4, ic: "search",      tone: "warn",   desc: "ผู้รับผิดชอบกำลังสอบสวน/ดำเนินการ" },
+  reporting:     { label: "สรุป/รายงานผล",      cls: "badge-info",   step: 5, ic: "file",        tone: "info",   desc: "สรุปผลและจัดทำรายงานเสนอผู้บังคับบัญชา" },
+  closed:        { label: "เสร็จสิ้น",           cls: "badge-ok",     step: 6, ic: "checkCircle", tone: "ok",     desc: "ดำเนินการเสร็จสิ้นแล้ว" },
 };
 const STEPS    = ["รับเรื่อง","คัดกรอง","แปลงสำนวน","มอบหมาย","สอบสวน","รายงานผล","เสร็จสิ้น"];
 const TRACKS   = {
@@ -290,19 +290,74 @@ function thDate(iso) {
   return `${d} ${m[mo-1]} ${y + 543}`;
 }
 
-function StatusBadge({ s }) {
+/* ---------------- ไอคอนสถานะ + คำอธิบาย (ชี้เมาส์ / โฟกัส / คลิก) ----------------
+   ใช้ในตารางและรายการเพื่อประหยัดพื้นที่ — หน้ารายละเอียดใช้แบบข้อความเต็มด้วย prop full
+   tone: info | warn | danger | maroon | ok | gold | neutral */
+function IconTip({ ic, tone = "neutral", label, desc, className = "" }) {
+  const ref = React.useRef(null);
+  const [pos, setPos] = React.useState(null);     // ตำแหน่ง popover (fixed) — null = ซ่อน
+  const [pinned, setPinned] = React.useState(false);
+  const show = () => {
+    const r = ref.current?.getBoundingClientRect(); if (!r) return;
+    const below = r.top < 90;                      // ใกล้ขอบบน → แสดงด้านล่าง
+    setPos({ x: Math.min(Math.max(r.left + r.width / 2, 130), window.innerWidth - 130), y: below ? r.bottom + 8 : r.top - 8, below });
+  };
+  const hide = () => { if (!pinned) setPos(null); };
+  React.useEffect(() => {
+    if (!pinned) return;
+    const off = (e) => { if (ref.current && !ref.current.contains(e.target)) { setPinned(false); setPos(null); } };
+    const gone = () => { setPinned(false); setPos(null); };
+    document.addEventListener("mousedown", off); window.addEventListener("scroll", gone, true);
+    return () => { document.removeEventListener("mousedown", off); window.removeEventListener("scroll", gone, true); };
+  }, [pinned]);
+  return (
+    <span ref={ref} className={"itip itip-" + tone + (pos ? " on" : "") + (className ? " " + className : "")}
+      tabIndex={0} role="img" aria-label={label + (desc ? " — " + desc : "")}
+      onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={() => { setPinned(false); setPos(null); }}
+      onClick={(e) => { e.stopPropagation(); if (pinned) { setPinned(false); setPos(null); } else { setPinned(true); show(); } }}
+      onKeyDown={(e) => { if (e.key === "Escape") { setPinned(false); setPos(null); } }}>
+      <Icon name={ic}/>
+      {pos && ReactDOM.createPortal(
+        <span className={"itip-pop" + (pos.below ? " below" : "")} role="tooltip" style={{ left: pos.x, top: pos.y }}>
+          <b className={"itip-t itip-" + tone}><Icon name={ic}/> {label}</b>
+          {desc && <span className="itip-d">{desc}</span>}
+        </span>, document.body)}
+    </span>
+  );
+}
+
+function StatusBadge({ s, full }) {
   const info = STATUS[s] || STATUS.received;
-  return <span className={"badge " + info.cls}><span className="dot"></span>{info.label}</span>;
+  if (full) return <span className={"badge " + info.cls}><span className="dot"></span>{info.label}</span>;
+  return <IconTip ic={info.ic} tone={info.tone} label={"สถานะ: " + info.label} desc={info.desc}/>;
 }
-function SLAText({ s, label }) {
-  const map = { g:"ตามกำหนด", a:"ใกล้ครบกำหนด", r:"เกินกำหนด" };
-  return <span className={"sla sla-" + s}>{label || map[s]}</span>;
+const SLA_META = {
+  g: { l: "ตามกำหนด",     ic: "checkCircle", tone: "ok",     d: "ดำเนินการอยู่ภายในกำหนดเวลา" },
+  a: { l: "ใกล้ครบกำหนด", ic: "clock",       tone: "warn",   d: "ใกล้ครบกำหนดเวลา ควรเร่งดำเนินการ" },
+  r: { l: "เกินกำหนด",    ic: "alert",       tone: "danger", d: "เกินกำหนดเวลาแล้ว ต้องกำกับติดตาม" },
+};
+function SLAText({ s, label, full }) {
+  const m = SLA_META[s];
+  if (full || !m) return <span className={"sla sla-" + s}>{label || m?.l}</span>;
+  return <IconTip ic={m.ic} tone={m.tone} label={"กำหนดเวลา: " + (label || m.l)} desc={m.d}/>;
 }
-function PriBadge({ p }) {
-  if (p === "ด่วนที่สุด") return <span className="badge badge-danger"><span className="dot"></span>ด่วนที่สุด</span>;
-  if (p === "ด่วนมาก")   return <span className="badge badge-danger"><span className="dot"></span>ด่วนมาก</span>;
-  if (p === "ด่วน")      return <span className="badge badge-warn"><span className="dot"></span>ด่วน</span>;
-  return <span className="badge">ปกติ</span>;
+const PRI_META = {
+  "ด่วนที่สุด": { tone: "danger",  cls: "badge-danger", d: "ต้องดำเนินการทันที ก่อนเรื่องอื่นทั้งหมด" },
+  "ด่วนมาก":   { tone: "danger",  cls: "badge-danger", d: "ต้องดำเนินการโดยเร็วเป็นพิเศษ" },
+  "ด่วน":      { tone: "warn",    cls: "badge-warn",   d: "ต้องดำเนินการเร็วกว่าปกติ" },
+  "ปกติ":      { tone: "neutral", cls: "",             d: "ดำเนินการตามลำดับปกติ" },
+};
+function PriBadge({ p, full }) {
+  const key = PRI_META[p] ? p : "ปกติ", m = PRI_META[key];
+  if (full) return <span className={"badge " + m.cls}>{m.cls && <span className="dot"></span>}{key}</span>;
+  return <IconTip ic="flag" tone={m.tone} label={"ชั้นความเร็ว: " + key} desc={m.d} className={"itip-pri-" + (key === "ด่วนที่สุด" ? 3 : key === "ด่วนมาก" ? 2 : key === "ด่วน" ? 1 : 0)}/>;
+}
+/** ชั้นความลับ — แสดงไอคอนเฉพาะเรื่องที่มีชั้นความลับ (ปกติไม่แสดง) */
+function ClassIcon({ c, full }) {
+  const m = CLASS[c] || CLASS.public;
+  if (full) return <span className={"badge " + m.c}>{m.l}</span>;
+  if (!c || c === "public") return null;
+  return <IconTip ic="lock" tone={m.c === "badge-warn" ? "warn" : "danger"} label={"ชั้นความลับ: " + m.l} desc="เข้าถึงได้เฉพาะผู้เกี่ยวข้อง"/>;
 }
 
 function LoadingSpinner() {
@@ -350,6 +405,6 @@ Object.assign(window, {
   DIR_LEGAL_ROLES, isDirLegal,
   React, useState, useEffect, useRef, useMemo, useCallback, createContext, useContext,
   Icon, P, STATUS, STEPS, TRACKS, CHANNELS, CLASS,
-  api, apiFetch, officerById, thDate, StatusBadge, SLAText, PriBadge, LoadingSpinner, avatarUrl,
+  api, apiFetch, officerById, thDate, StatusBadge, SLAText, PriBadge, IconTip, ClassIcon, SLA_META, LoadingSpinner, avatarUrl,
   DEFAULT_ROLE_LABELS, ROLE_ORDER, roleLabel,
 });

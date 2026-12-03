@@ -35,8 +35,6 @@ function DrillDownModal({ title, params, onClose, onOpenCase }) {
         (r.agency||'').toLowerCase().includes(q.toLowerCase()))
     : rows;
 
-  const SLA_BADGE = { g:'badge-ok', a:'badge-warn', r:'badge-danger' };
-  const SLA_TH    = { g:'ทันกำหนด', a:'ใกล้ครบ', r:'เกินกำหนด' };
 
   return (
     <div style={{
@@ -120,9 +118,7 @@ function DrillDownModal({ title, params, onClose, onOpenCase }) {
                             <StatusBadge s={r.status}/>
                           </td>
                           <td>
-                            {r.sla && <span className={'badge ' + (SLA_BADGE[r.sla]||'badge')} style={{fontSize:10}}>
-                              {SLA_TH[r.sla]||r.sla}
-                            </span>}
+                            {r.sla && <SLAText s={r.sla}/>}
                           </td>
                           <td className="tnum" style={{fontSize:12,color: r.due && r.due < new Date().toISOString().slice(0,10) ? 'var(--danger)' : 'var(--ink-2)',whiteSpace:'nowrap'}}>
                             {r.due ? thDate(r.due) : '—'}
