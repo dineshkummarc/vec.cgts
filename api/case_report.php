@@ -191,7 +191,11 @@ if ($action === 'revise') {
 /* ── ผอ.กลุ่ม ส่งรายงานผลกลับให้ธุรการ (เสร็จสิ้นขั้นตรวจข้อเท็จจริง) ── */
 if ($action === 'forward_up') {
     $note = trim($body['note'] ?? '');
-    if (mb_strlen($note) < 3) err('กรุณาระบุข้อความอย่างน้อย 3 ตัวอักษร', 422);
+    // ต้องมีความเห็น/ข้อสั่งการ นอกเหนือจากบรรทัดคำขึ้นต้น "เรียน ..."
+    $lines = explode(chr(10), str_replace(chr(13), '', $note));
+    if ($lines && mb_strpos(trim($lines[0]), 'เรียน') === 0) array_shift($lines);
+    $body0 = trim(implode(' ', $lines));
+    if (mb_strlen($body0) < 3) err('กรุณาระบุความเห็น/ข้อสั่งการอย่างน้อย 3 ตัวอักษร (นอกเหนือจากคำขึ้นต้น)', 422);
     $track = caseWorkTrack($db, $case['assigned_group'] ?? null);
     if ($track === 'general') {
         // สายบริหารทั่วไป: หัวหน้าธุรการเสนอรายงานตรงถึง ผอ.สำนัก (ไม่ผ่านธุรการอีกชั้น)

@@ -2160,7 +2160,7 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
         const fresh = await api.getCase(c.id); setC(fresh); bumpMemos();
         if (onRefresh) onRefresh();
       }}/>}
-      {forwardUpOpen && <ForwardUpModal c={c}
+      {forwardUpOpen && <ForwardUpModal c={c} noteLabel="ความเห็น/ข้อสั่งการ" requireExtra
         {...(isGeneral ? { info:'หัวหน้าธุรการเสนอรายงานผลตรงถึง ผอ.สำนัก (เริ่มขั้นเสนอผู้บังคับบัญชา)' }
           : (!c.assignee || viewerIsClerk) ? { info:'เสนอรายงานผลจากนิติกรถึง ผอ.สำนัก โดยตรง (เรื่องที่ ผอ.สำนักส่งตรงถึงกลุ่ม — เริ่มขั้นเสนอผู้บังคับบัญชา)' } : {})}
         close={()=>setForwardUpOpen(false)} onDone={async ()=>{
@@ -2168,7 +2168,13 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
         const fresh = await api.getCase(c.id); setC(fresh); bumpMemos();
         if (onRefresh) onRefresh();
       }}/>}
-      {viewReportOpen && <ViewReportModal c={c} close={()=>setViewReportOpen(false)}/>}
+      {viewReportOpen && (() => {
+        // ผอ.กลุ่ม พิจารณารายงาน: รายงาน ผอ.สำนัก หรือส่งกลับให้นิติกรแก้ไข (ทั้งสองทางต้องมีข้อสั่งการ)
+        const canForward = !isGeneral && isGroupLead && c.status!=="closed" && c.has_report && !investigateDone;
+        return <ViewReportModal c={c} close={()=>setViewReportOpen(false)}
+          onForward={canForward ? ()=>{ setViewReportOpen(false); setForwardUpOpen(true); } : null}
+          onRevise={canForward && c.report_sent_at ? ()=>{ setViewReportOpen(false); setReviseOpen(true); } : null}/>;
+      })()}
       {reviseOpen && <ReviseReportModal c={c} officers={officers} close={()=>setReviseOpen(false)} onDone={async ()=>{
         setReviseOpen(false);
         const fresh = await api.getCase(c.id); setC(fresh); bumpMemos();
@@ -2498,7 +2504,7 @@ function ConfirmAssignDoneModal({ c, officer, close, onConfirm }) {
 }
 
 /* ---------------- Modal ดูรายงานผลจากนิติกร (ผอ.กลุ่ม) ---------------- */
-function ViewReportModal({ c, close }) {
+function ViewReportModal({ c, close, onForward, onRevise }) {
   // ดึงข้อมูลสำนวนล่าสุดเสมอ เพื่อให้เห็นไฟล์ที่ผู้ดำเนินการแนบมาล่าสุด (กันข้อมูลค้าง)
   const [full, setFull] = useState(c);
   useEffect(() => { api.getCase(c.id).then(setFull).catch(()=>{}); }, [c.id]);
@@ -2549,8 +2555,14 @@ function ViewReportModal({ c, close }) {
                 </div>}
           </div>
         </div>
-        <div className="modal-f">
-          <button className="btn btn-primary" onClick={close}>ปิด</button>
+        <div className="modal-f" style={{flexWrap:'wrap',gap:8}}>
+          {(onForward || onRevise) ? <>
+            <button className="btn btn-outline" onClick={close} style={{marginRight:'auto'}}>ปิด</button>
+            {onRevise && <button className="btn btn-outline" style={{borderColor:'var(--sla-a)',color:'var(--sla-a)'}} onClick={onRevise}>
+              <Icon name="flag" style={{width:16,height:16}}/> ส่งกลับให้{isGen ? 'เจ้าหน้าที่' : 'นิติกร'}แก้ไข</button>}
+            {onForward && <button className="btn btn-primary" onClick={onForward}>
+              <Icon name="send" style={{width:16,height:16}}/> รายงาน ผอ.สำนัก</button>}
+          </> : <button className="btn btn-primary" onClick={close}>ปิด</button>}
         </div>
       </div>
       {preview && <PdfModal url={preview.url} filename={preview.filename} onClose={()=>setPreview(null)}/>}
@@ -2726,11 +2738,13 @@ function ReturnToDirModal({ c, close, onDone }) {
 }
 
 /* ---------------- Modal เกษียนรายงานผลตามสายบังคับบัญชา ---------------- */
-function ForwardUpModal({ c, close, onDone, action='forward_up', title='รายงานผู้อำนวยการสำนักนิติการ', info='ส่งรายงานผลจากนิติกรกลับให้เจ้าหน้าที่ธุรการเจ้าของเรื่อง เพื่อเกษียนต่อ ผอ.สำนัก', prefill='เรียน ผู้อำนวยการสำนักนิติการ\n', noteLabel='ความเห็น' }) {
+function ForwardUpModal({ c, close, onDone, action='forward_up', title='รายงานผู้อำนวยการสำนักนิติการ', info='ส่งรายงานผลจากนิติกรกลับให้เจ้าหน้าที่ธุรการเจ้าของเรื่อง เพื่อเกษียนต่อ ผอ.สำนัก', prefill='เรียน ผู้อำนวยการสำนักนิติการ\n', noteLabel='ความเห็น', requireExtra=false }) {
   const [note, setNote] = useState(prefill);
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState('');
-  const noteOk = note.trim().length >= 3;
+  // requireExtra: ต้องพิมพ์ความเห็น/ข้อสั่งการเพิ่มจากคำขึ้นต้นที่เติมไว้ให้
+  const extra = note.trim().startsWith(prefill.trim()) ? note.trim().slice(prefill.trim().length).trim() : note.trim();
+  const noteOk = note.trim().length >= 3 && (!requireExtra || extra.length >= 3);
   const submit = async () => {
     if (saving) return;
     if (!noteOk) { setErr('ยังกรอกไม่ครบ — ระบุ' + noteLabel + 'อย่างน้อย 3 ตัวอักษร'); return; }
@@ -2750,7 +2764,7 @@ function ForwardUpModal({ c, close, onDone, action='forward_up', title='รา�
           <label style={{fontSize:13,fontWeight:600,display:'block',marginBottom:6}}>{noteLabel} <span style={{color:'var(--danger)'}}>*</span></label>
           <textarea className="input" rows={6} value={note} onChange={e=>setNote(e.target.value)}
             style={{width:'100%',resize:'vertical',fontFamily:'inherit',lineHeight:1.7,fontSize:13}}/>
-          {!noteOk && <div className="tiny" style={{color:'var(--danger)',marginTop:4}}>กรุณาระบุข้อความอย่างน้อย 3 ตัวอักษร</div>}
+          {!noteOk && <div className="tiny" style={{color:'var(--danger)',marginTop:4}}>{requireExtra ? 'กรุณาพิมพ์' + noteLabel + 'ต่อจากคำขึ้นต้น อย่างน้อย 3 ตัวอักษร' : 'กรุณาระบุข้อความอย่างน้อย 3 ตัวอักษร'}</div>}
           {err && <div className="notice notice-danger" style={{marginTop:12}}><Icon name="alert"/><div>{err}</div></div>}
         </div>
         <div className="modal-f">
