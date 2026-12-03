@@ -35,7 +35,7 @@ const today   = isoDate(new Date());
 function EventChip({ ev, onClick, compact }) {
   const t = CAL_TYPES[ev._type] || CAL_TYPES.meeting;
   return (
-    <div onClick={e=>{e.stopPropagation();onClick&&onClick(ev)}} style={{
+    <div title={ev.title} onClick={e=>{e.stopPropagation();onClick&&onClick(ev)}} style={{
       background: t.bg, color: t.color,
       borderLeft: `3px solid ${t.color}`,
       borderRadius: 4, padding: compact ? '1px 5px' : '2px 7px',
@@ -166,21 +166,21 @@ function MonthView({ year, month, allEvents, onDayClick, onEventClick }) {
   }
 
   return (
-    <div style={{display:'grid',gridTemplateColumns:'repeat(7,1fr)',gap:1,background:'var(--line)'}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(7,minmax(0,1fr))',gap:1,background:'var(--line)'}}>
       {TH_DAYS_SHORT.map(d=>(
         <div key={d} style={{background:'var(--bg-2,rgba(0,0,0,.04))',padding:'6px',textAlign:'center',fontSize:12,fontWeight:600,color:'var(--ink-2)'}}>
           {d}
         </div>
       ))}
       {cells.map((d,i)=>{
-        if (!d) return <div key={i} style={{background:'var(--surface)',minHeight:90}}/>;
+        if (!d) return <div key={i} style={{background:'var(--surface)',minHeight:90,minWidth:0}}/>;
         const dateStr = `${year}-${String(month).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
         const dayEvs = evByDate[dateStr] || [];
         const isToday = dateStr === today;
         const isPast  = dateStr < today;
         return (
           <div key={i} onClick={()=>onDayClick(dateStr)} style={{
-            background:'var(--surface)', minHeight:90, padding:'4px 5px',
+            background:'var(--surface)', minHeight:90, padding:'4px 5px', minWidth:0, overflow:'hidden',
             cursor:'pointer', position:'relative',
             borderTop: isToday ? '2px solid var(--accent)' : 'none',
             opacity: isPast && dayEvs.length===0 ? 0.5 : 1,
@@ -224,14 +224,14 @@ function WeekView({ year, month, weekStart, allEvents, onDayClick, onEventClick 
   }
 
   return (
-    <div style={{display:'grid',gridTemplateColumns:'repeat(7,1fr)',gap:1,background:'var(--line)'}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(7,minmax(0,1fr))',gap:1,background:'var(--line)'}}>
       {days.map((d,i)=>{
         const dateStr = isoDate(d);
         const dayEvs  = evByDate[dateStr] || [];
         const isToday = dateStr === today;
         const thDay   = d.getDate() + ' ' + TH_MONTHS[d.getMonth()].slice(0,3) + '.';
         return (
-          <div key={i} style={{background:'var(--surface)'}}>
+          <div key={i} style={{background:'var(--surface)',minWidth:0,overflow:'hidden'}}>
             <div onClick={()=>onDayClick(dateStr)} style={{
               padding:'8px 8px 6px', textAlign:'center', cursor:'pointer',
               background: isToday?'var(--accent)':'var(--bg-2,rgba(0,0,0,.04))',
