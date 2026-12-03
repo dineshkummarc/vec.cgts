@@ -3584,9 +3584,9 @@ function ChannelManagePage() {
   return (
     <div className="fade-in">
       <PageHead title="ประเภท & รายชื่อหน่วยงาน" sub="รายชื่อหน่วยงานที่ส่งเรื่องเข้ามา และหน่วยงานภายนอกที่ ผอ.สำนักส่งรายงานไป (มีหน่วยงานย่อยได้)"/>
-      <div className="vcenter" style={{gap:8,marginBottom:14,flexWrap:'wrap'}}>
-        <button className={"btn btn-sm " + (tab==='channel' ? 'btn-primary' : 'btn-outline')} onClick={()=>setTab('channel')}>หน่วยงานที่ส่งเรื่อง</button>
-        <button className={"btn btn-sm " + (tab==='external' ? 'btn-primary' : 'btn-outline')} onClick={()=>setTab('external')}>หน่วยงานภายนอก (ส่งรายงาน)</button>
+      <div className="tabs" role="tablist" style={{marginBottom:16}}>
+        <button role="tab" aria-selected={tab==='channel'} className={"tab" + (tab==='channel' ? ' active' : '')} onClick={()=>setTab('channel')}><Icon name="inbox" style={{width:15,height:15}}/> หน่วยงานที่ส่งเรื่อง</button>
+        <button role="tab" aria-selected={tab==='external'} className={"tab" + (tab==='external' ? ' active' : '')} onClick={()=>setTab('external')}><Icon name="send" style={{width:15,height:15}}/> หน่วยงานภายนอก (ส่งรายงาน)</button>
       </div>
       {tab === 'channel' ? <ChannelManager key="ch" page/> : <ChannelManager key="ext" page cfg={EXT_AGENCY_MGR_CFG}/>}
     </div>
