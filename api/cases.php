@@ -462,10 +462,46 @@ if ($method === 'GET' && $id !== '') {
             'email_ok'    => $emailOk,
             'steps'       => (function () use ($pubSteps, $db, $row) {
                 $ov = case_sla_overrides($db, $row['id']);
-                return array_map(function ($st) use ($ov) {
+                $all = array_map(function ($st) use ($ov) {
                     if (isset($ov[$st['step_key']])) $st['sla_days'] = $ov[$st['step_key']];
                     return $st;
                 }, $pubSteps->fetchAll());
+                // ผู้ร้องเห็นเพียง 3 ขั้น: รับเรื่อง → อยู่ระหว่างการดำเนินการ (รวมขั้นภายในทั้งหมด) → ดำเนินการเสร็จสิ้น
+                $first = []; $mid = []; $final = null;
+                foreach ($all as $st) {
+                    if ($st['step_key'] === 'receive')                          $first[] = $st;
+                    elseif (in_array($st['step_key'], ['order', 'ga_order'], true)) $final = $st;
+                    else                                                        $mid[] = $st;
+                }
+                $closed = $row['status'] === 'closed';
+                $out = $first;
+                if ($mid || $final || $closed) {
+                    $starts = array_filter(array_column($mid, 'started_at'));
+                    $dones  = array_filter(array_column($mid, 'completed_at'));
+                    $allDone = $mid && count(array_filter($mid, fn($m) => $m['ev_status'] === 'done')) === count($mid);
+                    $finalOn = $final && $final['ev_status'] !== 'pending';
+                    $st = ($allDone || $finalOn || $closed) ? 'done' : ($starts ? 'active' : 'pending');
+                    $out[] = [
+                        'step_key'     => 'in_progress',
+                        'label'        => 'อยู่ระหว่างการดำเนินการ',
+                        'ev_status'    => $st,
+                        'started_at'   => $starts ? min($starts) : null,
+                        'completed_at' => $st === 'done' ? (($dones ? max($dones) : null) ?: ($final['started_at'] ?? null)) : null,
+                        'sla_days'     => null,
+                        'sort_order'   => 500,
+                    ];
+                }
+                $fDone = ($final && $final['ev_status'] === 'done') || $closed;
+                $out[] = [
+                    'step_key'     => 'completed',
+                    'label'        => 'ดำเนินการเสร็จสิ้น',
+                    'ev_status'    => $fDone ? 'done' : 'pending',
+                    'started_at'   => $final['started_at'] ?? null,
+                    'completed_at' => $fDone ? ($final['completed_at'] ?? null) : null,
+                    'sla_days'     => null,
+                    'sort_order'   => 999,
+                ];
+                return $out;
             })(),
         ]);
     }
