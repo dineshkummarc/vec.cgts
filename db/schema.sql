@@ -100,6 +100,7 @@ CREATE TABLE IF NOT EXISTS cases (
   detail        TEXT         DEFAULT NULL,
   assignee_id   VARCHAR(10)  DEFAULT NULL,
   assigned_group VARCHAR(200) DEFAULT NULL,
+  co_groups     TEXT         DEFAULT NULL,   -- กลุ่มร่วมดำเนินการ (JSON array ชื่อกลุ่ม) — กลุ่มหลักคือ assigned_group
   group_recv_no VARCHAR(40)  DEFAULT NULL,
   lawyer_id     VARCHAR(10)  DEFAULT NULL,
   lawyer_note   TEXT         DEFAULT NULL,   -- ข้อสั่งการถึงนิติกรผู้ดำเนินการ

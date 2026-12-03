@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/_common.php';
+require_once __DIR__ . '/_group_receipt_lib.php';
 
 $auth   = require_auth();
 $method = $_SERVER['REQUEST_METHOD'];
@@ -131,11 +132,71 @@ if ($method === 'PATCH') {
     if (!$prop || $prop['from_task_no'] !== 0) err('ไม่พบข้อเสนอ', 404);
     if ($prop['status'] !== 'pending') err('ข้อเสนอนี้ถูกดำเนินการแล้ว');
 
-    $finalOfficer = trim($b['final_officer'] ?? '') ?: $prop['proposed_officer'];
+    // direct = ส่งเรื่องตรงถึง ผอ.กลุ่ม (ค่าเริ่มต้น) · false = ส่งกลับหัวหน้าธุรการ/เจ้าหน้าที่ ตามขั้นตอนเดิม
+    $direct       = !empty($b['direct']);
+    $finalOfficer = $direct
+        ? (trim((string)($b['final_officer'] ?? '')) ?: null)          // นิติกรที่ ผอ.สำนักระบุ (ว่าง = ให้ ผอ.กลุ่มเลือก)
+        : (trim((string)($b['final_officer'] ?? '')) ?: $prop['proposed_officer']);
     $finalGroup   = trim($b['final_group']   ?? '') ?: null;
     $reviewNote   = trim($b['review_note']   ?? '');
     if (mb_strlen($reviewNote) < 3) err('กรุณาระบุข้อสั่งการอย่างน้อย 3 ตัวอักษร', 422);
     $newStatus    = ($action === 'change') ? 'changed' : 'approved';
+
+    // กลุ่มร่วมดำเนินการ (นอกจากกลุ่มหลัก) — เลือกได้หลายกลุ่ม
+    $coGroups = [];
+    foreach ((array)($b['co_groups'] ?? []) as $g) {
+        $g = trim((string)$g);
+        if ($g !== '' && $g !== $finalGroup && !in_array($g, $coGroups, true)) $coGroups[] = $g;
+    }
+    if ($coGroups && !$finalGroup) err('กรุณาเลือกกลุ่มหลักก่อนเพิ่มกลุ่มร่วมดำเนินการ', 422);
+    $coLeaders = [];   // name => leader user id
+    if ($coGroups) {
+        $in = implode(',', array_fill(0, count($coGroups), '?'));
+        $cq = $db->prepare("SELECT name, leader_id FROM `groups` WHERE name IN ($in)");
+        $cq->execute($coGroups);
+        foreach ($cq->fetchAll() as $r) $coLeaders[$r['name']] = $r['leader_id'] ? (int)$r['leader_id'] : null;
+        foreach ($coGroups as $g) if (!array_key_exists($g, $coLeaders)) err('ไม่พบกลุ่ม "' . $g . '" ในระบบ', 422);
+    }
+    // บันทึกกลุ่มร่วม + แจ้ง ผอ.กลุ่มร่วม + ไทม์ไลน์ (เรียกหลังอัปเดตเรื่องแล้ว)
+    $applyCoGroups = function () use ($db, $prop, $coGroups, $coLeaders, $finalGroup, $reviewNote) {
+        $hasCo = in_array('co_groups', $db->query("SHOW COLUMNS FROM cases")->fetchAll(PDO::FETCH_COLUMN), true);
+        if ($hasCo) {
+            $db->prepare("UPDATE cases SET co_groups = ? WHERE id = ?")
+               ->execute([$coGroups ? json_encode($coGroups, JSON_UNESCAPED_UNICODE) : null, $prop['case_id']]);
+        }
+        if (!$coGroups) return;
+        $cs = $db->prepare('SELECT subject FROM cases WHERE id = ?');
+        $cs->execute([$prop['case_id']]);
+        $subj = mb_substr($cs->fetchColumn() ?: $prop['case_id'], 0, 60);
+        foreach ($coGroups as $g) {
+            if (empty($coLeaders[$g])) continue;
+            $db->prepare("INSERT INTO notifications (user_id, case_id, notif_type, title, body) VALUES (?,?,?,?,?)")
+               ->execute([$coLeaders[$g], $prop['case_id'], 'assigned',
+                   "📋 มอบหมายร่วมดำเนินการ: {$subj}",
+                   "สำนวน {$prop['case_id']} — กลุ่มหลัก: {$finalGroup} · กลุ่มของท่านร่วมดำเนินการ" . ($reviewNote ? "
+ข้อสั่งการ: {$reviewNote}" : '')]);
+        }
+        $thYear = date('Y') + 543;
+        $mo = $db->prepare('SELECT COALESCE(MAX(sort_order),0)+1 FROM case_events WHERE case_id=?');
+        $mo->execute([$prop['case_id']]);
+        $db->prepare("INSERT INTO case_events (case_id, title, actor, moment, detail, ev_status, icon, sort_order) VALUES (?,?,?,?,?,?,?,?)")
+           ->execute([$prop['case_id'], 'มอบหมายกลุ่มร่วมดำเนินการ', 'ผอ.สำนักนิติการ',
+               date('j') . ' ' . ['','ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'][(int)date('n')] . ' ' . $thYear,
+               'กลุ่มหลัก: ' . $finalGroup . ' · ร่วมดำเนินการ: ' . implode(', ', $coGroups),
+               'done', 'users', $mo->fetchColumn()]);
+    };
+
+    if ($direct) {
+        if (!$finalGroup) err('กรุณาเลือกกลุ่มงานที่จะส่งเรื่องถึง ผอ.กลุ่ม', 422);
+        $gq = $db->prepare("SELECT g.id, g.name, g.leader_id, u.officer_id AS leader_officer_id
+                            FROM `groups` g LEFT JOIN users u ON u.id = g.leader_id WHERE g.name = ? LIMIT 1");
+        $gq->execute([$finalGroup]);
+        $dGrp = $gq->fetch();
+        if (!$dGrp) err('ไม่พบกลุ่ม "' . $finalGroup . '" ในระบบ', 422);
+        if (empty($dGrp['leader_id'])) err('กลุ่ม "' . $finalGroup . '" ยังไม่ได้กำหนดหัวหน้ากลุ่ม (ผอ.กลุ่ม) — ตั้งค่าที่หน้าจัดการกลุ่ม หรือเลือก "ส่งกลับไปหาหัวหน้าธุรการ"', 422);
+        $caseColsD = $db->query("SHOW COLUMNS FROM cases")->fetchAll(PDO::FETCH_COLUMN);
+        if ($finalOfficer && !in_array('lawyer_id', $caseColsD, true)) err('ระบบยังไม่รองรับการระบุนิติกร (ยังไม่ได้ migrate lawyer_id)', 500);
+    }
 
     // ตรวจว่ามีคอลัมน์ final_group แล้วหรือไม่
     $propCols = $db->query("SHOW COLUMNS FROM case_task_proposals")->fetchAll(PDO::FETCH_COLUMN);
@@ -156,7 +217,42 @@ if ($method === 'PATCH') {
         ")->execute([$newStatus, $finalOfficer, (int)$auth['id'], $reviewNote, $propId]);
     }
 
-    // มอบหมายสำนวนจริง
+    // ── ส่งตรงถึง ผอ.กลุ่ม: กลุ่ม + (นิติกรที่ระบุไว้ — ผอ.กลุ่มเปลี่ยนได้ก่อนส่ง) + ออกเลขรับภายในกลุ่ม + แจ้ง ผอ.กลุ่ม ──
+    if ($direct) {
+        $leaderOid = $dGrp['leader_officer_id'] ?: null;   // ผอ.กลุ่มเป็นผู้รับผิดชอบเรื่อง (แทนธุรการ)
+        $set = ['assignee_id = ?', 'assigned_group = ?', "status = 'assigned'"];
+        $par = [$leaderOid, $finalGroup];
+        if (in_array('lawyer_id', $caseColsD, true)) { $set[] = 'lawyer_id = ?'; $par[] = $finalOfficer; }
+        $par[] = $prop['case_id'];
+        $db->prepare('UPDATE cases SET ' . implode(', ', $set) . ' WHERE id = ?')->execute($par);
+
+        $oname = null;
+        if ($finalOfficer) {
+            $on = $db->prepare('SELECT name FROM officers WHERE id=?');
+            $on->execute([$finalOfficer]);
+            $oname = $on->fetchColumn() ?: $finalOfficer;
+        }
+        $thYear = date('Y') + 543;
+        $maxOrd = $db->prepare('SELECT COALESCE(MAX(sort_order),0)+1 FROM case_events WHERE case_id=?');
+        $maxOrd->execute([$prop['case_id']]);
+        $db->prepare("INSERT INTO case_events (case_id, title, actor, moment, detail, ev_status, icon, sort_order) VALUES (?,?,?,?,?,?,?,?)")
+           ->execute([
+               $prop['case_id'], 'มอบหมายสั่งการ — ส่งตรงถึง ผอ.กลุ่ม', 'ผอ.สำนักนิติการ',
+               date('j') . ' ' . ['','ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'][(int)date('n')] . ' ' . $thYear,
+               "มอบ {$finalGroup}" . ($oname ? " · นิติกรที่เสนอ: {$oname}" : ' · ให้ ผอ.กลุ่มพิจารณาเลือกนิติกร'),
+               'done', 'gavel', $maxOrd->fetchColumn(),
+           ]);
+
+        $applyCoGroups();
+        startSlaStep($db, $prop['case_id'], slaKeyForCase($db, $prop['case_id'], 'propose_group'));
+        $r = issueGroupReceipt($db, $prop['case_id'], $reviewNote, (int)$auth['id'],
+                               'ส่งเรื่องถึงผู้อำนวยการกลุ่ม', 'ผอ.สำนักนิติการ');
+
+        audit('approve_proposal', $prop['case_id'], "proposal={$propId} direct group={$finalGroup} lawyer=" . ($finalOfficer ?: '-') . " recv={$r['recv_no']}");
+        json_out(['ok' => true, 'case_id' => $prop['case_id'], 'direct' => true, 'recv_no' => $r['recv_no']]);
+    }
+
+    // มอบหมายสำนวนจริง (ขั้นตอนเดิม: ส่งให้เจ้าหน้าที่/ธุรการ แล้วเกษียนต่อ ผอ.กลุ่ม)
     if ($finalOfficer) {
         $caseCols = $db->query("SHOW COLUMNS FROM cases")->fetchAll(PDO::FETCH_COLUMN);
         $hasAssignedGroup = in_array('assigned_group', $caseCols);
@@ -184,6 +280,8 @@ if ($method === 'PATCH') {
                'done', 'gavel', $ord,
            ]);
     }
+
+    $applyCoGroups();
 
     // เริ่ม SLA ขั้น "เสนอ ผอ.กลุ่ม" อัตโนมัติ เมื่อ clerk ได้รับมอบหมาย
     // (clerk จะเสร็จขั้นนี้เมื่อเกษียนเรื่องถึง ผอ.กลุ่ม)

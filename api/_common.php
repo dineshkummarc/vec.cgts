@@ -187,6 +187,14 @@ function trackSlaKey(string $track, string $key): string {
     ][$key] ?? $key;
 }
 
+/** กลุ่มร่วมดำเนินการของเรื่อง (cases.co_groups เก็บ JSON array) → array ชื่อกลุ่ม */
+function cgtsCoGroups($raw): array {
+    if (is_array($raw)) return array_values(array_filter($raw, 'is_string'));
+    if (!$raw) return [];
+    $a = json_decode((string)$raw, true);
+    return is_array($a) ? array_values(array_filter($a, fn($x) => is_string($x) && $x !== '')) : [];
+}
+
 /** slaKeyForCase — track-aware step_key จาก assigned_group ของเรื่อง */
 function slaKeyForCase(PDO $db, string $caseId, string $key): string {
     try {

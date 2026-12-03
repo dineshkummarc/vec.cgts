@@ -91,6 +91,7 @@ function buildCase(array $row, PDO $db): array {
         } catch (Throwable $e) { /* graceful */ }
     }
     $row['assigned_group'] = $assignedGroup;
+    $row['co_groups'] = cgtsCoGroups($row['co_groups'] ?? null);
 
     // สายงานของเรื่อง (legal = นิติการปกติ / general = กลุ่มบริหารทั่วไป — หัวหน้ากลุ่มเป็นหัวหน้าธุรการ)
     $workTrack = caseWorkTrack($db, $assignedGroup);
@@ -425,7 +426,8 @@ if ($method === 'GET') {
     // กรองตาม role
     if ($auth['role'] === 'head_secretary') {
         // หัวหน้าธุรการ: เห็นสำนวนที่ยังไม่ได้มอบหมาย + เรื่องที่ดำเนินการเสร็จแล้ว (รอเก็บเรื่อง/เรื่องใหม่)
-        $where[] = "(c.assignee_id IS NULL OR c.status = 'closed')";
+        // (เรื่องที่ ผอ.สำนักส่งตรงถึง ผอ.กลุ่มแล้ว อาจไม่มี assignee — ไม่ต้องแสดงในคิวเกษียน)
+        $where[] = "((c.assignee_id IS NULL AND c.status NOT IN ('assigned','investigating','reporting')) OR c.status = 'closed')";
     } elseif (in_array($auth['role'], ['officer', 'secretary', 'clerk'], true)) {
         // เจ้าหน้าที่/ธุรการทั่วไป: เห็นสำนวนที่มอบหมายให้ตัวเอง (ในฐานะ clerk ผู้รับผิดชอบ)
         // หรือในฐานะนิติกรผู้ดำเนินการ — แต่เห็นได้เฉพาะเมื่อ clerk กด "เสร็จแล้ว" ในขั้น "มอบหมายนิติกร" (step_key=assign)
@@ -551,6 +553,7 @@ if ($method === 'GET') {
     $lawyerCol = in_array('lawyer_id', $caseColsList) ? 'c.lawyer_id AS lawyer' : 'NULL AS lawyer';
     $groupCol  = in_array('assigned_group', $caseColsList) ? 'c.assigned_group' : 'NULL AS assigned_group';
     $recvCol   = in_array('group_recv_no', $caseColsList) ? 'c.group_recv_no' : 'NULL AS group_recv_no';
+    $coCol     = in_array('co_groups', $caseColsList)     ? 'c.co_groups'     : 'NULL AS co_groups';
     $rptNoteCol = in_array('report_note', $caseColsList)    ? 'c.report_note'    : 'NULL AS report_note';
     $rptSentCol = in_array('report_sent_at', $caseColsList) ? 'c.report_sent_at' : 'NULL AS report_sent_at';
     // วันที่เสร็จสิ้น (ปิดเรื่อง) = เวลาปิดขั้นออกคำสั่ง/สั่งการ — สำหรับกราฟรายเดือน
@@ -561,7 +564,7 @@ if ($method === 'GET') {
     $origCol = (bool)$db->query("SHOW COLUMNS FROM cases LIKE 'orig_doc_no'")->fetch() ? 'c.orig_doc_no' : 'NULL AS orig_doc_no';
     $sql = "SELECT c.id, c.reg_number AS reg, $origCol, c.subject, c.track, c.cat, c.channel,
                    c.cls, c.status, c.priority, c.anon, c.complainant, c.contact,
-                   c.agency, c.assignee_id AS assignee, $lawyerCol, $groupCol, $recvCol,
+                   c.agency, c.assignee_id AS assignee, $lawyerCol, $groupCol, $recvCol, $coCol,
                    $rptNoteCol, $rptSentCol, $closedCol,
                    EXISTS(SELECT 1 FROM case_events ae WHERE ae.case_id = c.id AND ae.title IN ('เก็บเรื่องเสร็จสิ้น','ดำเนินการเป็นเรื่องใหม่')) AS has_archive,
                    c.progress, c.received_date AS received, c.due_date AS due,
@@ -580,6 +583,7 @@ if ($method === 'GET') {
         $r['anon']        = (bool)$r['anon'];
         $r['has_archive'] = (bool)$r['has_archive'];
         $r['progress'] = (int)$r['progress'];
+        $r['co_groups'] = cgtsCoGroups($r['co_groups'] ?? null);
         // คำนวณ SLA แบบ dynamic จาก due_date + sla_days
         $r['sla'] = calcSla($r['due'], (int)$r['sla_days'], $today, $r['status']);
         unset($r['sla_days']);

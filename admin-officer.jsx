@@ -437,6 +437,8 @@ function ApproveProposalModal({ proposal, officers, onClose, onApproved }) {
   const [staffId,     setStaffId]     = useState('');
   const [filterGroup, setFilterGroup] = useState(proposedGroups[0] || '');
   const [note, setNote]               = useState('');
+  const [viaClerk, setViaClerk]       = useState(false);   // true = ส่งกลับหัวหน้าธุรการ (ขั้นตอนเดิม)
+  const [coGroups, setCoGroups]       = useState(proposedGroups.slice(1));   // กลุ่มร่วมดำเนินการ (นอกจากกลุ่มหลัก)
   const [saving, setSaving]           = useState(false);
   const [err, setErr]                 = useState('');
 
@@ -468,15 +470,20 @@ function ApproveProposalModal({ proposal, officers, onClose, onApproved }) {
 
   const noteOk = note.trim().length >= 3;
 
+  const direct = !viaClerk;
+  const selGroup = sysGroups.find(g => g.name === filterGroup);
+
   const submit = async (action) => {
-    const finalOfficer = staffId || proposal.proposed_officer || null;
+    const finalOfficer = direct ? (staffId || null) : (staffId || proposal.proposed_officer || null);
     const miss = [];
-    if (!finalOfficer) miss.push('เลือกเจ้าหน้าที่ผู้รับผิดชอบ');
-    if (!noteOk)       miss.push('ระบุข้อสั่งการอย่างน้อย 3 ตัวอักษร');
+    if (direct && !filterGroup)    miss.push('เลือกกลุ่มงานที่จะส่งเรื่องถึง ผอ.กลุ่ม');
+    if (!direct && !finalOfficer)  miss.push('เลือกเจ้าหน้าที่ผู้รับผิดชอบ');
+    if (!noteOk)                   miss.push('ระบุข้อสั่งการอย่างน้อย 3 ตัวอักษร');
     if (miss.length) { setErr('ยังกรอกไม่ครบ — ' + miss.join(' · ')); return; }
     setSaving(true); setErr('');
     try {
-      await api.approveAssign(proposal.id, { action, final_officer: finalOfficer, final_group: filterGroup || null, review_note: note });
+      await api.approveAssign(proposal.id, { action, direct, final_officer: finalOfficer, final_group: filterGroup || null,
+        co_groups: filterGroup ? coGroups.filter(g => g !== filterGroup) : [], review_note: note });
       onApproved(proposal.case_id);
     } catch(e) {
       setErr(e.message);
@@ -490,7 +497,7 @@ function ApproveProposalModal({ proposal, officers, onClose, onApproved }) {
   // ผู้ช่วย AI — เสนอผู้รับผิดชอบ/ข้อสั่งการ พร้อมเหตุผลประกอบการตัดสินใจ
   const aiFields = [
     { key:'group', label:'กลุ่มงานที่มอบหมาย', options: sysGroups.map(g => g.name) },
-    { key:'staff', label:'เจ้าหน้าที่ผู้รับผิดชอบ', hint:'พิจารณาความเกี่ยวข้องของกลุ่มงานและภาระงาน (จำนวนเรื่องในมือ)',
+    { key:'staff', label: direct ? 'นิติกรผู้รับผิดชอบ (ไม่บังคับ — เว้นว่างให้ ผอ.กลุ่มเลือก)' : 'เจ้าหน้าที่ผู้รับผิดชอบ', hint:'พิจารณาความเกี่ยวข้องของกลุ่มงานและภาระงาน (จำนวนเรื่องในมือ)',
       options: activeOfficers.map(o => ({ value: String(o.id), label: `${o.name} — ${o.group || o.group_name || 'ไม่ระบุกลุ่ม'}, ${o.load || 0} เรื่องในมือ${isProposedOff(o) ? ', หัวหน้าธุรการเสนอ' : ''}` })) },
     { key:'note', label:'ข้อสั่งการของผู้อำนวยการ', hint:'ภาษาราชการ กระชับ เช่น "มอบ ... ดำเนินการตรวจสอบข้อเท็จจริงและรายงานภายใน ... วัน"' },
   ];
@@ -590,22 +597,22 @@ function ApproveProposalModal({ proposal, officers, onClose, onApproved }) {
           {/* Form: กลุ่มงาน + เจ้าหน้าที่ (2 คอลัมน์) */}
           <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:14}}>
             <div className="field" style={{margin:0}}>
-              <label style={{fontSize:13}}>กลุ่มงาน</label>
+              <label style={{fontSize:13}}>{coGroups.length ? 'กลุ่มหลัก' : 'กลุ่มงาน'}{direct && <span className="req"> *</span>}</label>
               <select className="input" value={filterGroup} onChange={e=>{
                 const g = e.target.value; setFilterGroup(g);
                 const cur = activeOfficers.find(o => String(o.id) === String(staffId));
                 if (g && cur && offGroupOf(cur) !== g) setStaffId('');
               }}>
-                <option value="">— ทุกกลุ่ม —</option>
+                <option value="">{direct ? '— เลือกกลุ่มงาน —' : '— ทุกกลุ่ม —'}</option>
                 {sysGroups.map(g=>(
                   <option key={g.id} value={g.name}>{g.name}{proposedGroups.includes(g.name) ? ' ✓' : ''}</option>
                 ))}
               </select>
             </div>
             <div className="field" style={{margin:0}}>
-              <label style={{fontSize:13}}>มอบหมายเจ้าหน้าที่ <span className="req">*</span></label>
+              <label style={{fontSize:13}}>{direct ? <>นิติกรผู้รับผิดชอบ <span className="faint" style={{fontWeight:400}}>(ไม่บังคับ)</span></> : <>มอบหมายเจ้าหน้าที่ <span className="req">*</span></>}</label>
               <select className="input" value={staffId} onChange={e=>setStaffId(e.target.value)}>
-                <option value="">— เลือกเจ้าหน้าที่ —</option>
+                <option value="">{direct ? '— ไม่ระบุ ให้ ผอ.กลุ่มพิจารณาเลือก —' : '— เลือกเจ้าหน้าที่ —'}</option>
                 {offGroups.map(([g, list]) => (
                   <optgroup key={g} label={g}>
                     {list.map(o => (
@@ -619,6 +626,29 @@ function ApproveProposalModal({ proposal, officers, onClose, onApproved }) {
             </div>
           </div>
 
+          {filterGroup && sysGroups.length > 1 && (
+            <div style={{marginTop:-4}}>
+              <div style={{fontSize:13,marginBottom:6}}>กลุ่มร่วมดำเนินการ <span className="faint" style={{fontWeight:400}}>(เลือกได้หลายกลุ่ม — ผอ.กลุ่มที่เลือกจะได้รับแจ้งและเห็นเรื่องนี้)</span></div>
+              <div style={{display:'flex',flexWrap:'wrap',gap:6}}>
+                {sysGroups.filter(g => g.name !== filterGroup).map(g => {
+                  const on = coGroups.includes(g.name);
+                  return <button key={g.id} type="button" className={"chip" + (on ? " active" : "")}
+                    onClick={() => setCoGroups(cs => on ? cs.filter(x => x !== g.name) : [...cs, g.name])}>
+                    {on && <Icon name="check" style={{width:12,height:12}}/>} {g.name}{proposedGroups.includes(g.name) ? ' ✓' : ''}
+                  </button>;
+                })}
+              </div>
+            </div>
+          )}
+
+          {direct && filterGroup && (
+            <div className="faint tiny" style={{marginTop:-6}}>
+              ส่งเรื่องถึง <b style={{color:'var(--ink-2)'}}>{selGroup?.leader_name ? `ผอ.กลุ่ม — ${selGroup.leader_name}` : 'ผอ.กลุ่ม'}</b> โดยตรง
+              {staffId ? ' · ผอ.กลุ่มยืนยันหรือเปลี่ยนนิติกรได้ก่อนส่งเรื่อง' : ' · ผอ.กลุ่มเป็นผู้เลือกนิติกร'}
+              {selGroup && !selGroup.leader_id && <span style={{color:'var(--danger)'}}> · กลุ่มนี้ยังไม่ได้กำหนดหัวหน้ากลุ่ม</span>}
+            </div>
+          )}
+
           <div className="field" style={{margin:0}}>
             <label style={{fontSize:13}}>ข้อสั่งการ <span className="req">*</span></label>
             <textarea className="input" rows={3} value={note} onChange={e=>setNote(e.target.value)}
@@ -626,6 +656,15 @@ function ApproveProposalModal({ proposal, officers, onClose, onApproved }) {
               style={{resize:'vertical'}}/>
             {!noteOk && note.length > 0 && <div className="tiny" style={{color:'var(--danger)',marginTop:4}}>ข้อสั่งการต้องมีอย่างน้อย 3 ตัวอักษร</div>}
           </div>
+
+          <label className="vcenter" style={{gap:8,cursor:'pointer',fontSize:13,alignItems:'flex-start'}}>
+            <input type="checkbox" checked={viaClerk} style={{marginTop:3}} onChange={e=>{
+              setViaClerk(e.target.checked);
+              const cur = activeOfficers.find(o => String(o.id) === String(staffId));
+              if (cur && filterGroup && offGroupOf(cur) !== filterGroup) setStaffId('');
+            }}/>
+            <span>ส่งกลับไปหาหัวหน้าธุรการ <span className="faint">(ขั้นตอนเดิม — เจ้าหน้าที่ที่มอบหมายเกษียนเรื่องเสนอ ผอ.กลุ่มต่อ)</span></span>
+          </label>
 
           {err && <div className="notice notice-err"><Icon name="alert"/><div>{err}</div></div>}
         </div>
@@ -652,8 +691,9 @@ function CaseListPage({ cases, officers, openCase, title="จัดการเ�
   const [grp, setGrp]       = useState("all");   // กลุ่มงานที่ได้รับมอบหมาย: all | __none__ | ชื่อกลุ่ม
   const [sysGroups, setSysGroups] = useState([]);
   useEffect(() => { api.getGroups().then(gs => setSysGroups((gs || []).map(g => g.name))).catch(() => {}); }, []);
-  const grpOpts = [...new Set([...sysGroups, ...cases.map(c => c.assigned_group).filter(Boolean)])].sort((a, b) => a.localeCompare(b, 'th'));
-  const grpCount = (g) => cases.filter(c => g === "__none__" ? !c.assigned_group : c.assigned_group === g).length;
+  const grpOpts = [...new Set([...sysGroups, ...cases.flatMap(c => [c.assigned_group, ...(c.co_groups || [])]).filter(Boolean)])].sort((a, b) => a.localeCompare(b, 'th'));
+  const inGrp = (c, g) => c.assigned_group === g || (c.co_groups || []).includes(g);
+  const grpCount = (g) => cases.filter(c => g === "__none__" ? !c.assigned_group : inGrp(c, g)).length;
 
   const keywords = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
 
@@ -671,7 +711,7 @@ function CaseListPage({ cases, officers, openCase, title="จัดการเ�
   const list = cases.filter(c=>{
     if(track!=="all" && c.track!==track) return false;
     if(status!=="all" && c.status!==status) return false;
-    if(grp==="__none__" ? !!c.assigned_group : (grp!=="all" && c.assigned_group!==grp)) return false;
+    if(grp==="__none__" ? !!c.assigned_group : (grp!=="all" && !inGrp(c, grp))) return false;
     if(keywords.length > 0) {
       const text = caseText(c, scope);
       const match = matchMode === "all"
@@ -1770,6 +1810,10 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
             <h3 style={{fontSize:15,marginBottom:14}}>ผู้รับผิดชอบ</h3>
             {o ? <div>
                 {(c.assigned_group || o.group) && <div style={{fontSize:16,fontWeight:700,color:'var(--maroon)',marginBottom:8,lineHeight:1.3}}>{c.assigned_group || o.group}</div>}
+                {(c.co_groups || []).length > 0 && <div style={{marginBottom:10}}>
+                  <div className="faint tiny" style={{marginBottom:4}}>กลุ่มร่วมดำเนินการ</div>
+                  <div style={{display:'flex',flexWrap:'wrap',gap:4}}>{c.co_groups.map(g => <span key={g} className="badge badge-info" style={{fontSize:11.5}}>{g}</span>)}</div>
+                </div>}
                 <div className="faint tiny" style={{marginBottom:6,textTransform:'uppercase',letterSpacing:'.04em'}}>เจ้าหน้าที่ผู้รับผิดชอบ</div>
                 <div className="vcenter" style={{gap:12}}>
                   <span className="avatar" style={{width:40,height:40}}>{o.init}</span>
@@ -1782,7 +1826,7 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
               : <div className="notice notice-warn"><Icon name="alert"/><div>ยังไม่ได้แต่งตั้งผู้สอบสวน</div></div>}
 
             {/* หัวหน้าธุรการ: เกษียนเรื่องเสนอ ผอ.สำนัก */}
-            {isHeadSec && !c.assignee && c.status!=="closed" &&
+            {isHeadSec && !c.assignee && !["closed","assigned","investigating","reporting"].includes(c.status) &&
               <button className="btn btn-primary btn-block" style={{marginTop:14}} onClick={()=>setShowPropose(true)}>
                 <Icon name="edit" style={{width:16,height:16}}/> เกษียนเรื่อง
               </button>}
@@ -2003,7 +2047,8 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
         if (onRefresh) onRefresh();
       }}/>}
       {forwardUpOpen && <ForwardUpModal c={c}
-        {...(isGeneral ? { info:'หัวหน้าธุรการเสนอรายงานผลตรงถึง ผอ.สำนัก (เริ่มขั้นเสนอผู้บังคับบัญชา)' } : {})}
+        {...(isGeneral ? { info:'หัวหน้าธุรการเสนอรายงานผลตรงถึง ผอ.สำนัก (เริ่มขั้นเสนอผู้บังคับบัญชา)' }
+          : (!c.assignee || viewerIsClerk) ? { info:'เสนอรายงานผลจากนิติกรถึง ผอ.สำนัก โดยตรง (เรื่องที่ ผอ.สำนักส่งตรงถึงกลุ่ม — เริ่มขั้นเสนอผู้บังคับบัญชา)' } : {})}
         close={()=>setForwardUpOpen(false)} onDone={async ()=>{
         setForwardUpOpen(false);
         const fresh = await api.getCase(c.id); setC(fresh); bumpMemos();

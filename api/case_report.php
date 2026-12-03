@@ -159,6 +159,24 @@ if ($action === 'forward_up') {
         audit('forward_report_up', $caseId, "[general] {$note}");
         json_out(['ok' => true]);
     }
+    // ผู้รับผิดชอบเรื่อง (clerk) — เรื่องที่ ผอ.สำนักส่งตรงถึง ผอ.กลุ่ม: clerk = ผอ.กลุ่มเอง หรือไม่มี clerk
+    $clerkUid = null;
+    if (!empty($case['assignee_id'])) {
+        $cu = $db->prepare("SELECT id FROM users WHERE officer_id = ? AND active = 1 LIMIT 1");
+        $cu->execute([$case['assignee_id']]);
+        $clerkUid = $cu->fetchColumn() ?: null;
+    }
+    if (!$clerkUid || (int)$clerkUid === (int)$auth['id']) {
+        // ไม่ต้องผ่านธุรการ → เสนอรายงานถึง ผอ.สำนัก โดยตรง (เริ่มขั้นเสนอผู้บังคับบัญชา)
+        addEvent($db, $caseId, 'ผอ.กลุ่มเสนอรายงานถึง ผอ.สำนัก', $actorName, $moment, $note, 'flag');
+        try { completeSlaStep($db, $caseId, 'investigate'); } catch (Throwable) {}
+        try { startSlaStep($db, $caseId, 'propose_boss'); } catch (Throwable) {}
+        foreach ($db->query("SELECT id FROM users WHERE role='dir_admin' AND active=1")->fetchAll(PDO::FETCH_COLUMN) as $daId) {
+            notifyUser($db, $daId, $caseId, 'clerk_forward', "📤 ผอ.กลุ่มเสนอรายงานผลถึงท่าน: {$subjShort}", $note);
+        }
+        audit('forward_report_up', $caseId, "[direct] {$note}");
+        json_out(['ok' => true, 'direct' => true]);
+    }
     addEvent($db, $caseId, 'ผอ.กลุ่มส่งรายงานให้ธุรการ', $actorName, $moment, $note, 'flag');
     // เสร็จสิ้น SLA ขั้น "ตรวจข้อเท็จจริง"
     try { completeSlaStep($db, $caseId, 'investigate'); } catch (Throwable) {}

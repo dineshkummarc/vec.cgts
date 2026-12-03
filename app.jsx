@@ -1023,7 +1023,7 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
     pendingProposals: role === 'dir_legal'
       ? cases.filter(c => {
           const myGroups = (user?.leader_groups || []).map(g => g.name);
-          return (c.group_recv_no && myGroups.includes(c.assigned_group)) ||
+          return (c.group_recv_no && (myGroups.includes(c.assigned_group) || (c.co_groups || []).some(g => myGroups.includes(g)))) ||
                  (user?.officer_id && String(c.lawyer) === String(user.officer_id));
         }).length
       : pendingProposals.length,
@@ -1069,7 +1069,7 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
       // นิติการ: เห็นเรื่องที่ clerk เกษียนเข้ากลุ่มที่ตนเป็นหัวหน้า + เรื่องที่ถูกมอบหมายเป็นนิติกร
       const myGroups = (user?.leader_groups || []).map(g => g.name);
       const myCases = (cases || []).filter(c =>
-        (c.group_recv_no && myGroups.includes(c.assigned_group)) ||
+        (c.group_recv_no && (myGroups.includes(c.assigned_group) || (c.co_groups || []).some(g => myGroups.includes(g)))) ||
         (user?.officer_id && String(c.lawyer) === String(user.officer_id))
       );
       content = <CaseListPage key={view} cases={myCases} officers={officers} openCase={openCase}
