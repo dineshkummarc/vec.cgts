@@ -437,7 +437,8 @@ const ADMIN_TAB_GROUPS = [
     {v:"roles",        ic:"flag",     l:"ชื่อบทบาท"},
   ]},
   {key:"refdata",  ic:"building",    l:"ข้อมูลอ้างอิง", tabs:[
-    {v:"agencies",     ic:"building", l:"ประเภท & รายชื่อหน่วยงาน"},
+    {v:"agencies",     ic:"inbox",    l:"หน่วยงานที่ส่งเรื่อง"},
+    {v:"ext-agencies", ic:"send",     l:"หน่วยงานภายนอก"},
     {v:"lookup",       ic:"filter",   l:"รายการอ้างอิง"},
   ]},
   {key:"settings", ic:"settings",    l:"ตั้งค่าระบบ", tabs:[
@@ -464,7 +465,8 @@ function menuGroupsFor(role, counts = {}) {
       {v:"import", ic:"filePlus", l:"นำเข้าเรื่องจากเอกสาร"},
     ]},
     {key:"sys", ic:"settings", l:"ตั้งค่าและข้อมูล", tabs:[
-      {v:"agencies",  ic:"building",    l:"ประเภท & รายชื่อหน่วยงาน"},
+      {v:"agencies",     ic:"inbox",       l:"หน่วยงานที่ส่งเรื่อง"},
+      {v:"ext-agencies", ic:"send",        l:"หน่วยงานภายนอก"},
       {v:"sla",       ic:"clock",       l:"กำหนดเวลา (SLA)"},
       {v:"backup",    ic:"download",    l:"สำรองข้อมูล"},
       {v:"audit-log", ic:"shieldCheck", l:"บันทึกการใช้งาน"},
@@ -1176,7 +1178,7 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
     calendar:"ปฏิทินการดำเนินงาน",
     circulars:"หนังสือเวียน",
     "ai-settings":"ตั้งค่า AI",
-    "agencies":"ประเภท & รายชื่อหน่วยงาน",
+    "agencies":"หน่วยงานที่ส่งเรื่อง", "ext-agencies":"หน่วยงานภายนอก (ส่งรายงาน)",
     "audit-log":"บันทึกการใช้งาน (Audit log)",
   }[view] || "";
 
@@ -1266,6 +1268,8 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
     content = <TestDataPage cases={cases} onChanged={refreshCases}/>;
   } else if (view === "backup" && (role === "admin" || role === "dir_admin" || role === "head_secretary")) {
     content = <BackupPage currentUser={user} onChanged={refreshCases}/>;
+  } else if (view === "ext-agencies" && (role === "admin" || role === "head_secretary")) {
+    content = <ChannelManagePage mode="external"/>;
   } else if (view === "agencies" && (role === "admin" || role === "head_secretary")) {
     content = <ChannelManagePage/>;
   } else if (view === "audit-log" && (role === "admin" || role === "head_secretary")) {

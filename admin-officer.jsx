@@ -3579,16 +3579,14 @@ function ChannelManageModal({ initialType, onClose }) {
 }
 
 /* หน้าเมนู "ประเภท & รายชื่อหน่วยงาน" (admin + หัวหน้าธุรการ) */
-function ChannelManagePage() {
-  const [tab, setTab] = useState('channel');
+/* mode: "channel" = หน่วยงานที่ส่งเรื่อง · "external" = หน่วยงานภายนอกที่ ผอ.สำนักส่งรายงานไป (แยกเป็นแท็บหลักคนละหน้า) */
+function ChannelManagePage({ mode = 'channel' }) {
+  const ext = mode === 'external';
   return (
     <div className="fade-in">
-      <PageHead title="ประเภท & รายชื่อหน่วยงาน" sub="รายชื่อหน่วยงานที่ส่งเรื่องเข้ามา และหน่วยงานภายนอกที่ ผอ.สำนักส่งรายงานไป (มีหน่วยงานย่อยได้)"/>
-      <div className="tabs" role="tablist" style={{marginBottom:16}}>
-        <button role="tab" aria-selected={tab==='channel'} className={"tab" + (tab==='channel' ? ' active' : '')} onClick={()=>setTab('channel')}><Icon name="inbox" style={{width:15,height:15}}/> หน่วยงานที่ส่งเรื่อง</button>
-        <button role="tab" aria-selected={tab==='external'} className={"tab" + (tab==='external' ? ' active' : '')} onClick={()=>setTab('external')}><Icon name="send" style={{width:15,height:15}}/> หน่วยงานภายนอก (ส่งรายงาน)</button>
-      </div>
-      {tab === 'channel' ? <ChannelManager key="ch" page/> : <ChannelManager key="ext" page cfg={EXT_AGENCY_MGR_CFG}/>}
+      <PageHead title={ext ? "หน่วยงานภายนอก (ส่งรายงาน)" : "หน่วยงานที่ส่งเรื่อง"}
+        sub={ext ? "ประเภทและรายชื่อหน่วยงานภายนอกที่ ผอ.สำนักส่งรายงานผลไป (มีหน่วยงานย่อยได้)" : "ประเภทและรายชื่อหน่วยงานที่ส่งเรื่องเข้ามา (มีหน่วยงานย่อยได้)"}/>
+      {ext ? <ChannelManager key="ext" page cfg={EXT_AGENCY_MGR_CFG}/> : <ChannelManager key="ch" page/>}
     </div>
   );
 }
