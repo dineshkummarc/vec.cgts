@@ -1927,10 +1927,52 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
                 {canEditSla && <button className="btn btn-outline btn-sm" onClick={()=>setShowSla(true)}><Icon name="clock" style={{width:14,height:14}}/> ปรับ SLA เรื่องนี้</button>}
               </div>
             )}
-            {tab==="timeline" && <CaseTimeline
+            {tab==="timeline" && !(c.children||[]).length && <CaseTimeline
               steps={(c.steps||[]).map(s=>({...s, _case_id: c.id}))}
               onRefresh={()=>{ api.getCase(c.id).then(full=>setC(full)); }}
               canEditStep={canEditStep} role={role} people={c.position_people}/>}
+            {tab==="timeline" && (c.children||[]).length > 0 && (() => {
+              // มอบหลายกลุ่ม: ขั้นก่อนแยกกลุ่มแสดงร่วมกัน แล้วแยกเส้นเวลาเป็น 1 เส้นต่อกลุ่ม
+              const all = c.steps || [];
+              const sp  = all.find(s => s.step_key === 'propose_group' || s.step_key === 'ga_assign');
+              const cut = sp ? sp.sort_order : -Infinity;
+              const pre = all.filter(s => s.sort_order < cut);
+              const after = (steps, cid) => (steps || []).filter(s => s.sort_order >= cut).map(s => ({...s, _case_id: cid}));
+              const refresh = () => { api.getCase(c.id).then(full=>setC(full)); };
+              const lanes = [
+                { key: c.id, group: c.assigned_group || 'กลุ่มหลัก', main: true, cid: c.id, lawyer: c.lawyer_name, steps: after(all, c.id) },
+                ...c.children.map(k => ({ key: k.id, group: k.assigned_group, cid: k.id, lawyer: k.lawyer_name, status: k.status, steps: after(k.steps, k.id) })),
+              ];
+              const doneOf = (st) => st.filter(s => s.ev_status === 'done').length;
+              return <div>
+                {pre.length > 0 && <>
+                  <div className="faint tiny" style={{marginBottom:6,textTransform:'uppercase',letterSpacing:'.04em'}}>ขั้นตอนร่วม (ก่อนแยกกลุ่ม)</div>
+                  <CaseTimeline steps={pre.map(s=>({...s, _case_id: c.id}))} onRefresh={refresh}
+                    canEditStep={canEditStep} role={role} people={c.position_people}/>
+                </>}
+                <div className="vcenter" style={{gap:6,margin:'14px 0 8px',fontSize:13,fontWeight:600}}>
+                  <Icon name="users" style={{width:14,height:14,color:'var(--maroon)'}}/> แยกดำเนินการ {lanes.length} กลุ่ม
+                </div>
+                <div style={{display:'grid',gridTemplateColumns:`repeat(${lanes.length}, minmax(280px, 1fr))`,gap:12,overflowX:'auto',paddingBottom:4}}>
+                  {lanes.map(L => (
+                    <div key={L.key} style={{border:'1px solid var(--line)',borderTop:`3px solid ${L.main ? 'var(--maroon)' : 'var(--info, #2f6fb0)'}`,borderRadius:10,padding:'10px 10px 4px',minWidth:0}}>
+                      <div style={{marginBottom:8}}>
+                        <div style={{fontWeight:700,fontSize:13.5,color:'var(--maroon)',lineHeight:1.35}}>{L.group}</div>
+                        <div className="tiny muted vcenter" style={{gap:6,flexWrap:'wrap',marginTop:2}}>
+                          <span className="badge" style={{fontSize:10.5}}>{L.main ? 'กลุ่มหลัก' : 'กลุ่มร่วม'}</span>
+                          {L.main ? <span className="code">{L.cid}</span>
+                            : <span className="code" style={{cursor:'pointer',color:'var(--maroon)'}} onClick={()=>onOpenCase && onOpenCase(L.cid)}>{L.cid}</span>}
+                          <span>· {doneOf(L.steps)}/{L.steps.length} ขั้น</span>
+                          {L.lawyer && <span>· {L.lawyer}</span>}
+                        </div>
+                      </div>
+                      <CaseTimeline steps={L.steps} onRefresh={refresh}
+                        canEditStep={L.main ? canEditStep : (()=>false)} role={role} people={L.main ? c.position_people : undefined}/>
+                    </div>
+                  ))}
+                </div>
+              </div>;
+            })()}
           </div>
         </div>
 

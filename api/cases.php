@@ -341,6 +341,16 @@ function buildCase(array $row, PDO $db): array {
                                 WHERE c.parent_case_id = ? ORDER BY c.id");
             $ch->execute([$row['id']]);
             $row['children'] = $ch->fetchAll();
+            // เส้นเวลาของแต่ละกลุ่มร่วม (แสดงคู่กับเส้นเวลาของกลุ่มหลักในแท็บไทม์ไลน์)
+            $kq = $db->prepare('SELECT c.*, o.name AS assignee_name FROM cases c LEFT JOIN officers o ON o.id = c.assignee_id WHERE c.id = ?');
+            foreach ($row['children'] as &$kid) {
+                try {
+                    $kq->execute([$kid['id']]);
+                    $kr = $kq->fetch();
+                    $kid['steps'] = $kr ? (buildCase($kr, $db)['steps'] ?? []) : [];
+                } catch (Throwable $e) { $kid['steps'] = []; }
+            }
+            unset($kid);
         } catch (Throwable $e) { $row['children'] = []; }
     }
 
