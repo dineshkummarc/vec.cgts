@@ -312,11 +312,146 @@ function CreateUserForOfficerModal({ officer, roleLabels, onCreated, onClose }) 
   );
 }
 
+/* ── Modal นำเข้าโครงสร้างบุคลากร (CSV) — บุคลากร + บัญชี + กลุ่ม/หัวหน้ากลุ่ม + ยุติการทำงาน ── */
+const PERSONNEL_CSV_HEAD = ['officer_id','name','job_title','duty','group_name','init','username','role','group_leader_role'];
+function downloadPersonnelTemplate() {
+  const rows = [PERSONNEL_CSV_HEAD.join(','),
+    'o8,นายตัวอย่าง ผู้อำนวยการ,นิติกรชำนาญการพิเศษ,ผู้อำนวยการสำนักนิติการ,กลุ่มงานตัวอย่าง,ตอ,sample,dir_admin,dir_legal',
+    ',นางสาวตัวอย่าง เจ้าหน้าที่,พนักงานบริหารทั่วไป,,กลุ่มงานตัวอย่าง,ตย,sample2,officer,'];
+  const blob = new Blob(['﻿' + rows.join('\r\n') + '\r\n'], { type:'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'personnel-template.csv'; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function PersonnelImportModal({ roleLabels, onDone, onClose }) {
+  const [file, setFile]   = React.useState(null);
+  const [sync, setSync]   = React.useState(true);
+  const [pwd, setPwd]     = React.useState('');
+  const [busy, setBusy]   = React.useState(false);
+  const [err, setErr]     = React.useState('');
+  const [preview, setPreview] = React.useState(null);
+  const [done, setDone]   = React.useState(null);
+  const fileRef = React.useRef(null);
+  const rl = r => r ? ((roleLabels && roleLabels[r]) || r) : '';
+
+  async function run(dry) {
+    if (!file) { setErr('กรุณาเลือกไฟล์ CSV'); return; }
+    setBusy(true); setErr('');
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      if (dry) fd.append('dry_run', '1');
+      if (sync) fd.append('sync', '1');
+      fd.append('default_password', pwd);
+      const res = await apiFetch('/api/personnel_import.php', { method:'POST', body: fd });
+      if (dry) setPreview(res);
+      else if (res.blocked) { setPreview(res); setErr('พบข้อผิดพลาด — แก้ไขไฟล์แล้วตรวจสอบใหม่'); }
+      else { setDone(res); onDone && onDone(); }
+    } catch (e) { setErr(e.message); }
+    setBusy(false);
+  }
+
+  const view = done || preview;
+  const S = view?.summary;
+  const actLabel = { create:'สร้างใหม่', update:'อัปเดต', reactivate:'เปิดใช้งานอีกครั้ง' };
+
+  return (
+    <div className="overlay">
+      <div className="modal" style={{maxWidth: view ? 980 : 560}}>
+        <div className="modal-h">
+          <div className="vcenter">
+            <Icon name="users" style={{width:20,height:20,color:'var(--maroon)'}}/>
+            <h3 style={{fontSize:17}}>นำเข้าโครงสร้างบุคลากร (CSV)</h3>
+          </div>
+          <button className="icon-btn" onClick={onClose}><Icon name="x"/></button>
+        </div>
+        <div className="modal-b" style={{display:'flex',flexDirection:'column',gap:14}}>
+          {err && <div className="notice notice-warn"><Icon name="alert"/><span>{err}</span></div>}
+          {done && <div className="notice notice-ok"><Icon name="checkCircle"/><div>
+            <b>นำเข้าเรียบร้อย</b> — บุคลากร {S.rows} คน (ใหม่ {S.officer_new}) · บัญชีใหม่ {S.user_new} · ยุติการทำงาน {S.deactivate} คน
+          </div></div>}
+
+          {!view && <>
+            <div className="notice notice-info"><Icon name="info"/><div className="sm">
+              หนึ่งแถวต่อหนึ่งคน: บุคลากร + บัญชีผู้ใช้ + กลุ่มงาน — ผู้ที่มีหลายบทบาทให้ใส่ <b>role</b> (บทบาทส่วนตัว)
+              และ <b>group_leader_role</b> (บทบาทหัวหน้ากลุ่มของ group_name) เช่น ผอ.สำนักที่เป็น ผอ.กลุ่มด้วย
+              → role = dir_admin, group_leader_role = dir_legal
+              <div style={{marginTop:6}}><button type="button" className="btn btn-ghost btn-sm" onClick={downloadPersonnelTemplate}>
+                <Icon name="download" style={{width:14,height:14}}/> ดาวน์โหลดแม่แบบ CSV</button></div>
+            </div></div>
+            <label className="lbl">ไฟล์ CSV <span style={{color:'var(--red)'}}>*</span>
+              <div className="vcenter" style={{gap:8}}>
+                <input ref={fileRef} type="file" accept=".csv,text/csv" style={{display:'none'}} onChange={e=>setFile(e.target.files?.[0]||null)}/>
+                <button className="btn btn-outline" type="button" onClick={()=>fileRef.current?.click()}>
+                  <Icon name="paperclip" style={{width:15,height:15}}/> เลือกไฟล์</button>
+                <span className="sm muted">{file ? file.name : 'ยังไม่ได้เลือก'}</span>
+              </div>
+            </label>
+            <label className="lbl">รหัสผ่านเริ่มต้นของบัญชีใหม่
+              <input className="input" type="text" value={pwd} onChange={e=>setPwd(e.target.value)} placeholder="อย่างน้อย 6 ตัวอักษร — ผู้ใช้ต้องเปลี่ยนเมื่อเข้าใช้ครั้งแรก"/>
+            </label>
+            <label className="vcenter sm" style={{gap:8,alignItems:'flex-start'}}>
+              <input type="checkbox" checked={sync} onChange={e=>setSync(e.target.checked)} style={{marginTop:3}}/>
+              <span><b>บุคลากรที่ไม่มีในไฟล์ ถือว่ายุติการทำงาน</b> — ปิดใช้งานบุคลากรและบัญชีผู้ใช้ที่ผูกอยู่
+                (บัญชีผู้บริหาร สอศ. และผู้ดูแลระบบที่ไม่ได้ผูกกับบุคลากรจะไม่ถูกแตะต้อง)</span>
+            </label>
+          </>}
+
+          {view && <>
+            {!done && <div className="notice notice-info"><Icon name="info"/><div className="sm">
+              ตรวจสอบแล้ว (ยังไม่บันทึก): {S.rows} คน · บุคลากรใหม่ {S.officer_new} · บัญชีใหม่ {S.user_new}
+              {sync && <> · <b>ยุติการทำงาน {S.deactivate} คน</b></>}
+              {S.errors > 0 && <> · <b style={{color:'var(--red)'}}>ผิดพลาด {S.errors} แถว</b></>}
+            </div></div>}
+            <div style={{overflow:'auto',maxHeight:'45vh',border:'1px solid var(--line)',borderRadius:8}}>
+              <table className="tbl" style={{fontSize:12.5,width:'100%'}}>
+                <thead><tr><th>#</th><th>ชื่อ</th><th>รหัส</th><th>กลุ่มงาน</th><th>บัญชี</th><th>บทบาท</th><th>หัวหน้ากลุ่ม</th><th>หมายเหตุ</th></tr></thead>
+                <tbody>{view.rows.map(r => (
+                  <tr key={r.line} style={r.status==='error' ? {background:'var(--danger-bg, #fde8e8)'} : null}>
+                    <td className="faint">{r.line}</td>
+                    <td>{r.name}</td>
+                    <td className="tnum">{r.officer_id} {r.officer_action && <span className="faint tiny">{actLabel[r.officer_action]}</span>}</td>
+                    <td>{r.group_name}</td>
+                    <td>{r.username || <span className="faint">—</span>} {r.user_action && <span className="faint tiny">{actLabel[r.user_action]}</span>}</td>
+                    <td>{rl(r.role)}</td>
+                    <td>{rl(r.group_leader_role)}</td>
+                    <td className={r.status==='error' ? '' : 'faint'} style={r.status==='error' ? {color:'var(--red)'} : null}>{r.message}</td>
+                  </tr>))}</tbody>
+              </table>
+            </div>
+            {sync && view.deactivate?.length > 0 && (
+              <div className="notice notice-warn" style={{flexDirection:'column',alignItems:'flex-start',gap:4}}>
+                <b className="vcenter" style={{gap:6}}><Icon name="alert" style={{width:14,height:14}}/> ยุติการทำงาน {view.deactivate.length} คน</b>
+                <ul style={{margin:'2px 0 0 18px',padding:0,fontSize:12.5}}>
+                  {view.deactivate.map(d => <li key={d.officer_id}>{d.name} ({d.officer_id}){d.username ? ` — ปิดบัญชี ${d.username}` : ''}</li>)}
+                </ul>
+              </div>
+            )}
+          </>}
+        </div>
+        <div className="modal-f">
+          {done ? <button className="btn btn-primary" onClick={onClose}>ปิด</button> : preview ? <>
+            <button className="btn btn-outline" disabled={busy} onClick={()=>{ setPreview(null); setErr(''); }}>ย้อนกลับ</button>
+            <button className="btn btn-primary" disabled={busy || S.errors > 0} onClick={()=>run(false)}>
+              <Icon name="check" style={{width:15,height:15}}/> {busy ? 'กำลังนำเข้า…' : 'ยืนยันนำเข้า'}</button>
+          </> : <>
+            <button className="btn btn-outline" onClick={onClose}>ยกเลิก</button>
+            <button className="btn btn-primary" disabled={busy || !file} onClick={()=>run(true)}>
+              <Icon name="search" style={{width:15,height:15}}/> {busy ? 'กำลังตรวจสอบ…' : 'ตรวจสอบก่อนนำเข้า'}</button>
+          </>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function OfficerManagePage({ roleLabels }) {
   const [officers, setOfficers]         = React.useState([]);
   const [loading, setLoading]           = React.useState(true);
   const [modal, setModal]               = React.useState(null);
   const [showImport, setShowImport]     = React.useState(false);
+  const [showPersonnel, setShowPersonnel] = React.useState(false);
   const [exporting, setExporting]       = React.useState(false);
   const [q, setQ]                       = React.useState('');
   const [grpFilter, setGrpFilter]       = React.useState('');
@@ -399,6 +534,11 @@ function OfficerManagePage({ roleLabels }) {
           <button className="btn btn-outline" onClick={()=>setShowImport(true)}>
             <Icon name="upload" style={{width:15,height:15}}/> นำเข้า ZIP
           </button>
+          {window.__INITIAL_USER__?.role === 'admin' && (
+            <button className="btn btn-outline" onClick={()=>setShowPersonnel(true)} title="บุคลากร + บัญชี + กลุ่มงาน/หัวหน้ากลุ่ม + ยุติการทำงาน">
+              <Icon name="users" style={{width:15,height:15}}/> นำเข้าโครงสร้าง (CSV)
+            </button>
+          )}
           <button className="btn btn-primary" onClick={()=>setModal(nextOfficer(officers))}>
             <Icon name="filePlus" style={{width:16,height:16}}/> เพิ่มบุคลากร
           </button>
@@ -521,6 +661,15 @@ function OfficerManagePage({ roleLabels }) {
           onCreated={u => setUsers(prev => [...prev, u])}
           onClose={()=>setUserModal(null)}
         />
+      )}
+
+      {showPersonnel && (
+        <PersonnelImportModal roleLabels={roleLabels}
+          onDone={() => {
+            api.listAllOfficers().then(setOfficers).catch(()=>{});
+            apiFetch('/api/users.php').then(setUsers).catch(()=>{});
+          }}
+          onClose={()=>setShowPersonnel(false)}/>
       )}
 
       {showImport && (
