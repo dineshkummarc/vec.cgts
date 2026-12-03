@@ -113,6 +113,10 @@ button { font-family: inherit; cursor: pointer; }
 .between { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .vcenter { display: flex; align-items: center; gap: 10px; }
 .grid { display: grid; gap: 18px; }
+/* แดชบอร์ด: การ์ดในแถวเดียวกันสูงเท่ากัน เนื้อหาเรียงแนวตั้ง */
+.dash-row { align-items: stretch; }
+.dash-col { display: flex; flex-direction: column; min-width: 0; }
+.disk-wide { display: grid; grid-template-columns: auto 1fr; gap: 40px; align-items: center; }
 .muted { color: var(--ink-2); }
 .faint { color: var(--ink-3); }
 .tiny { font-size: 12.5px; }
@@ -462,6 +466,7 @@ table.tbl tbody tr:last-child td { border-bottom: none; }
 
 @media (max-width: 900px) {
   .admin { grid-template-columns: 1fr; }
+  .dash-row, .disk-wide { grid-template-columns: 1fr !important; }
   .sidebar { display: none; }
   .feat { grid-template-columns: 1fr; }
   .hero h1 { font-size: 30px; }

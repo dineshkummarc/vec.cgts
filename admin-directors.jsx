@@ -4,10 +4,10 @@
    ============================================================ */
 
 /* ---------------- Charts ---------------- */
-function GroupedBars({ data }) {
+function GroupedBars({ data, height = 170 }) {
   const max = Math.max(1, ...data.flatMap(d=>[d.a,d.b]));
   return (
-    <div className="bars" style={{height:170}}>
+    <div className="bars" style={{height}}>
       {data.map((d,i)=>(
         <div key={i} className="b">
           <div style={{display:"flex",gap:5,alignItems:"flex-end",width:"100%",justifyContent:"center",height:"100%"}}>
@@ -52,7 +52,7 @@ function fmtBytes(b) {
   while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
   return (i === 0 ? v : v.toFixed(v >= 100 ? 0 : 1)) + ' ' + u[i];
 }
-function DiskUsageCard() {
+function DiskUsageCard({ wide = false }) {
   const [d, setD] = React.useState(null);
   const [err, setErr] = React.useState('');
   const [busy, setBusy] = React.useState(false);
@@ -72,13 +72,14 @@ function DiskUsageCard() {
       </div>
       {err && <div className="notice notice-warn" style={{margin:0}}><Icon name="alert"/><div>{err}</div></div>}
       {!d && !err && <div className="faint sm">กำลังโหลด…</div>}
-      {d && <>
+      {d && <div className={wide ? 'disk-wide' : ''}>
         <Donut total={d.total} center={pct + '%'} label="ใช้งานแล้ว" fmt={fmtBytes} segments={[
           {l:'ไฟล์แนบของระบบ', v:d.uploads, c:'var(--maroon)'},
           {l:'ใช้งานอื่น ๆ', v:Math.max(0, d.used - d.uploads), c:'var(--gold)'},
           {l:'พื้นที่ว่าง', v:d.free, c:'var(--surface-3)'},
         ]}/>
-        <div className="progress" style={{height:8,marginTop:16}}><i style={{width:pct + '%',background:tone}}></i></div>
+        <div>
+        <div className="progress" style={{height:8,marginTop:wide ? 0 : 16}}><i style={{width:pct + '%',background:tone}}></i></div>
         <div className="between tiny muted" style={{marginTop:6}}>
           <span>ใช้ไป {fmtBytes(d.used)} จาก {fmtBytes(d.total)}</span><span style={{color:tone,fontWeight:600}}>ว่าง {fmtBytes(d.free)}</span>
         </div>
@@ -86,7 +87,8 @@ function DiskUsageCard() {
           ไฟล์แนบ {d.uploads_files.toLocaleString()} ไฟล์ · ฐานข้อมูล {fmtBytes(d.db)} · คำนวณเมื่อ {d.cached_at}
         </div>
         {pct >= 90 && <div className="notice notice-err" style={{margin:'10px 0 0'}}><Icon name="alert"/><div className="sm">พื้นที่ดิสก์ใกล้เต็ม — ควรสำรองและย้ายไฟล์เก่า หรือขยายพื้นที่</div></div>}
-      </>}
+        </div>
+      </div>}
     </div>
   );
 }
@@ -219,8 +221,8 @@ function DirAdminDashboard({ cases, officers, setView }) {
         <StatCard ic="alert" lbl="เกินกำหนด" num={overdue} sub="ต้องกำกับติดตาม" tone="danger"/>
       </div>
 
-      <div className="grid" style={{gridTemplateColumns:"1.5fr 1fr",alignItems:"start",marginBottom:18}}>
-        <div className="card card-pad">
+      <div className="grid dash-row" style={{gridTemplateColumns:"1.75fr 1fr",marginBottom:18}}>
+        <div className="card card-pad dash-col">
           <div className="between" style={{marginBottom:18}}>
             <h3 style={{fontSize:16}}>เรื่องรับเข้าและเสร็จสิ้นรายเดือน</h3>
             <div className="vcenter" style={{gap:14}}>
@@ -228,22 +230,21 @@ function DirAdminDashboard({ cases, officers, setView }) {
               <span className="vcenter tiny"><span className="sw" style={{width:11,height:11,borderRadius:3,background:"var(--gold)",display:"inline-block"}}></span> เสร็จสิ้น</span>
             </div>
           </div>
-          <GroupedBars data={monthly}/>
+          <div style={{flex:1,display:"flex",alignItems:"flex-end"}}><div style={{width:"100%"}}><GroupedBars data={monthly} height={210}/></div></div>
         </div>
-        <div style={{display:"flex",flexDirection:"column",gap:18}}>
-          <div className="card card-pad">
-            <h3 style={{fontSize:16,marginBottom:18}}>สัดส่วนตามสายงาน</h3>
+        <div className="card card-pad dash-col">
+          <h3 style={{fontSize:16,marginBottom:18}}>สัดส่วนตามสายงาน</h3>
+          <div style={{flex:1,display:"flex",alignItems:"center",justifyContent:"center"}}>
             <Donut total={total} label="เรื่อง" segments={[
               {l:"ด้านวินัย",v:cases.filter(c=>c.track==="discipline").length,c:"var(--maroon)"},
               {l:"ด้านกฎหมาย",v:cases.filter(c=>c.track==="legal").length,c:"var(--gold)"},
             ]}/>
           </div>
-          {(window.__INITIAL_USER__ || {}).role === "admin" && <DiskUsageCard/>}
         </div>
       </div>
 
-      <div className="grid" style={{gridTemplateColumns:"1fr 1.5fr",alignItems:"start"}}>
-        <div className="card card-pad">
+      <div className="grid dash-row" style={{gridTemplateColumns:"1fr 1.5fr",marginBottom:18}}>
+        <div className="card card-pad dash-col">
           <h3 style={{fontSize:16,marginBottom:16}}>สถานะกำหนดเวลา (SLA)</h3>
           <div style={{display:"flex",flexDirection:"column",gap:14}}>
             {[["ตามกำหนด",slaG,"var(--sla-g)"],["ใกล้ครบกำหนด",slaA,"var(--sla-a)"],["เกินกำหนด",slaR,"var(--sla-r)"]].map(([l,v,c])=>(
@@ -253,11 +254,12 @@ function DirAdminDashboard({ cases, officers, setView }) {
               </div>
             ))}
           </div>
-          <hr className="hr" style={{margin:"18px 0"}}/>
-          <div className="notice notice-ok"><Icon name="trend"/><div>อัตราการดำเนินการตามกำหนดอยู่ที่ <b>{compliance}%</b> สูงกว่าค่าเป้าหมาย 80%</div></div>
+          <div style={{flex:1,minHeight:18}}></div>
+          <hr className="hr" style={{margin:"0 0 16px"}}/>
+          <div className="notice notice-ok" style={{margin:0}}><Icon name="trend"/><div>อัตราการดำเนินการตามกำหนดอยู่ที่ <b>{compliance}%</b> สูงกว่าค่าเป้าหมาย 80%</div></div>
         </div>
 
-        <div className="card">
+        <div className="card dash-col">
           <div className="card-h"><h3>ภาระงานแยกตามกลุ่มงาน</h3><button className="btn btn-ghost btn-sm" onClick={()=>setView("cases")}>ดูสำนวน <Icon name="chevR" style={{width:14,height:14}}/></button></div>
           <div className="table-wrap">
             <table className="tbl">
@@ -279,11 +281,13 @@ function DirAdminDashboard({ cases, officers, setView }) {
               </tbody>
             </table>
           </div>
-          <div className="card-pad" style={{paddingTop:16}}>
-            <div className="notice notice-info"><Icon name="info"/><div>กลุ่มนิติการประกอบด้วยกลุ่มงานวินัย และกลุ่มงานกฎหมายและระเบียบ มีนิติกรรับผิดชอบ {(officers||[]).length} คน</div></div>
+          <div className="card-pad" style={{paddingTop:16,marginTop:"auto"}}>
+            <div className="notice notice-info" style={{margin:0}}><Icon name="info"/><div>กลุ่มนิติการประกอบด้วยกลุ่มงานวินัย และกลุ่มงานกฎหมายและระเบียบ มีนิติกรรับผิดชอบ {(officers||[]).length} คน</div></div>
           </div>
         </div>
       </div>
+
+      {(window.__INITIAL_USER__ || {}).role === "admin" && <DiskUsageCard wide/>}
     </div>
   );
 }
