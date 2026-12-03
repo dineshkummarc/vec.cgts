@@ -41,8 +41,21 @@ elseif (isset($_GET['case'])) {
     $caseId   = $cf['case_id'];
 }
 
+/* ── circular file (หนังสือเวียน — ผู้ใช้ทุกคนเปิดได้) ── */
+elseif (isset($_GET['circular'])) {
+    $stored = basename($_GET['circular']);
+    $stmt   = $db->prepare('SELECT circular_id, filename, stored_name FROM circular_files WHERE stored_name = ?');
+    $stmt->execute([$stored]);
+    $cf     = $stmt->fetch();
+    if (!$cf) err('ไม่พบไฟล์', 404);
+
+    $path     = $uploadDir . $cf['stored_name'];
+    $origName = $cf['filename'] ?: 'document';
+    $caseId   = 'CIR-' . $cf['circular_id'];
+}
+
 else {
-    err('ต้องระบุ ?event= หรือ ?case=');
+    err('ต้องระบุ ?event= หรือ ?case= หรือ ?circular=');
 }
 
 if (!file_exists($path) || !is_file($path)) err('ไม่พบไฟล์บนเซิร์ฟเวอร์', 404);

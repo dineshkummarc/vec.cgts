@@ -2630,8 +2630,23 @@ function ImportDocument({ back }) {
   const [saving,  setSaving]  = useState(false);
   const [saveErr, setSaveErr] = useState("");
   const [nextId,  setNextId]  = useState('');
-  const [showConfirm, setShowConfirm] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);   // false | 'case' | 'circular'
   const [createdId, setCreatedId] = useState('');
+  const [circDone, setCircDone]   = useState(null);          // {id, notified} เมื่อเวียนหนังสือสำเร็จ
+
+  const submitCircular = async () => {
+    setSaving(true); setSaveErr("");
+    try {
+      const res = await api.createCircular({
+        subject: d.subject, detail: d.detail,
+        channel: channelFull || null, agency: d.agency || null, priority: d.priority,
+        tmp_files: d.files.map(f=>({tmp:f.tmp,orig:f.n,size:f.s})),
+      });
+      setShowConfirm(false);
+      setCircDone(res);
+    } catch(e) { setSaveErr(e.message); }
+    finally { setSaving(false); }
+  };
 
   const submitCase = async () => {
     setSaving(true); setSaveErr("");
@@ -2711,6 +2726,18 @@ function ImportDocument({ back }) {
     ? channelTypeFinal + ' — ' + channelItemFinal
     : channelTypeFinal;
   const valid = d.subject.trim() && d.group && channelTypeFinal;
+
+  if (circDone) return (
+    <div className="fade-in" style={{maxWidth:560,margin:"40px auto",textAlign:"center"}}>
+      <div style={{width:76,height:76,borderRadius:"50%",background:"var(--ok-bg)",display:"grid",placeItems:"center",margin:"0 auto 18px"}}><Icon name="send" style={{width:34,height:34,color:"var(--ok)"}}/></div>
+      <h1 style={{fontSize:24}}>เวียนหนังสือเรียบร้อย</h1>
+      <p className="muted" style={{marginTop:8}}>แจ้งเตือนผู้ใช้ {circDone.notified} คนแล้ว · ทุกคนเปิดอ่านได้ที่เมนู "หนังสือเวียน"</p>
+      <div className="row" style={{justifyContent:"center",marginTop:22}}>
+        <button className="btn btn-outline" onClick={()=>{ setCircDone(null); setD(s=>({...s, subject:"", detail:"", files:[]})); }}>เวียนหนังสือฉบับใหม่</button>
+        <button className="btn btn-primary" onClick={back}>กลับแดชบอร์ด</button>
+      </div>
+    </div>
+  );
 
   if (done) return (
     <div className="fade-in" style={{maxWidth:560,margin:"40px auto",textAlign:"center"}}>
@@ -2843,12 +2870,24 @@ function ImportDocument({ back }) {
           </div>
 
           {saveErr && <div className="notice notice-warn"><Icon name="alert"/><div>{saveErr}</div></div>}
-          <button className="btn btn-primary btn-lg btn-block" disabled={!valid||saving} onClick={()=>{ setSaveErr(""); setShowConfirm(true); }}>
+          <button className="btn btn-primary btn-lg btn-block" disabled={!valid||saving} onClick={()=>{ setSaveErr(""); setShowConfirm('case'); }}>
             <Icon name="hash" style={{width:17,height:17}}/> ลงทะเบียน & แปลงเป็นสำนวน</button>
+          <button className="btn btn-outline btn-lg btn-block" disabled={!d.subject.trim()||saving} onClick={()=>{ setSaveErr(""); setShowConfirm('circular'); }}
+            title="แจ้งเตือนผู้ใช้ทุกคน และให้ทุกคนเปิดอ่านได้ — ไม่สร้างสำนวน">
+            <Icon name="send" style={{width:17,height:17}}/> เวียนหนังสือ (แจ้งทุกคน)</button>
+          <div className="faint tiny" style={{textAlign:"center",marginTop:-6}}>เวียนหนังสือ: ส่งแจ้งเตือนถึงผู้ใช้ทุกคน และเก็บไว้ในเมนู "หนังสือเวียน" ให้ทุกคนเปิดอ่านได้ — ไม่ออกเลขสำนวน</div>
         </div>
       </div>
       {showConfirm && (() => {
-        const rows = [
+        const isCirc = showConfirm === 'circular';
+        const rows = isCirc ? [
+          ['หัวข้อเรื่อง', <b>{d.subject}</b>],
+          ['ประเภทหน่วยงาน', channelTypeFinal || '—'],
+          ['หน่วยงานที่ส่งเรื่อง', channelItemFinal || '—'],
+          ['หน่วยงาน/สถานศึกษาที่เกี่ยวข้อง', d.agency || '—'],
+          ['ระดับความเร่งด่วน', d.priority],
+          ['ผู้รับ', <b>ผู้ใช้ทุกคนในระบบ</b>],
+        ] : [
           ['รหัสเรื่องที่จะได้รับ', nextId ? <b style={{fontFamily:'monospace',letterSpacing:'.04em'}}>{nextId}</b> : <span className="faint">ออกเลขอัตโนมัติ</span>],
           ['หัวข้อเรื่อง', <b>{d.subject}</b>],
           ['กลุ่มงาน', d.group],
@@ -2865,11 +2904,13 @@ function ImportDocument({ back }) {
             <div className="modal" style={{maxWidth:640}}>
               <div className="modal-h">
                 <div className="vcenter" style={{gap:8}}><Icon name="checkCircle" style={{width:20,height:20,color:'var(--maroon)'}}/>
-                  <h3 style={{fontSize:17}}>ตรวจสอบก่อนนำเข้าระบบ</h3></div>
+                  <h3 style={{fontSize:17}}>{isCirc ? 'ตรวจสอบก่อนเวียนหนังสือ' : 'ตรวจสอบก่อนนำเข้าระบบ'}</h3></div>
                 <button className="icon-btn" disabled={saving} onClick={()=>setShowConfirm(false)}><Icon name="x"/></button>
               </div>
               <div className="modal-b" style={{display:'flex',flexDirection:'column',gap:14}}>
-                <div className="notice notice-info"><Icon name="info"/><div>เมื่อยืนยัน ระบบจะออกเลขรับเรื่อง แปลงเป็นสำนวน และเริ่มนับ SLA ทันที</div></div>
+                {isCirc
+                  ? <div className="notice notice-warn"><Icon name="send"/><div>เมื่อยืนยัน ระบบจะส่งแจ้งเตือนถึง<b>ผู้ใช้ทุกคน</b> และทุกคนเปิดอ่านหนังสือและไฟล์แนบได้ — กรุณาตรวจสอบว่าไม่มีข้อมูลลับ</div></div>
+                  : <div className="notice notice-info"><Icon name="info"/><div>เมื่อยืนยัน ระบบจะออกเลขรับเรื่อง แปลงเป็นสำนวน และเริ่มนับ SLA ทันที</div></div>}
                 <table className="table" style={{fontSize:14}}>
                   <tbody>
                     {rows.map(([k,v]) => (
@@ -2885,9 +2926,13 @@ function ImportDocument({ back }) {
               </div>
               <div className="modal-f">
                 <button className="btn btn-ghost" disabled={saving} onClick={()=>setShowConfirm(false)}>กลับไปแก้ไข</button>
-                <button className="btn btn-primary" disabled={saving} onClick={submitCase}>
-                  <Icon name="hash" style={{width:15,height:15}}/> {saving ? 'กำลังนำเข้า…' : 'ยืนยันนำเข้าระบบ'}
-                </button>
+                {isCirc
+                  ? <button className="btn btn-primary" disabled={saving} onClick={submitCircular}>
+                      <Icon name="send" style={{width:15,height:15}}/> {saving ? 'กำลังเวียน…' : 'ยืนยันเวียนหนังสือ'}
+                    </button>
+                  : <button className="btn btn-primary" disabled={saving} onClick={submitCase}>
+                      <Icon name="hash" style={{width:15,height:15}}/> {saving ? 'กำลังนำเข้า…' : 'ยืนยันนำเข้าระบบ'}
+                    </button>}
               </div>
             </div>
           </div>

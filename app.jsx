@@ -411,7 +411,14 @@ function canManageUsers(user) {
   return user?.role === 'admin' || user?.role === 'dir_legal' || !!user?.can_manage_users;
 }
 
+/* เมนู "หนังสือเวียน" ให้ทุกบทบาท — แทรกถัดจากเมนูแรก (แดชบอร์ด/ภาพรวม) */
 function navFor(role, counts, user) {
+  const list = navForRole(role, counts, user).slice();
+  list.splice(1, 0, {v:"circulars", ic:"send", l:"หนังสือเวียน", count:counts.circularsUnread});
+  return list;
+}
+
+function navForRole(role, counts, user) {
   if (role === "admin") return [
     {v:"dashboard", ic:"pie",         l:"ภาพรวม"},
     {v:"cases",     ic:"inbox",       l:"หนังสือเข้าทั้งหมด"},
@@ -725,7 +732,7 @@ const NOTIF_TYPE_LABEL = {
   escalate_30:'Escalate ≥30 วัน',
 };
 
-function NotificationBell({ onOpenCase }) {
+function NotificationBell({ onOpenCase, onOpenCircular }) {
   const [items,  setItems]  = useState([]);
   const [unread, setUnread] = useState(0);
   const [open,   setOpen]   = useState(false);
@@ -757,6 +764,11 @@ function NotificationBell({ onOpenCase }) {
         setUnread(u => Math.max(0, u - 1));
       }).catch(()=>{});
     }
+    if (item.notif_type === 'circular') {
+      const cid = parseInt(String(item.case_id || '').replace('CIR-', ''), 10);
+      if (cid && onOpenCircular) { setOpen(false); onOpenCircular(cid); }
+      return;
+    }
     if (item.case_id && onOpenCase) { setOpen(false); onOpenCase(item.case_id); }
   };
 
@@ -778,6 +790,7 @@ function NotificationBell({ onOpenCase }) {
 
   const notifColor = (type) => {
     if (type === 'assigned')           return 'var(--ok)';
+    if (type === 'circular')           return 'var(--info)';
     if (type?.startsWith('pre'))       return 'var(--warn)';
     if (type?.startsWith('escalate'))  return '#9333ea';
     return 'var(--danger)';
@@ -893,6 +906,14 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
     }
   }, [role]);
 
+  // หนังสือเวียนที่ยังไม่อ่าน (badge ในเมนู)
+  const [circUnread, setCircUnread] = useState(0);
+  const [circOpenId, setCircOpenId] = useState(null);
+  const loadCircUnread = useCallback(() => {
+    api.getCirculars().then(r => setCircUnread((r.items || []).filter(c => !c.my_read_at).length)).catch(() => {});
+  }, []);
+  useEffect(() => { loadCircUnread(); const t = setInterval(loadCircUnread, 60000); return () => clearInterval(t); }, [loadCircUnread]);
+
   const refreshCases = async () => {
     const fresh = await api.getCases().catch(() => cases);
     setCases(fresh);
@@ -912,9 +933,11 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
                  (user?.officer_id && String(c.lawyer) === String(user.officer_id));
         }).length
       : pendingProposals.length,
+    circularsUnread: circUnread,
   };
   const nav    = navFor(role, counts, user);
   const openCase = (id) => { setSel(id); setView("case-detail"); };
+  const openCircular = (id) => { setCircOpenId(id); setView("circulars"); };
   const updateCase = async (id, patch) => {
     try {
       const updated = await api.updateCase(id, patch);
@@ -933,6 +956,7 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
     "officers-mgt":"จัดการบุคลากร", lookup:"รายการอ้างอิง", testdata:"จัดการข้อมูลทดสอบ",
     backup:"สำรองข้อมูล",
     calendar:"ปฏิทินการดำเนินงาน",
+    circulars:"หนังสือเวียน",
   }[view] || "";
 
   let content;
@@ -991,6 +1015,8 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
       defaultStatus="closed"/>;
   } else if (view === "import") {
     content = <ImportDocument back={()=>{ setView("dashboard"); refreshCases(); }}/>;
+  } else if (view === "circulars") {
+    content = <CircularsPage user={user} openId={circOpenId} onOpened={() => setCircOpenId(null)} onChanged={loadCircUnread}/>;
   } else if (view === "vault") {
     content = <VaultPage cases={cases} openCase={openCase} refresh={refreshCases}/>;
   } else if (view === "reports") {
@@ -1120,7 +1146,7 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
           </div>
           <div className="vcenter" style={{gap:8}}>
             <ThemeToggle theme={theme} setTheme={setTheme}/>
-            <NotificationBell onOpenCase={openCase}/>
+            <NotificationBell onOpenCase={openCase} onOpenCircular={openCircular}/>
             <UserMenu user={user} role={role} roleLabels={roleLabels} onEditProfile={()=>setShowProfile(true)} onSecurity={()=>setShowSecurity(true)} onLogout={handleLogout} onSwitchRole={handleSwitchRole} size="sm"/>
           </div>
         </div>
@@ -1136,6 +1162,136 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
 }
 
 /* ---------------- คลังสำนวน & ไฟล์ ---------------- */
+/* ---------------- หนังสือเวียน (ทุกคนเปิดอ่านได้) ---------------- */
+function CircularsPage({ user, openId, onOpened, onChanged }) {
+  const [data, setData]   = useState(null);
+  const [err, setErr]     = useState("");
+  const [q, setQ]         = useState("");
+  const [onlyUnread, setOnlyUnread] = useState(false);
+  const [detail, setDetail] = useState(null);
+  const [loadingId, setLoadingId] = useState(null);
+
+  const load = () => api.getCirculars().then(setData).catch(e => setErr(e.message));
+  useEffect(() => { load(); }, []);
+  const open = (id) => {
+    setLoadingId(id);
+    api.getCircular(id).then(c => {
+      setDetail(c);
+      setData(d => d ? { ...d, items: d.items.map(x => x.id === id ? { ...x, my_read_at: x.my_read_at || new Date().toISOString(), read_count: c.readers.length } : x) } : d);
+      onChanged && onChanged();
+    }).catch(e => alert(e.message)).finally(() => setLoadingId(null));
+  };
+  useEffect(() => { if (openId) { open(openId); onOpened && onOpened(); } }, [openId]);
+
+  const remove = async (c) => {
+    if (!confirm(`ลบหนังสือเวียน "${c.subject}"?\n\nไฟล์แนบและการแจ้งเตือนจะถูกลบด้วย`)) return;
+    try { await api.deleteCircular(c.id); setDetail(null); load(); onChanged && onChanged(); } catch (e) { alert(e.message); }
+  };
+
+  const fmt = (ts) => ts ? new Date(String(ts).replace(' ', 'T')).toLocaleString('th-TH', { dateStyle:'medium', timeStyle:'short' }) : '';
+  const kw = q.trim().toLowerCase();
+  const items = (data?.items || []).filter(c => (!onlyUnread || !c.my_read_at) &&
+    (!kw || [c.subject, c.channel, c.agency, c.created_by_name].some(v => (v || '').toLowerCase().includes(kw))));
+  const unread = (data?.items || []).filter(c => !c.my_read_at).length;
+  const prioBadge = (p) => p && p !== 'ปกติ' ? <span className="badge badge-danger" style={{fontSize:11}}>{p}</span> : null;
+
+  return (
+    <div className="fade-in">
+      <PageHead title="หนังสือเวียน" sub="หนังสือที่เวียนแจ้งผู้ใช้ทุกคน — เปิดอ่านได้ทุกบทบาท"/>
+      {err && <div className="notice notice-err" style={{marginBottom:12}}><Icon name="alert"/><div>{err}</div></div>}
+      <div className="vcenter between" style={{marginBottom:12,gap:10,flexWrap:"wrap"}}>
+        <div className="vcenter" style={{gap:10,flexWrap:"wrap"}}>
+          <input className="input" style={{maxWidth:320}} placeholder="ค้นหาหัวข้อ / หน่วยงาน / ผู้เวียน…" value={q} onChange={e=>setQ(e.target.value)}/>
+          <div className="seg">
+            <button className={!onlyUnread ? "active" : ""} onClick={()=>setOnlyUnread(false)}>ทั้งหมด</button>
+            <button className={onlyUnread ? "active" : ""} onClick={()=>setOnlyUnread(true)}>ยังไม่อ่าน{unread ? ` (${unread})` : ""}</button>
+          </div>
+        </div>
+        <span className="faint sm">ผู้ใช้ในระบบ {data?.recipients ?? '—'} คน</span>
+      </div>
+      <div className="card">
+        {!data && !err && <div className="card-pad"><LoadingSpinner/></div>}
+        {data && items.length === 0 && <div className="card-pad faint" style={{textAlign:"center"}}>{onlyUnread ? "อ่านครบทุกฉบับแล้ว" : kw ? "ไม่พบหนังสือที่ตรงกับคำค้น" : "ยังไม่มีหนังสือเวียน"}</div>}
+        {items.map(c => (
+          <div key={c.id} onClick={() => open(c.id)} className="vcenter between"
+            style={{gap:12,padding:"14px 18px",borderBottom:"1px solid var(--line)",cursor:"pointer",background:c.my_read_at ? "transparent" : "var(--surface-2)"}}>
+            <div className="vcenter" style={{gap:12,minWidth:0}}>
+              <span style={{width:8,height:8,borderRadius:"50%",flexShrink:0,background:c.my_read_at ? "transparent" : "var(--maroon)"}}/>
+              <div style={{minWidth:0}}>
+                <div className="vcenter" style={{gap:8}}>
+                  <span style={{fontWeight:c.my_read_at ? 500 : 700,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{c.subject}</span>
+                  {prioBadge(c.priority)}
+                </div>
+                <div className="tiny faint">
+                  {[c.channel, c.agency].filter(Boolean).join(' · ')}{(c.channel || c.agency) ? ' · ' : ''}
+                  เวียนโดย {c.created_by_name || '—'} · {fmt(c.created_at)}
+                </div>
+              </div>
+            </div>
+            <div className="vcenter tiny faint" style={{gap:12,flexShrink:0}}>
+              {Number(c.file_count) > 0 && <span className="vcenter" style={{gap:4}}><Icon name="file" style={{width:13,height:13}}/>{c.file_count}</span>}
+              <span title="จำนวนผู้อ่าน" className="vcenter" style={{gap:4}}><Icon name="eye" style={{width:13,height:13}}/>{c.read_count}/{data.recipients}</span>
+              {loadingId === c.id && <span>…</span>}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {detail && (
+        <div className="overlay">
+          <div className="modal" style={{maxWidth:720}}>
+            <div className="modal-h">
+              <div className="vcenter" style={{gap:8,minWidth:0}}><Icon name="send" style={{width:18,height:18,color:'var(--maroon)',flexShrink:0}}/>
+                <h3 style={{fontSize:17}}>หนังสือเวียน</h3></div>
+              <button className="icon-btn" onClick={()=>setDetail(null)}><Icon name="x"/></button>
+            </div>
+            <div className="modal-b" style={{display:"flex",flexDirection:"column",gap:14}}>
+              <div>
+                <div className="vcenter" style={{gap:8,flexWrap:"wrap"}}><h2 style={{fontSize:19,margin:0}}>{detail.subject}</h2>{prioBadge(detail.priority)}</div>
+                <div className="tiny faint" style={{marginTop:4}}>เวียนโดย {detail.created_by_name || '—'} · {fmt(detail.created_at)}</div>
+              </div>
+              {(detail.channel || detail.agency) && (
+                <table className="table" style={{fontSize:14}}><tbody>
+                  {detail.channel && <tr><td className="muted" style={{width:'34%'}}>หน่วยงานที่ส่ง</td><td>{detail.channel}</td></tr>}
+                  {detail.agency && <tr><td className="muted">หน่วยงาน/สถานศึกษาที่เกี่ยวข้อง</td><td>{detail.agency}</td></tr>}
+                </tbody></table>
+              )}
+              {detail.detail && <div style={{whiteSpace:"pre-wrap",lineHeight:1.7,wordBreak:"break-word"}}>{detail.detail}</div>}
+              <div>
+                <div className="sm" style={{fontWeight:600,marginBottom:6}}>ไฟล์แนบ ({detail.files.length})</div>
+                {detail.files.length === 0 && <div className="faint sm">ไม่มีไฟล์แนบ</div>}
+                {detail.files.map(f => {
+                  const url = (window.__APP_BASE__ || '') + '/api/file.php?circular=' + encodeURIComponent(f.sn);
+                  return (
+                    <div key={f.id} className="vcenter between" style={{gap:8,padding:"8px 10px",border:"1px solid var(--line)",borderRadius:8,marginBottom:6}}>
+                      <div className="vcenter" style={{gap:8,minWidth:0}}><Icon name="file" style={{width:16,height:16,color:"var(--maroon)",flexShrink:0}}/>
+                        <span className="sm" style={{overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{f.n}</span><span className="tiny faint">{f.s}</span></div>
+                      <div className="vcenter" style={{gap:4}}>
+                        <a className="icon-btn" style={{width:30,height:30}} title="เปิดดู" href={url + '&inline=1'} target="_blank" rel="noopener"><Icon name="eye" style={{width:14,height:14}}/></a>
+                        <a className="icon-btn" style={{width:30,height:30}} title="ดาวน์โหลด" href={url}><Icon name="download" style={{width:14,height:14}}/></a>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              <details>
+                <summary className="sm" style={{cursor:"pointer",fontWeight:600}}>ผู้อ่านแล้ว {detail.readers.length}/{detail.recipients} คน</summary>
+                <div style={{marginTop:8,display:"flex",flexWrap:"wrap",gap:6}}>
+                  {detail.readers.map(r => <span key={r.id} className="badge" title={fmt(r.read_at)}>{r.display_name}</span>)}
+                </div>
+              </details>
+            </div>
+            <div className="modal-f">
+              {detail.can_delete && <button className="btn btn-ghost" style={{color:"var(--danger)",marginRight:"auto"}} onClick={()=>remove(detail)}><Icon name="trash" style={{width:14,height:14}}/> ลบ</button>}
+              <button className="btn btn-primary" onClick={()=>setDetail(null)}>ปิด</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function VaultPage({ cases, openCase, refresh }) {
   // โหลดรายการใหม่ทุกครั้งที่เปิดหน้า (เช่น เพิ่งนำเข้าเรื่องจากหน้าอื่น)
   useEffect(() => { refresh && refresh(); }, []);

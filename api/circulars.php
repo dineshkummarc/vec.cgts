@@ -1,0 +1,136 @@
+<?php
+/**
+ * api/circulars.php — หนังสือเวียน
+ *
+ *   GET                 รายการทั้งหมด (ผู้ใช้ทุกคนที่เข้าสู่ระบบ) + สถานะอ่านของฉัน + จำนวนผู้อ่าน
+ *   GET    ?id=         รายละเอียด + ไฟล์แนบ + รายชื่อผู้อ่าน — บันทึกว่าฉันอ่านแล้ว
+ *   POST   {subject, detail?, channel?, agency?, priority?, tmp_files?[]}
+ *                       เวียนหนังสือ → แจ้งเตือนผู้ใช้ที่เปิดใช้งานทุกคน
+ *   DELETE ?id=         ลบ (ผู้เวียนหรือ admin)
+ *
+ * ไฟล์แนบเสิร์ฟผ่าน api/file.php?circular=<stored_name>
+ */
+require_once __DIR__ . '/_common.php';
+
+$actor  = require_auth();
+$db     = getDB();
+$method = $_SERVER['REQUEST_METHOD'];
+$id     = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+$me     = (int)$actor['id'];
+
+if (!(bool)$db->query("SHOW TABLES LIKE 'circulars'")->fetchColumn())
+    err('ฐานข้อมูลยังไม่รองรับหนังสือเวียน — กรุณาอัปเดตโครงสร้างฐานข้อมูลที่หน้าตั้งค่าระบบ', 409);
+
+function circ_files(PDO $db, int $cid): array {
+    $st = $db->prepare('SELECT id, filename AS n, stored_name AS sn, size_label AS s FROM circular_files WHERE circular_id = ? ORDER BY id');
+    $st->execute([$cid]);
+    return $st->fetchAll();
+}
+
+/* ---------- รายละเอียด ---------- */
+if ($method === 'GET' && $id) {
+    $st = $db->prepare('SELECT c.*, u.display_name AS created_by_name FROM circulars c LEFT JOIN users u ON u.id = c.created_by WHERE c.id = ?');
+    $st->execute([$id]);
+    $c = $st->fetch();
+    if (!$c) err('ไม่พบหนังสือเวียน', 404);
+
+    // อ่านแล้ว (ระหว่างสวมสิทธิ์ไม่บันทึก เพื่อไม่ให้สถานะของผู้ใช้จริงเพี้ยน)
+    if (empty($_SESSION['impersonator_id'])) {
+        $db->prepare('INSERT IGNORE INTO circular_reads (circular_id, user_id) VALUES (?, ?)')->execute([$id, $me]);
+        $db->prepare("UPDATE notifications SET read_at = NOW() WHERE user_id = ? AND notif_type = 'circular' AND case_id = ? AND read_at IS NULL")
+           ->execute([$me, 'CIR-' . $id]);
+    }
+
+    $rd = $db->prepare('SELECT u.id, u.display_name, r.read_at FROM circular_reads r JOIN users u ON u.id = r.user_id WHERE r.circular_id = ? ORDER BY r.read_at');
+    $rd->execute([$id]);
+    $c['files']      = circ_files($db, $id);
+    $c['readers']    = $rd->fetchAll();
+    $c['recipients'] = (int)$db->query('SELECT COUNT(*) FROM users WHERE active = 1')->fetchColumn();
+    $c['can_delete'] = $actor['role'] === 'admin' || (int)$c['created_by'] === $me;
+    audit('circular_view', (string)$id);
+    json_out($c);
+}
+
+/* ---------- รายการ ---------- */
+if ($method === 'GET') {
+    $st = $db->prepare(
+        "SELECT c.id, c.subject, c.channel, c.agency, c.priority, c.created_by, c.created_at,
+                u.display_name AS created_by_name,
+                (SELECT COUNT(*) FROM circular_files f WHERE f.circular_id = c.id) AS file_count,
+                (SELECT COUNT(*) FROM circular_reads r WHERE r.circular_id = c.id) AS read_count,
+                (SELECT r.read_at FROM circular_reads r WHERE r.circular_id = c.id AND r.user_id = ?) AS my_read_at
+           FROM circulars c LEFT JOIN users u ON u.id = c.created_by
+          ORDER BY c.created_at DESC, c.id DESC
+          LIMIT 500"
+    );
+    $st->execute([$me]);
+    json_out([
+        'items'      => $st->fetchAll(),
+        'recipients' => (int)$db->query('SELECT COUNT(*) FROM users WHERE active = 1')->fetchColumn(),
+    ]);
+}
+
+/* ---------- เวียนหนังสือ ---------- */
+if ($method === 'POST') {
+    $b = json_decode(file_get_contents('php://input'), true) ?? [];
+    $subject = trim((string)($b['subject'] ?? ''));
+    if ($subject === '') err('กรุณาระบุหัวข้อเรื่อง');
+    if (mb_strlen($subject) > 300) err('หัวข้อเรื่องยาวเกิน 300 ตัวอักษร');
+    $priority = in_array($b['priority'] ?? '', ['ปกติ', 'ด่วน', 'ด่วนมาก', 'ด่วนที่สุด'], true) ? $b['priority'] : 'ปกติ';
+
+    $db->beginTransaction();
+    try {
+        $db->prepare('INSERT INTO circulars (subject, detail, channel, agency, priority, created_by) VALUES (?,?,?,?,?,?)')
+           ->execute([$subject, trim((string)($b['detail'] ?? '')) ?: null,
+                      mb_substr(trim((string)($b['channel'] ?? '')), 0, 200) ?: null,
+                      mb_substr(trim((string)($b['agency'] ?? '')), 0, 200) ?: null,
+                      $priority, $me]);
+        $cid = (int)$db->lastInsertId();
+
+        // ย้ายไฟล์จาก uploads/tmp (อัปโหลดผ่าน upload_tmp.php) → uploads/
+        $tmpDir  = __DIR__ . '/../uploads/tmp/';
+        $destDir = __DIR__ . '/../uploads/';
+        $insF = $db->prepare('INSERT INTO circular_files (circular_id, filename, stored_name, size_label) VALUES (?,?,?,?)');
+        foreach ((array)($b['tmp_files'] ?? []) as $tf) {
+            $tmp = (string)($tf['tmp'] ?? '');
+            if (!preg_match('/^[0-9a-f]{32}\.[a-z]{2,4}$/', $tmp) || !is_file($tmpDir . $tmp)) continue;
+            if (!@rename($tmpDir . $tmp, $destDir . $tmp)) continue;
+            $insF->execute([$cid, mb_substr(basename((string)($tf['orig'] ?? 'document')), 0, 255), $tmp, mb_substr((string)($tf['size'] ?? ''), 0, 30)]);
+        }
+
+        // ผู้เวียนถือว่าอ่านแล้ว · แจ้งเตือนผู้ใช้ที่เปิดใช้งานทุกคน
+        $db->prepare('INSERT IGNORE INTO circular_reads (circular_id, user_id) VALUES (?, ?)')->execute([$cid, $me]);
+        $title = ($priority !== 'ปกติ' ? "[{$priority}] " : '') . 'หนังสือเวียน: ' . mb_substr($subject, 0, 250);
+        $body  = trim(implode(' · ', array_filter([trim((string)($b['channel'] ?? '')), trim((string)($b['agency'] ?? ''))]))) ?: null;
+        $n = $db->prepare("INSERT INTO notifications (user_id, case_id, notif_type, title, body)
+                           SELECT id, ?, 'circular', ?, ? FROM users WHERE active = 1 AND id <> ?");
+        $n->execute(['CIR-' . $cid, $title, $body, $me]);
+        $notified = $n->rowCount();
+        $db->commit();
+    } catch (Throwable $e) {
+        if ($db->inTransaction()) $db->rollBack();
+        err('เวียนหนังสือไม่สำเร็จ: ' . $e->getMessage(), 500);
+    }
+    audit('circular_create', (string)$cid, "แจ้งเตือน {$notified} คน: " . mb_substr($subject, 0, 100));
+    json_out(['ok' => true, 'id' => $cid, 'notified' => $notified], 201);
+}
+
+/* ---------- ลบ ---------- */
+if ($method === 'DELETE' && $id) {
+    $st = $db->prepare('SELECT created_by, subject FROM circulars WHERE id = ?');
+    $st->execute([$id]);
+    $c = $st->fetch();
+    if (!$c) err('ไม่พบหนังสือเวียน', 404);
+    if ($actor['role'] !== 'admin' && (int)$c['created_by'] !== $me) err('ลบได้เฉพาะผู้เวียนหรือผู้ดูแลระบบ', 403);
+    $uploadDir = __DIR__ . '/../uploads/';
+    foreach (circ_files($db, $id) as $f) {
+        $p = $uploadDir . basename($f['sn']);
+        if (is_file($p)) @unlink($p);
+    }
+    $db->prepare('DELETE FROM circulars WHERE id = ?')->execute([$id]);
+    $db->prepare("DELETE FROM notifications WHERE notif_type = 'circular' AND case_id = ?")->execute(['CIR-' . $id]);
+    audit('circular_delete', (string)$id, mb_substr($c['subject'], 0, 100));
+    json_out(['ok' => true]);
+}
+
+err('Method not allowed', 405);

@@ -457,3 +457,40 @@ CREATE TABLE IF NOT EXISTS login_attempts (
   KEY idx_la_user (username, attempted_at),
   KEY idx_la_ip (ip, attempted_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ----------------------------------------------------------------
+-- circulars: หนังสือเวียน — แจ้งเตือนผู้ใช้ทุกคน และทุกคนเปิดอ่านได้
+-- ----------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS circulars (
+  id          INT          NOT NULL AUTO_INCREMENT,
+  subject     VARCHAR(300) NOT NULL,
+  detail      TEXT         DEFAULT NULL,
+  channel     VARCHAR(200) DEFAULT NULL,   -- ประเภทหน่วยงาน — หน่วยงานที่ส่ง
+  agency      VARCHAR(200) DEFAULT NULL,
+  priority    VARCHAR(20)  NOT NULL DEFAULT 'ปกติ',
+  created_by  INT          DEFAULT NULL,
+  created_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_circ_created (created_at),
+  CONSTRAINT fk_circ_creator FOREIGN KEY (created_by) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS circular_files (
+  id           INT          NOT NULL AUTO_INCREMENT,
+  circular_id  INT          NOT NULL,
+  filename     VARCHAR(255) NOT NULL,
+  stored_name  VARCHAR(100) NOT NULL,
+  size_label   VARCHAR(30)  DEFAULT NULL,
+  PRIMARY KEY (id),
+  KEY idx_cf_circ (circular_id),
+  CONSTRAINT fk_cfile_circ FOREIGN KEY (circular_id) REFERENCES circulars (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS circular_reads (
+  circular_id INT      NOT NULL,
+  user_id     INT      NOT NULL,
+  read_at     DATETIME NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (circular_id, user_id),
+  CONSTRAINT fk_cread_circ FOREIGN KEY (circular_id) REFERENCES circulars (id) ON DELETE CASCADE,
+  CONSTRAINT fk_cread_user FOREIGN KEY (user_id)     REFERENCES users (id)     ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
