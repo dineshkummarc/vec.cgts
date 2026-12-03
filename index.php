@@ -117,6 +117,7 @@ if (!empty($_SESSION['user_id'])) {
                 $lgs->execute([$_SESSION['user_id']]);
                 $initialUser['leader_groups'] = $lgs->fetchAll() ?: [];
             } catch (Throwable) { $initialUser['leader_groups'] = []; }
+            $initialUser['member_groups'] = user_member_groups($db, (int)$initialUser['id']);
             if ($initialUser['is_impersonating']) {
                 $initialUser['impersonator_id']   = (int)$_SESSION['impersonator_id'];
                 $initialUser['impersonator_name'] = $_SESSION['impersonator_name'] ?? '';

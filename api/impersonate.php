@@ -49,6 +49,7 @@ if ($method === 'POST') {
         'role'             => $targetRole,
         'roles'            => $targetRoles,
         'leader_groups'    => getLeaderGroups($db, (int)$target['id']),
+        'member_groups'    => user_member_groups($db, (int)$target['id']),
         'init'             => $target['init'],
         'avatar_path'      => $target['avatar_path'],
         'can_manage_users' => (bool)$target['can_manage_users'],

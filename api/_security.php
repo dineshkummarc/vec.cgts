@@ -295,3 +295,34 @@ function sec_recovery_count(?string $json): int
 {
     return count(json_decode((string)$json, true) ?: []);
 }
+
+/**
+ * กลุ่มงานที่ผู้ใช้สังกัด (ใช้แสดงในเมนูผู้ใช้) — [{name, leader}]
+ * อยู่ในไฟล์นี้เพราะทั้ง index.php และ API โหลดไฟล์นี้ (index.php ไม่ได้โหลด _common.php)
+ * ลำดับแหล่ง: group_members → users.group_name → officers.group_name
+ */
+function user_member_groups(PDO $db, int $userId): array
+{
+    $names = [];
+    try {
+        $st = $db->prepare('SELECT g.name FROM group_members gm JOIN `groups` g ON g.id = gm.group_id WHERE gm.user_id = ? ORDER BY g.name');
+        $st->execute([$userId]);
+        $names = $st->fetchAll(PDO::FETCH_COLUMN);
+    } catch (Throwable) {}
+    if (!$names) {
+        try {
+            $st = $db->prepare("SELECT COALESCE(NULLIF(TRIM(u.group_name), ''), NULLIF(TRIM(o.group_name), '')) FROM users u LEFT JOIN officers o ON o.id = u.officer_id WHERE u.id = ?");
+            $st->execute([$userId]);
+            $n = $st->fetchColumn();
+            if ($n) $names = [$n];
+        } catch (Throwable) {}
+    }
+    $lead = [];
+    try {
+        $st = $db->prepare('SELECT name FROM `groups` WHERE leader_id = ?');
+        $st->execute([$userId]);
+        $lead = $st->fetchAll(PDO::FETCH_COLUMN);
+    } catch (Throwable) {}
+    $names = array_values(array_unique(array_merge($names, $lead)));
+    return array_map(fn($n) => ['name' => $n, 'leader' => in_array($n, $lead, true)], $names);
+}

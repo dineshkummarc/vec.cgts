@@ -662,7 +662,21 @@ function UserMenu({ user, role, roleLabels, onEditProfile, onSecurity, onLogout,
         <Icon name="chevD" style={{width:14,height:14,flexShrink:0,opacity:.6}}/>
       </button>
       {open && (
-        <div className="card" style={{position:"absolute",bottom:isSm?"auto":"calc(100% + 6px)",top:isSm?"calc(100% + 6px)":"auto",right:0,minWidth:200,padding:6,zIndex:100,boxShadow:"0 8px 30px rgba(0,0,0,.18)"}}>
+        <div className="card" style={{position:"absolute",bottom:isSm?"auto":"calc(100% + 6px)",top:isSm?"calc(100% + 6px)":"auto",right:0,minWidth:220,maxWidth:320,padding:6,zIndex:100,boxShadow:"0 8px 30px rgba(0,0,0,.18)"}}>
+          <div style={{padding:"8px 10px 10px",borderBottom:"1px solid var(--line)",marginBottom:4}}>
+            <div className="sm" style={{fontWeight:600}}>{user.display_name}</div>
+            <div className="faint tiny">{roleLabel(role, roleLabels)}</div>
+            <div className="faint tiny" style={{marginTop:8,textTransform:"uppercase",letterSpacing:".04em"}}>กลุ่มงานที่สังกัด</div>
+            {(user.member_groups || []).length > 0
+              ? (user.member_groups || []).map(g => (
+                  <div key={g.name} className="vcenter sm" style={{gap:6,marginTop:4}}>
+                    <Icon name="users" style={{width:14,height:14,color:"var(--maroon)",flexShrink:0}}/>
+                    <span>{g.name}</span>
+                    {g.leader && <span className="badge badge-maroon" style={{fontSize:10}}>หัวหน้ากลุ่ม</span>}
+                  </div>
+                ))
+              : <div className="faint sm" style={{marginTop:4}}>— ยังไม่ได้สังกัดกลุ่ม —</div>}
+          </div>
           {Array.isArray(user.roles) && user.roles.length > 1 && (
             <>
               <div className="faint tiny" style={{padding:"6px 10px 4px",textTransform:"uppercase",letterSpacing:".04em"}}>ใช้งานในบทบาท</div>
