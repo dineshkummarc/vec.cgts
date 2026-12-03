@@ -2535,7 +2535,7 @@ function ImportDocument({ back }) {
   const [nextId,  setNextId]  = useState('');
 
   React.useEffect(() => {
-    api.getLookups('group_name').then(setGroups).catch(()=>{});
+    api.getGroups().then(setGroups).catch(()=>{});
     api.getChannelTypes().then(rows=>setChannelTypes(rows.filter(r=>r.name!=='อื่น ๆ'))).catch(()=>{});
     api.getNextCaseId().then(r=>setNextId(r.next_case_id||'')).catch(()=>{});
   }, []);

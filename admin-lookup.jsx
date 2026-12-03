@@ -3,8 +3,7 @@
    ============================================================ */
 
 const LOOKUP_CATS = [
-  { cat: 'group_name', label: 'ชื่อกลุ่มงาน',  icon: 'users',
-    desc: 'ใช้เป็นตัวเลือกกลุ่มงานในฟอร์มผู้ใช้และนิติกร' },
+  // ชื่อกลุ่มงาน: ย้ายไปจัดการที่หน้า "จัดการกลุ่ม" (ตาราง groups) เป็นแหล่งเดียว
   { cat: 'job_title',  label: 'ชื่อตำแหน่ง',   icon: 'gavel',
     desc: 'ใช้เป็นตัวเลือกตำแหน่งงานในฟอร์มผู้ใช้และนิติกร' },
   { cat: 'order_template', label: 'ข้อสั่งการ', icon: 'flag',
@@ -220,7 +219,7 @@ function LookupManagePage() {
 
   return (
     <div className="fade-in">
-      <PageHead title="จัดการรายการอ้างอิง" sub="ชื่อกลุ่มงาน และ ชื่อตำแหน่ง ที่ใช้เป็นตัวเลือก dropdown ในฟอร์มต่าง ๆ">
+      <PageHead title="จัดการรายการอ้างอิง" sub="ชื่อตำแหน่ง ข้อสั่งการ และหน่วยงานภายนอก ที่ใช้เป็นตัวเลือก dropdown ในฟอร์มต่าง ๆ">
         <button className="btn btn-outline" onClick={doExport} disabled={exporting}>
           <Icon name="download" style={{width:15,height:15}}/>
           {exporting ? 'กำลังส่งออก…' : 'ส่งออก ZIP'}
@@ -231,7 +230,7 @@ function LookupManagePage() {
       </PageHead>
       <div className="notice notice-info" style={{marginBottom:18}}>
         <Icon name="info"/>
-        <div>รายการที่เพิ่มที่นี่จะปรากฏเป็นตัวเลือกในฟอร์มเพิ่ม/แก้ไข <b>ผู้ใช้งาน</b> และ <b>บุคลากร</b> ทันที</div>
+        <div>รายการที่เพิ่มที่นี่จะปรากฏเป็นตัวเลือกในฟอร์มเพิ่ม/แก้ไข <b>ผู้ใช้งาน</b> และ <b>บุคลากร</b> ทันที · <b>ชื่อกลุ่มงาน</b> เพิ่ม/แก้ไขได้ที่เมนู <b>"จัดการกลุ่ม"</b> (ใช้เป็นตัวเลือกกลุ่มงานในทุกฟอร์ม)</div>
       </div>
       <div style={{display:'flex',gap:20,flexWrap:'wrap',alignItems:'flex-start'}}>
         {LOOKUP_CATS.map(c => <LookupSection key={c.cat + reloadKey} {...c}/>)}

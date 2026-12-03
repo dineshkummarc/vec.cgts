@@ -60,6 +60,18 @@ if ($method === 'GET') {
     $subCat = trim($_GET['sub_cat'] ?? '');
     if (!in_array($cat, $VALID_CATS)) err('category ไม่ถูกต้อง', 400);
 
+    // ชื่อกลุ่มงาน: ใช้ตาราง groups (หน้า "จัดการกลุ่ม") เป็นแหล่งเดียว ให้ทุกฟอร์มตรงกัน
+    if ($cat === 'group_name') {
+        try {
+            $rows = $db->query("SELECT id, name, NULL AS sub_category, 0 AS sort_order FROM `groups` ORDER BY name")->fetchAll();
+            if ($rows) json_out($rows);
+        } catch (Throwable) {}
+        $stmt = $db->prepare("SELECT MIN(id) AS id, name, NULL AS sub_category, MIN(sort_order) AS sort_order FROM lookup_items
+                               WHERE category='group_name' AND active=1 GROUP BY name ORDER BY MIN(sort_order), name");
+        $stmt->execute();
+        json_out($stmt->fetchAll());
+    }
+
     if ($subCat !== '') {
         $stmt = $db->prepare(
             "SELECT id, name, sub_category, sort_order FROM lookup_items
@@ -102,11 +114,10 @@ if ($method === 'POST' && ($_GET['action'] ?? '') === 'import') {
         err('lookups.json ไม่ถูกต้อง');
 
     global $VALID_CATS;
-    $stmt = $db->prepare(
-        "INSERT INTO lookup_items (category, name, sort_order, active)
-         VALUES (?,?,?,?)
-         ON DUPLICATE KEY UPDATE sort_order=VALUES(sort_order), active=VALUES(active)"
-    );
+    // ไม่มี unique key ในตาราง → ตรวจเองก่อน (เดิมใช้ ON DUPLICATE KEY ทำให้นำเข้าซ้ำทุกครั้ง)
+    $find = $db->prepare("SELECT id FROM lookup_items WHERE category=? AND name=? AND (sub_category IS NULL OR sub_category='') ORDER BY id LIMIT 1");
+    $upd  = $db->prepare("UPDATE lookup_items SET sort_order=?, active=? WHERE id=?");
+    $stmt = $db->prepare("INSERT INTO lookup_items (category, name, sort_order, active) VALUES (?,?,?,?)");
 
     $imported = 0; $skipped = 0; $errors = [];
 
@@ -116,12 +127,14 @@ if ($method === 'POST' && ($_GET['action'] ?? '') === 'import') {
         foreach ($items as $idx => $item) {
             $name = trim($item['name'] ?? '');
             if (!$name) { $skipped++; continue; }
+            if ($cat === 'group_name') { $skipped++; continue; } // ชื่อกลุ่มงานจัดการที่ "จัดการกลุ่ม"
             try {
-                $stmt->execute([
-                    $cat, $name,
-                    (int)($item['sort_order'] ?? 0),
-                    isset($item['active']) ? (int)$item['active'] : 1,
-                ]);
+                $sort   = (int)($item['sort_order'] ?? 0);
+                $active = isset($item['active']) ? (int)$item['active'] : 1;
+                $find->execute([$cat, $name]);
+                $exId = $find->fetchColumn();
+                if ($exId) $upd->execute([$sort, $active, $exId]);
+                else       $stmt->execute([$cat, $name, $sort, $active]);
                 $imported++;
             } catch (PDOException $e) {
                 $errors[] = "{$cat}/{$name}: " . $e->getMessage();
