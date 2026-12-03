@@ -468,10 +468,12 @@ CREATE TABLE IF NOT EXISTS circulars (
   channel     VARCHAR(200) DEFAULT NULL,   -- ประเภทหน่วยงาน — หน่วยงานที่ส่ง
   agency      VARCHAR(200) DEFAULT NULL,
   priority    VARCHAR(20)  NOT NULL DEFAULT 'ปกติ',
+  case_id     VARCHAR(20)  DEFAULT NULL,   -- เวียนจากสำนวนที่นำเข้าแล้ว (ทุกคนเปิดดูสำนวนนี้ได้)
   created_by  INT          DEFAULT NULL,
   created_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   KEY idx_circ_created (created_at),
+  KEY idx_circ_case (case_id),
   CONSTRAINT fk_circ_creator FOREIGN KEY (created_by) REFERENCES users (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 

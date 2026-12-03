@@ -56,6 +56,13 @@ function buildCase(array $row, PDO $db): array {
     $fs->execute([$row['id']]);
     $row['files'] = $fs->fetchAll();
 
+    // เวียนหนังสือแล้วหรือยัง (circulars.case_id อาจยังไม่ได้ migrate)
+    try {
+        $ci = $db->prepare('SELECT id FROM circulars WHERE case_id = ? ORDER BY id LIMIT 1');
+        $ci->execute([$row['id']]);
+        $row['circular_id'] = ($v = $ci->fetchColumn()) ? (int)$v : null;
+    } catch (Throwable) { $row['circular_id'] = null; }
+
     // กลุ่มที่ผู้บริหารมอบหมาย — ใช้ assigned_group ถ้ามี
     // ถ้ายังว่าง (เรื่องเก่า / ยังไม่ได้ migrate) → ดึงจาก proposal ที่อนุมัติล่าสุด
     $assignedGroup = $row['assigned_group'] ?? null;

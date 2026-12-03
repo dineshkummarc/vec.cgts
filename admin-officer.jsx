@@ -1357,6 +1357,63 @@ function DeleteCaseModal({ c, onDeleted, onClose }) {
   );
 }
 
+/* ---- ยืนยันก่อนเวียนหนังสือจากสำนวน (แจ้งเตือนผู้ใช้ทุกคน) ---- */
+function CirculateCaseModal({ c, onClose, onDone }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr]   = useState("");
+  const [result, setResult] = useState(null);
+  const secret = c.cls && c.cls !== 'public';
+  const go = async () => {
+    setBusy(true); setErr("");
+    try { const r = await api.createCircular({ case_id: c.id }); setResult(r); }
+    catch (e) { setErr(e.message || "เกิดข้อผิดพลาด"); }
+    setBusy(false);
+  };
+  const rows = [
+    ['รหัสสำนวน', <b className="code">{c.id}</b>],
+    ['หัวข้อเรื่อง', <b>{c.subject}</b>],
+    ['ช่องทาง / หน่วยงานที่ส่ง', c.channel || '—'],
+    ['หน่วยงานที่เกี่ยวข้อง', c.agency || '—'],
+    ['ระดับความเร่งด่วน', c.priority || 'ปกติ'],
+    ['ชั้นความลับ', (CLASS[c.cls] || CLASS.public).l],
+    ['ไฟล์แนบ', (c.files || []).length ? (c.files || []).map(f => <div key={f.id || f.sn} className="sm">{f.n}</div>) : <span className="faint">ไม่มี</span>],
+    ['ผู้รับ', <b>ผู้ใช้ทุกคนในระบบ</b>],
+  ];
+  return (
+    <div className="overlay">
+      <div className="modal" style={{maxWidth:620}}>
+        <div className="modal-h">
+          <div className="vcenter" style={{gap:8}}><Icon name="send" style={{width:18,height:18,color:'var(--maroon)'}}/>
+            <h3 style={{fontSize:17}}>{result ? 'เวียนหนังสือเรียบร้อย' : 'ยืนยันเวียนหนังสือเรื่องนี้'}</h3></div>
+          <button className="icon-btn" disabled={busy} onClick={result ? () => onDone(result) : onClose}><Icon name="x"/></button>
+        </div>
+        <div className="modal-b" style={{display:'flex',flexDirection:'column',gap:14}}>
+          {result ? (
+            <div className="notice notice-ok"><Icon name="checkCircle"/><div>แจ้งเตือนผู้ใช้ {result.notified} คนแล้ว · ทุกคนเปิดดูเรื่องนี้ได้ที่เมนู "หนังสือเวียน"</div></div>
+          ) : <>
+            <div className="notice notice-warn"><Icon name="send"/><div>ระบบจะส่งแจ้งเตือนถึง<b>ผู้ใช้ทุกคน</b> และทุกคนเปิดดูรายละเอียดและไฟล์แนบของเรื่องนี้ได้ · เวียนได้ครั้งเดียวต่อเรื่อง</div></div>
+            {secret && <div className="notice notice-err"><Icon name="lock"/><div>เรื่องนี้เป็นชั้น<b>{(CLASS[c.cls] || CLASS.public).l}</b> — การเวียนจะเปิดเผยให้ผู้ใช้ทุกคนเห็น กรุณาตรวจสอบก่อนยืนยัน</div></div>}
+            <table className="table" style={{fontSize:14}}><tbody>
+              {rows.map(([k, v]) => <tr key={k}><td className="muted" style={{width:'36%',verticalAlign:'top'}}>{k}</td><td style={{wordBreak:'break-word'}}>{v}</td></tr>)}
+            </tbody></table>
+            {err && <div className="notice notice-err"><Icon name="alert"/><div>{err}</div></div>}
+          </>}
+        </div>
+        <div className="modal-f">
+          {result
+            ? <button className="btn btn-primary" onClick={() => onDone(result)}>ปิด</button>
+            : <>
+                <button className="btn btn-ghost" disabled={busy} onClick={onClose}>ยกเลิก</button>
+                <button className="btn btn-primary" disabled={busy} onClick={go}>
+                  <Icon name="send" style={{width:15,height:15}}/> {busy ? 'กำลังเวียน…' : 'ยืนยันเวียนหนังสือ'}
+                </button>
+              </>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser, onCaseDeleted, onRefresh, onOpenCase }) {
   const [c, setC] = useState(() => cases.find(x=>x.id===cid) || null);
   const [tab, setTab] = useState("memos");
@@ -1365,6 +1422,7 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
   const [sendLawyer, setSendLawyer] = useState(false);
   const [forwardGroup, setForwardGroup] = useState(false);
   const [showDelete, setShowDelete] = useState(false);
+  const [showCirculate, setShowCirculate] = useState(false);
   const [showPropose, setShowPropose] = useState(false);
   const [markingAssign, setMarkingAssign] = useState(false);
   const [showAssignDone, setShowAssignDone] = useState(false);
@@ -1504,6 +1562,11 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
               <Icon name="checkCircle" style={{width:16,height:16}}/> มอบหมายผู้ดำเนินการ
             </button>);
           })()}
+          {c.circular_id
+            ? <span className="badge badge-ok" title="เวียนหนังสือเรื่องนี้แล้ว — ผู้ใช้ทุกคนเปิดดูได้ที่เมนูหนังสือเวียน"><Icon name="send" style={{width:12,height:12}}/> เวียนหนังสือแล้ว</span>
+            : <button className="btn btn-outline" onClick={()=>setShowCirculate(true)} title="แจ้งเตือนผู้ใช้ทุกคนให้เข้ามาดูเรื่องนี้">
+                <Icon name="send" style={{width:15,height:15}}/> เวียนหนังสือเรื่องนี้
+              </button>}
           {role==="admin" &&
             <button className="btn btn-outline" style={{color:'var(--danger)',borderColor:'var(--danger)'}}
               onClick={()=>setShowDelete(true)}>
@@ -1867,6 +1930,8 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
           const fresh = await api.getCase(c.id); setC(fresh); bumpMemos();
           if (onRefresh) onRefresh();
         }}/>}
+      {showCirculate && <CirculateCaseModal c={c} onClose={()=>setShowCirculate(false)}
+        onDone={(res)=>{ setShowCirculate(false); setC(x=>({...x, circular_id:res.id})); }}/>}
       {showDelete && <DeleteCaseModal c={c} onClose={()=>setShowDelete(false)} onDeleted={(id)=>{
         setShowDelete(false);
         if (onCaseDeleted) onCaseDeleted(id);

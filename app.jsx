@@ -1016,7 +1016,7 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
   } else if (view === "import") {
     content = <ImportDocument back={()=>{ setView("dashboard"); refreshCases(); }}/>;
   } else if (view === "circulars") {
-    content = <CircularsPage user={user} openId={circOpenId} onOpened={() => setCircOpenId(null)} onChanged={loadCircUnread}/>;
+    content = <CircularsPage user={user} openId={circOpenId} onOpened={() => setCircOpenId(null)} onChanged={loadCircUnread} openCase={openCase}/>;
   } else if (view === "vault") {
     content = <VaultPage cases={cases} openCase={openCase} refresh={refreshCases}/>;
   } else if (view === "reports") {
@@ -1163,7 +1163,7 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
 
 /* ---------------- คลังสำนวน & ไฟล์ ---------------- */
 /* ---------------- หนังสือเวียน (ทุกคนเปิดอ่านได้) ---------------- */
-function CircularsPage({ user, openId, onOpened, onChanged }) {
+function CircularsPage({ user, openId, onOpened, onChanged, openCase }) {
   const [data, setData]   = useState(null);
   const [err, setErr]     = useState("");
   const [q, setQ]         = useState("");
@@ -1221,6 +1221,7 @@ function CircularsPage({ user, openId, onOpened, onChanged }) {
                 <div className="vcenter" style={{gap:8}}>
                   <span style={{fontWeight:c.my_read_at ? 500 : 700,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{c.subject}</span>
                   {prioBadge(c.priority)}
+                  {c.case_id && <span className="badge badge-maroon" style={{fontSize:11}}>สำนวน {c.case_id}</span>}
                 </div>
                 <div className="tiny faint">
                   {[c.channel, c.agency].filter(Boolean).join(' · ')}{(c.channel || c.agency) ? ' · ' : ''}
@@ -1229,7 +1230,7 @@ function CircularsPage({ user, openId, onOpened, onChanged }) {
               </div>
             </div>
             <div className="vcenter tiny faint" style={{gap:12,flexShrink:0}}>
-              {Number(c.file_count) > 0 && <span className="vcenter" style={{gap:4}}><Icon name="file" style={{width:13,height:13}}/>{c.file_count}</span>}
+              {(Number(c.file_count) + Number(c.case_file_count || 0)) > 0 && <span className="vcenter" style={{gap:4}}><Icon name="file" style={{width:13,height:13}}/>{Number(c.file_count) + Number(c.case_file_count || 0)}</span>}
               <span title="จำนวนผู้อ่าน" className="vcenter" style={{gap:4}}><Icon name="eye" style={{width:13,height:13}}/>{c.read_count}/{data.recipients}</span>
               {loadingId === c.id && <span>…</span>}
             </div>
@@ -1256,14 +1257,23 @@ function CircularsPage({ user, openId, onOpened, onChanged }) {
                   {detail.agency && <tr><td className="muted">หน่วยงาน/สถานศึกษาที่เกี่ยวข้อง</td><td>{detail.agency}</td></tr>}
                 </tbody></table>
               )}
+              {detail.case && (
+                <div className="vcenter between" style={{gap:10,padding:"10px 12px",background:"var(--surface-2)",borderRadius:8}}>
+                  <div className="sm">เวียนจากสำนวน <b className="code">{detail.case.id}</b></div>
+                  {openCase && <button className="btn btn-outline btn-sm" onClick={()=>{ setDetail(null); openCase(detail.case.id); }}>
+                    <Icon name="eye" style={{width:14,height:14}}/> เปิดดูสำนวน</button>}
+                </div>
+              )}
               {detail.detail && <div style={{whiteSpace:"pre-wrap",lineHeight:1.7,wordBreak:"break-word"}}>{detail.detail}</div>}
               <div>
-                <div className="sm" style={{fontWeight:600,marginBottom:6}}>ไฟล์แนบ ({detail.files.length})</div>
-                {detail.files.length === 0 && <div className="faint sm">ไม่มีไฟล์แนบ</div>}
-                {detail.files.map(f => {
-                  const url = (window.__APP_BASE__ || '') + '/api/file.php?circular=' + encodeURIComponent(f.sn);
+                {(() => { const all = [...detail.files.map(f => ({...f, kind:'circular'})), ...((detail.case && detail.case.files) || []).map(f => ({...f, kind:'case'}))];
+                return <>
+                <div className="sm" style={{fontWeight:600,marginBottom:6}}>ไฟล์แนบ ({all.length})</div>
+                {all.length === 0 && <div className="faint sm">ไม่มีไฟล์แนบ</div>}
+                {all.map(f => {
+                  const url = (window.__APP_BASE__ || '') + '/api/file.php?' + f.kind + '=' + encodeURIComponent(f.sn);
                   return (
-                    <div key={f.id} className="vcenter between" style={{gap:8,padding:"8px 10px",border:"1px solid var(--line)",borderRadius:8,marginBottom:6}}>
+                    <div key={f.kind + f.id} className="vcenter between" style={{gap:8,padding:"8px 10px",border:"1px solid var(--line)",borderRadius:8,marginBottom:6}}>
                       <div className="vcenter" style={{gap:8,minWidth:0}}><Icon name="file" style={{width:16,height:16,color:"var(--maroon)",flexShrink:0}}/>
                         <span className="sm" style={{overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{f.n}</span><span className="tiny faint">{f.s}</span></div>
                       <div className="vcenter" style={{gap:4}}>
@@ -1273,6 +1283,7 @@ function CircularsPage({ user, openId, onOpened, onChanged }) {
                     </div>
                   );
                 })}
+                </>; })()}
               </div>
               <details>
                 <summary className="sm" style={{cursor:"pointer",fontWeight:600}}>ผู้อ่านแล้ว {detail.readers.length}/{detail.recipients} คน</summary>

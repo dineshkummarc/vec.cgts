@@ -6,6 +6,7 @@
  *   GET    ?id=         รายละเอียด + ไฟล์แนบ + รายชื่อผู้อ่าน — บันทึกว่าฉันอ่านแล้ว
  *   POST   {subject, detail?, channel?, agency?, priority?, tmp_files?[]}
  *                       เวียนหนังสือ → แจ้งเตือนผู้ใช้ที่เปิดใช้งานทุกคน
+ *   POST   {case_id}    เวียนสำนวนที่นำเข้าแล้ว (ใช้หัวข้อ/รายละเอียด/ไฟล์ของสำนวน) — เวียนได้ครั้งเดียวต่อสำนวน
  *   DELETE ?id=         ลบ (ผู้เวียนหรือ admin)
  *
  * ไฟล์แนบเสิร์ฟผ่าน api/file.php?circular=<stored_name>
@@ -20,6 +21,8 @@ $me     = (int)$actor['id'];
 
 if (!(bool)$db->query("SHOW TABLES LIKE 'circulars'")->fetchColumn())
     err('ฐานข้อมูลยังไม่รองรับหนังสือเวียน — กรุณาอัปเดตโครงสร้างฐานข้อมูลที่หน้าตั้งค่าระบบ', 409);
+
+$HAS_CASE_COL = in_array('case_id', $db->query("SHOW COLUMNS FROM circulars")->fetchAll(PDO::FETCH_COLUMN), true);
 
 function circ_files(PDO $db, int $cid): array {
     $st = $db->prepare('SELECT id, filename AS n, stored_name AS sn, size_label AS s FROM circular_files WHERE circular_id = ? ORDER BY id');
@@ -44,6 +47,17 @@ if ($method === 'GET' && $id) {
     $rd = $db->prepare('SELECT u.id, u.display_name, r.read_at FROM circular_reads r JOIN users u ON u.id = r.user_id WHERE r.circular_id = ? ORDER BY r.read_at');
     $rd->execute([$id]);
     $c['files']      = circ_files($db, $id);
+    $c['case']       = null;
+    if (!empty($c['case_id'])) {   // ไฟล์ของสำนวนที่เวียน (เปิดผ่าน file.php?case=)
+        $cs = $db->prepare('SELECT id, subject, status, cls FROM cases WHERE id = ?');
+        $cs->execute([$c['case_id']]);
+        if ($case = $cs->fetch()) {
+            $cf = $db->prepare('SELECT id, filename AS n, stored_name AS sn, size_label AS s FROM case_files WHERE case_id = ? ORDER BY id');
+            $cf->execute([$case['id']]);
+            $case['files'] = $cf->fetchAll();
+            $c['case'] = $case;
+        }
+    }
     $c['readers']    = $rd->fetchAll();
     $c['recipients'] = (int)$db->query('SELECT COUNT(*) FROM users WHERE active = 1')->fetchColumn();
     $c['can_delete'] = $actor['role'] === 'admin' || (int)$c['created_by'] === $me;
@@ -54,7 +68,8 @@ if ($method === 'GET' && $id) {
 /* ---------- รายการ ---------- */
 if ($method === 'GET') {
     $st = $db->prepare(
-        "SELECT c.id, c.subject, c.channel, c.agency, c.priority, c.created_by, c.created_at,
+        "SELECT c.id, c.subject, c.channel, c.agency, c.priority, c.created_by, c.created_at, " . ($HAS_CASE_COL ? 'c.case_id' : 'NULL AS case_id') . ",
+                (SELECT COUNT(*) FROM case_files cf WHERE " . ($HAS_CASE_COL ? 'cf.case_id = c.case_id' : '0') . ") AS case_file_count,
                 u.display_name AS created_by_name,
                 (SELECT COUNT(*) FROM circular_files f WHERE f.circular_id = c.id) AS file_count,
                 (SELECT COUNT(*) FROM circular_reads r WHERE r.circular_id = c.id) AS read_count,
@@ -73,6 +88,28 @@ if ($method === 'GET') {
 /* ---------- เวียนหนังสือ ---------- */
 if ($method === 'POST') {
     $b = json_decode(file_get_contents('php://input'), true) ?? [];
+    $caseId = trim((string)($b['case_id'] ?? ''));
+    if ($caseId !== '') {
+        if (!$HAS_CASE_COL) err('ฐานข้อมูลยังไม่รองรับการเวียนสำนวน — กรุณาอัปเดตโครงสร้างฐานข้อมูลที่หน้าตั้งค่าระบบ', 409);
+        $cs = $db->prepare('SELECT id, subject, detail, channel, agency, priority, assignee_id, lawyer_id, created_by FROM cases WHERE id = ?');
+        $cs->execute([$caseId]);
+        $case = $cs->fetch();
+        if (!$case) err('ไม่พบสำนวน', 404);
+        // เจ้าหน้าที่/ธุรการ: เวียนได้เฉพาะเรื่องที่ตัวเองเห็น (รับผิดชอบ หรือเป็นผู้นำเข้า) — ตรงกับตัวกรองใน cases.php
+        if (in_array($actor['role'], ['officer', 'secretary', 'clerk'], true)) {
+            $oid = $db->prepare('SELECT officer_id FROM users WHERE id = ?');
+            $oid->execute([$me]);
+            $myOfficer = (string)($oid->fetchColumn() ?: '');
+            $mine = (int)$case['created_by'] === $me
+                 || ($myOfficer !== '' && in_array($myOfficer, [(string)$case['assignee_id'], (string)$case['lawyer_id']], true));
+            if (!$mine) err('เวียนได้เฉพาะเรื่องที่อยู่ในความรับผิดชอบของท่าน', 403);
+        }
+        $ex = $db->prepare('SELECT id FROM circulars WHERE case_id = ? LIMIT 1');
+        $ex->execute([$caseId]);
+        if ($ex->fetchColumn()) err('สำนวนนี้เวียนหนังสือแล้ว', 409);
+        $b = ['subject' => $b['subject'] ?? $case['subject'], 'detail' => $b['detail'] ?? $case['detail'],
+              'channel' => $case['channel'], 'agency' => $case['agency'], 'priority' => $case['priority'], 'tmp_files' => []];
+    }
     $subject = trim((string)($b['subject'] ?? ''));
     if ($subject === '') err('กรุณาระบุหัวข้อเรื่อง');
     if (mb_strlen($subject) > 300) err('หัวข้อเรื่องยาวเกิน 300 ตัวอักษร');
@@ -80,11 +117,16 @@ if ($method === 'POST') {
 
     $db->beginTransaction();
     try {
-        $db->prepare('INSERT INTO circulars (subject, detail, channel, agency, priority, created_by) VALUES (?,?,?,?,?,?)')
-           ->execute([$subject, trim((string)($b['detail'] ?? '')) ?: null,
-                      mb_substr(trim((string)($b['channel'] ?? '')), 0, 200) ?: null,
-                      mb_substr(trim((string)($b['agency'] ?? '')), 0, 200) ?: null,
-                      $priority, $me]);
+        $vals = [$subject, trim((string)($b['detail'] ?? '')) ?: null,
+                 mb_substr(trim((string)($b['channel'] ?? '')), 0, 200) ?: null,
+                 mb_substr(trim((string)($b['agency'] ?? '')), 0, 200) ?: null,
+                 $priority, $me];
+        if ($caseId !== '') {
+            $db->prepare('INSERT INTO circulars (subject, detail, channel, agency, priority, created_by, case_id) VALUES (?,?,?,?,?,?,?)')
+               ->execute([...$vals, $caseId]);
+        } else {
+            $db->prepare('INSERT INTO circulars (subject, detail, channel, agency, priority, created_by) VALUES (?,?,?,?,?,?)')->execute($vals);
+        }
         $cid = (int)$db->lastInsertId();
 
         // ย้ายไฟล์จาก uploads/tmp (อัปโหลดผ่าน upload_tmp.php) → uploads/
@@ -111,7 +153,7 @@ if ($method === 'POST') {
         if ($db->inTransaction()) $db->rollBack();
         err('เวียนหนังสือไม่สำเร็จ: ' . $e->getMessage(), 500);
     }
-    audit('circular_create', (string)$cid, "แจ้งเตือน {$notified} คน: " . mb_substr($subject, 0, 100));
+    audit('circular_create', (string)$cid, ($caseId !== '' ? "สำนวน {$caseId} · " : '') . "แจ้งเตือน {$notified} คน: " . mb_substr($subject, 0, 100));
     json_out(['ok' => true, 'id' => $cid, 'notified' => $notified], 201);
 }
 
