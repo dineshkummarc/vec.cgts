@@ -566,7 +566,7 @@ function AiFormAssistModal({ spec, providers, onClose }) {
       let context = spec.context;
       if (typeof context === 'function') context = await context();
       const r = await aiApi.form({ provider_id: sel.provider_id, model: sel.model, form: aiFormPayload(spec),
-        values: spec.values || {}, context: context || '', input });
+        values: spec.values || {}, context: context || '', input, files: (spec.files || []).slice(0, 8) });
       const vals = {};
       for (const f of spec.fields) {
         const v = aiCoerce(f, (r.values || {})[f.key]);

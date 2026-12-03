@@ -98,7 +98,16 @@ if ($mode === 'form') {
     $user = "ค่าปัจจุบันในแบบฟอร์ม:\n" . $clip((object)($body['values'] ?? []), 4000)
           . (!empty($body['context']) ? "\n\nบริบทเพิ่มเติม:\n" . $clip($body['context'], 12000) : '')
           . "\n\nข้อความ/คำขอจากผู้ใช้:\n" . ($clip(trim((string)($body['input'] ?? '')), 15000) ?: '(ไม่มี — ให้เสนอจากบริบทและค่าปัจจุบัน)');
-    $r = ai_chat_call($prov, $apiKey, $model, [['role' => 'system', 'content' => $sys], ['role' => 'user', 'content' => $user]], [], ['temperature' => 0.2]);
+    $att = ai_read_attachments((array)($body['files'] ?? []), $prov);
+    if ($att['text'] !== '') $user .= "\n\nเนื้อหาจากไฟล์แนบ (อ่านแล้ววิเคราะห์ประกอบการเสนอค่า):\n" . $att['text'];
+    $userMsg = ['role' => 'user', 'content' => $att['images'] ? array_merge([['type' => 'text', 'text' => $user]], $att['images']) : $user];
+    $r = ai_chat_call($prov, $apiKey, $model, [['role' => 'system', 'content' => $sys], $userMsg], [], ['temperature' => 0.2]);
+    if (!$r['ok'] && $att['images']) {
+        // โมเดลอาจไม่รองรับรูปภาพ — ลองใหม่แบบข้อความล้วน
+        $r = ai_chat_call($prov, $apiKey, $model, [['role' => 'system', 'content' => $sys],
+            ['role' => 'user', 'content' => $user . "\n\n(หมายเหตุ: โมเดลนี้อ่านรูปภาพ/PDF สแกนไม่ได้ — วิเคราะห์จากข้อความเท่านั้น)"]], [], ['temperature' => 0.2]);
+        if ($r['ok']) $r['no_vision'] = true;
+    }
     audit('ai_form_assist', (string)$prov['id'], $clip(($form['id'] ?? '') . ' model=' . $model . ($r['ok'] ? '' : ' fail'), 250));
     if (!$r['ok']) err('เรียก AI ไม่สำเร็จ: ' . $r['error'], 502);
     $j = ai_extract_json($r['message']['content']);

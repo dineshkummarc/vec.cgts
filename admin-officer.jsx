@@ -3098,7 +3098,8 @@ function ImportDocument({ back }) {
     for (const file of files) {
       try {
         const res = await api.uploadTmpFile(file);
-        setD(s=>({...s, files:[...s.files, {n:res.orig, s:res.size, tmp:res.tmp}]}));
+        const prev = /^image\//.test(file.type) ? URL.createObjectURL(file) : null;
+        setD(s=>({...s, files:[...s.files, {n:res.orig, s:res.size, tmp:res.tmp, prev}]}));
       } catch(err) { setUploadErr(err.message); }
     }
     setUploading(false);
@@ -3168,15 +3169,14 @@ function ImportDocument({ back }) {
   );
 
   const STEPS = [
-    { k:"source",  l:"ข้อมูลหนังสือ",   ic:"inbox",     sub:"เลขหนังสือเดิม ต้นทาง ความเร่งด่วน" },
+    { k:"source",  l:"ข้อมูลหนังสือ",   ic:"inbox",     sub:"แนบไฟล์ เลขหนังสือเดิม ต้นทาง" },
     { k:"content", l:"รายละเอียดเรื่อง", ic:"file",  sub:"หัวข้อ กลุ่มงาน เนื้อหา" },
-    { k:"files",   l:"เอกสารแนบ",       ic:"paperclip", sub:"สำเนาเอกสาร" },
     { k:"person",  l:"ผู้ร้อง & บันทึก", ic:"user",      sub:"ต้นเรื่อง (ถ้ามี) แล้วบันทึก" },
   ];
   // ขั้นที่กรอกครบแล้ว (ใช้กำหนดว่ากดไปขั้นถัดไป / คลิกหัวขั้นได้หรือไม่)
-  const stepOk = [!!channelTypeFinal, !!(d.subject.trim() && d.group), true, true];
+  const stepOk = [!!channelTypeFinal, !!(d.subject.trim() && d.group), true];
   const canGo = (i) => stepOk.slice(0, i).every(Boolean);
-  const stepMsg = ["กรุณาเลือกประเภทหน่วยงาน", "กรุณาระบุหัวข้อเรื่องและกลุ่มงาน", "", ""][step];
+  const stepMsg = ["กรุณาเลือกประเภทหน่วยงาน", "กรุณาระบุหัวข้อเรื่องและกลุ่มงาน", ""][step];
   const last = STEPS.length - 1;
 
   return (
@@ -3215,12 +3215,34 @@ function ImportDocument({ back }) {
           <div className="vcenter" style={{gap:8,flexWrap:"wrap"}}>
             <AiAssistButton id="import_document" title="นำเข้าเรื่องจากเอกสาร (ลงทะเบียนหนังสือ / เวียนหนังสือ)" fields={aiFields} values={{...d, files:undefined}} apply={aiApply}
               inputHint="วางข้อความจากหนังสือราชการ (เช่น คัดลอกจาก PDF) หรือพูดสรุปเนื้อหา — AI จะเสนอหัวข้อ กลุ่มงาน ความเร่งด่วน ชั้นความลับ และรายละเอียด"
-              context={d.files.length ? "ไฟล์แนบ: " + d.files.map(f=>f.n).join(", ") : ""}/>
+              context={d.files.length ? "ไฟล์แนบ: " + d.files.map(f=>f.n).join(", ") : ""}
+              files={d.files.map(f => ({ tmp: f.tmp, name: f.n }))}/>
             {nextId && <span className="badge" title="รหัสเรื่องที่จะได้รับเมื่อลงทะเบียน"><Icon name="hash" style={{width:12,height:12}}/> <span style={{fontFamily:"monospace",fontWeight:700,letterSpacing:".04em"}}>{nextId}</span></span>}
           </div>
         </div>
 
         {/* ── ขั้น 1: ข้อมูลหนังสือ ── */}
+        {step === 0 && <>
+          {/* ── เอกสารแนบ (แนบตั้งแต่ขั้นแรก ให้ AI อ่านวิเคราะห์ได้) ── */}
+        <>
+          <input type="file" ref={fileRef} style={{display:"none"}} multiple accept=".pdf,.jpg,.jpeg,.png,.gif,.webp,.bmp,.docx,.xlsx,image/*" onChange={handleFiles}/>
+          <div className="dropzone" onClick={()=>fileRef.current.click()} style={{cursor:"pointer"}}>
+            <Icon name="paperclip" style={{width:22,height:22,color:"var(--maroon)",margin:"0 auto 6px"}}/>
+            <div style={{fontWeight:600,fontSize:14}}>{uploading ? "กำลังอัปโหลด…" : "คลิกเพื่อแนบไฟล์หนังสือ / รูปภาพเอกสาร"}</div>
+            <div className="tiny muted" style={{marginTop:4}}>PDF, รูปภาพ (JPG, PNG, GIF, WEBP), DOCX, XLSX — ไม่เกิน {maxUploadLabel()} ต่อไฟล์ · แนบแล้วกด "AI ช่วยกรอก" ให้ AI อ่านไฟล์และเสนอข้อมูลได้</div>
+          </div>
+          {uploadErr && <div className="notice notice-warn" style={{margin:0}}><Icon name="alert"/><div>{uploadErr}</div></div>}
+          {d.files.map((f,i)=>(
+            <div key={i} className="file-row" style={{marginTop:0}}>
+              {f.prev ? <img src={f.prev} alt="" style={{width:40,height:40,objectFit:"cover",borderRadius:6,border:"1px solid var(--line)"}}/> : <Icon name="file" style={{width:17,height:17,color:"var(--maroon)"}}/>}
+              <span style={{fontWeight:500,flex:1}}>{f.n}</span>
+              <span className="fmeta">{f.s}</span>
+              <button className="btn btn-ghost btn-sm" style={{padding:"2px 6px"}} onClick={()=>setD(s=>({...s,files:s.files.filter((_,j)=>j!==i)}))}>✕</button>
+            </div>
+          ))}
+        </>}
+
+        </>}
         {step === 0 && <>
           <div className="field"><label>เลขหนังสือเดิม <span className="faint" style={{fontWeight:400}}>(ไม่บังคับ)</span></label>
             <input className="input" value={d.origNo} onChange={e=>set("origNo",e.target.value)} placeholder="เช่น ศธ 0601/1234 — เลขทะเบียนเดิมของเอกสาร" maxLength={100}/>
@@ -3293,27 +3315,8 @@ function ImportDocument({ back }) {
             <textarea className="textarea" rows={6} value={d.detail} onChange={e=>set("detail",e.target.value)} placeholder="เนื้อหาโดยสรุปจากเอกสาร"/></div>
         </>}
 
-        {/* ── ขั้น 3: เอกสารแนบ ── */}
+        {/* ── ขั้น 3: ผู้ร้อง & บันทึก ── */}
         {step === 2 && <>
-          <input type="file" ref={fileRef} style={{display:"none"}} multiple accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx" onChange={handleFiles}/>
-          <div className="dropzone" onClick={()=>fileRef.current.click()} style={{cursor:"pointer"}}>
-            <Icon name="paperclip" style={{width:22,height:22,color:"var(--maroon)",margin:"0 auto 6px"}}/>
-            <div style={{fontWeight:600,fontSize:14}}>{uploading ? "กำลังอัปโหลด…" : "คลิกเพื่อเลือกไฟล์สำเนาเอกสาร"}</div>
-            <div className="tiny muted" style={{marginTop:4}}>PDF, JPG, PNG, DOCX, XLSX — ไม่เกิน {maxUploadLabel()} ต่อไฟล์ · ข้ามขั้นนี้ได้ถ้าไม่มีไฟล์</div>
-          </div>
-          {uploadErr && <div className="notice notice-warn" style={{margin:0}}><Icon name="alert"/><div>{uploadErr}</div></div>}
-          {d.files.map((f,i)=>(
-            <div key={i} className="file-row" style={{marginTop:0}}>
-              <Icon name="file" style={{width:17,height:17,color:"var(--maroon)"}}/>
-              <span style={{fontWeight:500,flex:1}}>{f.n}</span>
-              <span className="fmeta">{f.s}</span>
-              <button className="btn btn-ghost btn-sm" style={{padding:"2px 6px"}} onClick={()=>setD(s=>({...s,files:s.files.filter((_,j)=>j!==i)}))}>✕</button>
-            </div>
-          ))}
-        </>}
-
-        {/* ── ขั้น 4: ผู้ร้อง & บันทึก ── */}
-        {step === 3 && <>
           <div className="field"><label>ชื่อผู้ร้อง/ต้นเรื่อง <span className="faint" style={{fontWeight:400}}>(ถ้ามี)</span></label>
             <input className="input" value={d.complainant} onChange={e=>set("complainant",e.target.value)} placeholder="ระบุ หรือเว้นว่างหากนิรนาม"/></div>
           <div className="form-grid" style={{gridTemplateColumns:"1fr 1fr",gap:14}}>

@@ -20,7 +20,7 @@ $origName = basename($file['name']);
 
 // whitelist extensions
 $ext = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
-if (!in_array($ext, ['pdf','jpg','jpeg','png','zip','docx','xlsx'], true)) {
+if (!in_array($ext, ['pdf','jpg','jpeg','png','gif','webp','bmp','zip','docx','xlsx'], true)) {
     err('ประเภทไฟล์ไม่รองรับ');
 }
 

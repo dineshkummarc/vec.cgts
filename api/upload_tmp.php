@@ -9,8 +9,8 @@ $origName = basename($file['name']);
 
 
 $ext = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
-if (!in_array($ext, ['pdf','jpg','jpeg','png','zip','docx','xlsx'], true)) {
-    err('ประเภทไฟล์ไม่รองรับ — รองรับ: PDF, JPG, PNG, ZIP, DOCX, XLSX');
+if (!in_array($ext, ['pdf','jpg','jpeg','png','gif','webp','bmp','zip','docx','xlsx'], true)) {
+    err('ประเภทไฟล์ไม่รองรับ — รองรับ: PDF, JPG, PNG, GIF, WEBP, BMP, ZIP, DOCX, XLSX');
 }
 
 $tmpDir = __DIR__ . '/../uploads/tmp/';

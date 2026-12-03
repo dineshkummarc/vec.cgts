@@ -268,3 +268,72 @@ function ai_tool_defs(string $role, array $ctx): array {
     }
     return $tools;
 }
+
+/* ================================================================
+   อ่านไฟล์แนบชั่วคราว (uploads/tmp) ให้ AI วิเคราะห์
+   คืน ['text' => ข้อความที่ดึงได้, 'images' => [content part image_url], 'names' => [...]]
+   ================================================================ */
+function ai_xml_text(string $xml): string {
+    $xml = preg_replace('#</w:p>|</a:p>|<w:br/>|</row>#', "\n", $xml);
+    $xml = preg_replace('#<w:tab/>|</c>#', "\t", $xml);
+    return trim(html_entity_decode(strip_tags($xml), ENT_QUOTES | ENT_XML1, 'UTF-8'));
+}
+function ai_pdf_text(string $raw): string {
+    // ดึงข้อความแบบง่ายจาก content stream (ใช้ได้กับ PDF ที่มีชั้นข้อความ — PDF สแกนจะไม่ได้ข้อความ)
+    $out = [];
+    if (preg_match_all('#stream\r?\n(.*?)\r?\nendstream#s', $raw, $m)) {
+        foreach ($m[1] as $st) {
+            $d = @gzuncompress($st); if ($d === false) $d = @gzinflate(substr($st, 2)); if ($d === false) $d = $st;
+            if (!preg_match_all('#\((.*?)(?<!\\\\)\)\s*Tj|\[(.*?)\]\s*TJ#s', $d, $tm, PREG_SET_ORDER)) continue;
+            foreach ($tm as $t) {
+                $seg = $t[1] !== '' ? $t[1] : implode('', preg_match_all('#\((.*?)(?<!\\\\)\)#s', $t[2] ?? '', $mm) ? $mm[1] : []);
+                $seg = stripcslashes($seg);
+                if (preg_match('//u', $seg) && trim($seg) !== '') $out[] = $seg;
+            }
+        }
+    }
+    return trim(implode(' ', $out));
+}
+function ai_read_attachments(array $files, array $prov): array {
+    $dir = realpath(__DIR__ . '/../uploads/tmp');
+    $text = []; $images = []; $names = [];
+    $budget = 6 * 1048576; // รวมรูป/PDF ที่ส่งไม่เกิน ~6MB
+    foreach (array_slice($files, 0, 8) as $f) {
+        $tmp  = is_array($f) ? (string)($f['tmp'] ?? '') : (string)$f;
+        $name = is_array($f) ? mb_substr((string)($f['name'] ?? $tmp), 0, 120) : $tmp;
+        if (!$dir || !preg_match('/^[a-f0-9]{32}\.([a-z0-9]{2,5})$/', $tmp, $m)) continue; // เฉพาะไฟล์ใน uploads/tmp
+        $path = $dir . DIRECTORY_SEPARATOR . $tmp;
+        if (!is_file($path)) continue;
+        $ext = $m[1]; $size = filesize($path); $names[] = $name;
+        $mimes = ['jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'gif' => 'image/gif', 'webp' => 'image/webp', 'bmp' => 'image/bmp'];
+        if (isset($mimes[$ext])) {
+            if ($size > $budget) { $text[] = "[ไฟล์ {$name}: รูปใหญ่เกินกว่าจะส่งให้ AI]"; continue; }
+            $budget -= $size;
+            $images[] = ['type' => 'image_url', 'image_url' => ['url' => 'data:' . $mimes[$ext] . ';base64,' . base64_encode(file_get_contents($path))]];
+            $text[] = "[ไฟล์ {$name}: รูปภาพ — แนบมาให้อ่านด้วย]";
+        } elseif ($ext === 'docx' || $ext === 'xlsx') {
+            $z = new ZipArchive(); $t = '';
+            if ($z->open($path) === true) {
+                $t = $ext === 'docx' ? ai_xml_text((string)$z->getFromName('word/document.xml'))
+                                     : ai_xml_text((string)$z->getFromName('xl/sharedStrings.xml'));
+                $z->close();
+            }
+            $text[] = "[ไฟล์ {$name}]\n" . ($t !== '' ? mb_substr($t, 0, 12000) : '(อ่านข้อความไม่ได้)');
+        } elseif ($ext === 'pdf') {
+            $t = ai_pdf_text((string)file_get_contents($path));
+            if (mb_strlen($t) >= 40) {
+                $text[] = "[ไฟล์ {$name}]\n" . mb_substr($t, 0, 12000);
+            } elseif (($prov['type'] ?? '') === 'gemini' && $size <= $budget) {
+                // PDF สแกน/ไม่มีชั้นข้อความ — Gemini อ่าน PDF ได้โดยตรง
+                $budget -= $size;
+                $images[] = ['type' => 'image_url', 'image_url' => ['url' => 'data:application/pdf;base64,' . base64_encode(file_get_contents($path))]];
+                $text[] = "[ไฟล์ {$name}: PDF — แนบมาให้อ่านด้วย]";
+            } else {
+                $text[] = "[ไฟล์ {$name}: PDF ไม่มีชั้นข้อความ (อาจเป็นภาพสแกน) — แนะนำแนบเป็นรูปภาพแทน]";
+            }
+        } else {
+            $text[] = "[ไฟล์ {$name}: ประเภท {$ext} อ่านเนื้อหาไม่ได้]";
+        }
+    }
+    return ['text' => implode("\n\n", $text), 'images' => $images, 'names' => $names];
+}
