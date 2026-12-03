@@ -11,6 +11,10 @@ $VALID_CATS = ['group_name', 'job_title', 'channel_type', 'channel_item', 'order
 function isLookupAdmin($actor): bool {
     return $actor['role'] === 'admin' || !empty($actor['can_manage_users']);
 }
+/** ผู้จัดการรายชื่อประเภทหน่วยงาน/หน่วยงานที่ส่งเรื่อง (หมวด channel_*) ได้ทุกรายการ: admin + หัวหน้าธุรการ */
+function isChannelManager($actor): bool {
+    return isLookupAdmin($actor) || ($actor['role'] ?? '') === 'head_secretary';
+}
 function needAdmin($actor) {
     if (!isLookupAdmin($actor)) err('ไม่มีสิทธิ์จัดการรายการอ้างอิง', 403);
 }
@@ -28,15 +32,16 @@ function lookupRowForEdit(PDO $db, int $id, array $actor, array $userCats, bool 
     $row = $st->fetch();
     if (!$row) err('ไม่พบรายการ', 404);
     if (isLookupAdmin($actor)) return $row;
+    if (isChannelManager($actor) && in_array($row['category'], $userCats, true)) return $row;
     $own = $hasCreator && (int)($row['created_by'] ?? 0) === (int)$actor['id'];
     if (!$own || !in_array($row['category'], $userCats, true))
-        err('แก้ไขได้เฉพาะผู้ดูแลระบบหรือผู้ที่เพิ่มรายการนี้', 403);
+        err('แก้ไขได้เฉพาะผู้ดูแลระบบ หัวหน้าธุรการ หรือผู้ที่เพิ่มรายการนี้', 403);
     return $row;
 }
 
 /** เติม can_edit ให้แต่ละแถว */
 function withCanEdit(array $rows, array $actor, string $cat, array $userCats): array {
-    $admin = isLookupAdmin($actor);
+    $admin = isLookupAdmin($actor) || (isChannelManager($actor) && in_array($cat, $userCats, true));
     foreach ($rows as &$r) {
         $r['can_edit'] = $admin || (in_array($cat, $userCats, true) && (int)($r['created_by'] ?? 0) === (int)$actor['id']);
     }

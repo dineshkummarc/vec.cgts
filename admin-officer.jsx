@@ -2833,7 +2833,7 @@ function AssignModal({ c, officers, close, onAssign }) {
 
 /* ---------------- นำเข้าเรื่องจากเอกสาร ---------------- */
 /* ---- จัดการรายชื่อประเภทหน่วยงาน / หน่วยงานที่ส่งเรื่อง ----
-   Admin แก้/ลบได้ทุกรายการ · ผู้ใช้อื่นแก้/ลบได้เฉพาะรายการที่ตัวเองเพิ่ม (API ตรวจสิทธิ์ซ้ำ) */
+   Admin + หัวหน้าธุรการ แก้/ลบได้ทุกรายการ · ผู้ใช้อื่นแก้/ลบได้เฉพาะรายการที่ตัวเองเพิ่ม (API ตรวจสิทธิ์ซ้ำ) */
 function ChannelManageModal({ initialType, onClose }) {
   const [types, setTypes]     = useState([]);
   const [selType, setSelType] = useState(initialType || "");
@@ -2903,7 +2903,7 @@ function ChannelManageModal({ initialType, onClose }) {
         </div>
         <div className="modal-b" style={{display:"flex",flexDirection:"column",gap:12}}>
           {err && <div className="notice notice-err"><Icon name="alert"/><div>{err}</div></div>}
-          <div className="faint tiny">ผู้ดูแลระบบแก้ไข/ลบได้ทุกรายการ · ผู้ใช้อื่นแก้ไข/ลบได้เฉพาะรายการที่ตัวเองเพิ่ม · เพิ่มรายการใหม่ได้จากตัวเลือก "อื่น ๆ (ระบุเพิ่ม)" ในฟอร์ม</div>
+          <div className="faint tiny">ผู้ดูแลระบบและหัวหน้าธุรการแก้ไข/ลบได้ทุกรายการ · ผู้ใช้อื่นแก้ไข/ลบได้เฉพาะรายการที่ตัวเองเพิ่ม · เพิ่มรายการใหม่ได้จากตัวเลือก "อื่น ๆ (ระบุเพิ่ม)" ในฟอร์ม</div>
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
             <div style={{border:"1px solid var(--line)",borderRadius:8,overflow:"hidden"}}>
               <div className="sm" style={{fontWeight:600,padding:"8px 10px",background:"var(--surface-2)"}}>ประเภทหน่วยงาน</div>
