@@ -21,26 +21,72 @@ function GroupedBars({ data }) {
   );
 }
 
-function Donut({ segments, total, label }) {
+function Donut({ segments, total, label, center, fmt }) {
   const R=52, C=2*Math.PI*R; let off=0;
   return (
     <div style={{display:"flex",alignItems:"center",gap:24}}>
       <svg width="140" height="140" viewBox="0 0 140 140" style={{flex:"none"}}>
         <circle cx="70" cy="70" r={R} fill="none" stroke="var(--surface-3)" strokeWidth="18"/>
         {segments.map((s,i)=>{
-          const len = s.v/total*C;
+          const len = total ? s.v/total*C : 0;
           const el = <circle key={i} cx="70" cy="70" r={R} fill="none" stroke={s.c} strokeWidth="18"
             strokeDasharray={`${len} ${C-len}`} strokeDashoffset={-off} transform="rotate(-90 70 70)" strokeLinecap="butt"/>;
           off += len; return el;
         })}
-        <text x="70" y="65" textAnchor="middle" fontSize="26" fontWeight="700" fill="var(--ink)" style={{fontFamily:"var(--fs)"}}>{total}</text>
+        <text x="70" y="65" textAnchor="middle" fontSize="26" fontWeight="700" fill="var(--ink)" style={{fontFamily:"var(--fs)"}}>{center ?? total}</text>
         <text x="70" y="85" textAnchor="middle" fontSize="11" fill="var(--ink-3)" style={{fontFamily:"var(--fs)"}}>{label}</text>
       </svg>
       <div className="legend">
         {segments.map((s,i)=>(
-          <div key={i} className="lg"><span className="sw" style={{background:s.c}}></span><span style={{flex:1}}>{s.l}</span><b className="tnum">{s.v}</b></div>
+          <div key={i} className="lg"><span className="sw" style={{background:s.c}}></span><span style={{flex:1}}>{s.l}</span><b className="tnum">{fmt ? fmt(s.v) : s.v}</b></div>
         ))}
       </div>
+    </div>
+  );
+}
+
+/* ---------------- การใช้พื้นที่ดิสก์ (เฉพาะผู้ดูแลระบบ) ---------------- */
+function fmtBytes(b) {
+  if (b == null) return '—';
+  const u = ['B','KB','MB','GB','TB']; let i = 0; let v = Number(b);
+  while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
+  return (i === 0 ? v : v.toFixed(v >= 100 ? 0 : 1)) + ' ' + u[i];
+}
+function DiskUsageCard() {
+  const [d, setD] = React.useState(null);
+  const [err, setErr] = React.useState('');
+  const [busy, setBusy] = React.useState(false);
+  const load = (refresh) => {
+    setBusy(true); setErr('');
+    apiFetch('/api/disk.php' + (refresh ? '?refresh=1' : '')).then(setD).catch(e => setErr(e.message)).finally(() => setBusy(false));
+  };
+  React.useEffect(() => { load(false); }, []);
+  const pct = d && d.total ? Math.round(d.used / d.total * 100) : 0;
+  const tone = pct >= 90 ? 'var(--danger)' : pct >= 75 ? 'var(--sla-a)' : 'var(--ok)';
+  return (
+    <div className="card card-pad">
+      <div className="between" style={{marginBottom:18}}>
+        <h3 style={{fontSize:16}}>พื้นที่ดิสก์เซิร์ฟเวอร์{d ? ' (' + d.drive + ')' : ''}</h3>
+        <button className="btn btn-ghost btn-sm" onClick={() => load(true)} disabled={busy} title="คำนวณขนาดไฟล์แนบใหม่">
+          <Icon name="refresh" style={{width:14,height:14}}/> {busy ? 'กำลังโหลด…' : 'รีเฟรช'}</button>
+      </div>
+      {err && <div className="notice notice-warn" style={{margin:0}}><Icon name="alert"/><div>{err}</div></div>}
+      {!d && !err && <div className="faint sm">กำลังโหลด…</div>}
+      {d && <>
+        <Donut total={d.total} center={pct + '%'} label="ใช้งานแล้ว" fmt={fmtBytes} segments={[
+          {l:'ไฟล์แนบของระบบ', v:d.uploads, c:'var(--maroon)'},
+          {l:'ใช้งานอื่น ๆ', v:Math.max(0, d.used - d.uploads), c:'var(--gold)'},
+          {l:'พื้นที่ว่าง', v:d.free, c:'var(--surface-3)'},
+        ]}/>
+        <div className="progress" style={{height:8,marginTop:16}}><i style={{width:pct + '%',background:tone}}></i></div>
+        <div className="between tiny muted" style={{marginTop:6}}>
+          <span>ใช้ไป {fmtBytes(d.used)} จาก {fmtBytes(d.total)}</span><span style={{color:tone,fontWeight:600}}>ว่าง {fmtBytes(d.free)}</span>
+        </div>
+        <div className="tiny faint" style={{marginTop:8}}>
+          ไฟล์แนบ {d.uploads_files.toLocaleString()} ไฟล์ · ฐานข้อมูล {fmtBytes(d.db)} · คำนวณเมื่อ {d.cached_at}
+        </div>
+        {pct >= 90 && <div className="notice notice-err" style={{margin:'10px 0 0'}}><Icon name="alert"/><div className="sm">พื้นที่ดิสก์ใกล้เต็ม — ควรสำรองและย้ายไฟล์เก่า หรือขยายพื้นที่</div></div>}
+      </>}
     </div>
   );
 }
@@ -184,12 +230,15 @@ function DirAdminDashboard({ cases, officers, setView }) {
           </div>
           <GroupedBars data={monthly}/>
         </div>
-        <div className="card card-pad">
-          <h3 style={{fontSize:16,marginBottom:18}}>สัดส่วนตามสายงาน</h3>
-          <Donut total={total} label="เรื่อง" segments={[
-            {l:"ด้านวินัย",v:cases.filter(c=>c.track==="discipline").length,c:"var(--maroon)"},
-            {l:"ด้านกฎหมาย",v:cases.filter(c=>c.track==="legal").length,c:"var(--gold)"},
-          ]}/>
+        <div style={{display:"flex",flexDirection:"column",gap:18}}>
+          <div className="card card-pad">
+            <h3 style={{fontSize:16,marginBottom:18}}>สัดส่วนตามสายงาน</h3>
+            <Donut total={total} label="เรื่อง" segments={[
+              {l:"ด้านวินัย",v:cases.filter(c=>c.track==="discipline").length,c:"var(--maroon)"},
+              {l:"ด้านกฎหมาย",v:cases.filter(c=>c.track==="legal").length,c:"var(--gold)"},
+            ]}/>
+          </div>
+          {(window.__INITIAL_USER__ || {}).role === "admin" && <DiskUsageCard/>}
         </div>
       </div>
 
@@ -239,4 +288,4 @@ function DirAdminDashboard({ cases, officers, setView }) {
   );
 }
 
-Object.assign(window, { GroupedBars, Donut, DirLegalDashboard, DirAdminDashboard });
+Object.assign(window, { GroupedBars, Donut, DiskUsageCard, fmtBytes, DirLegalDashboard, DirAdminDashboard });
