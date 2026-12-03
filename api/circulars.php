@@ -69,6 +69,7 @@ if ($method === 'GET' && $id) {
 if ($method === 'GET') {
     $st = $db->prepare(
         "SELECT c.id, c.subject, c.channel, c.agency, c.priority, c.created_by, c.created_at, " . ($HAS_CASE_COL ? 'c.case_id' : 'NULL AS case_id') . ",
+                " . ((bool)$db->query("SHOW COLUMNS FROM circulars LIKE 'orig_doc_no'")->fetch() ? 'c.orig_doc_no' : 'NULL AS orig_doc_no') . ",
                 (SELECT COUNT(*) FROM case_files cf WHERE " . ($HAS_CASE_COL ? 'cf.case_id = c.case_id' : '0') . ") AS case_file_count,
                 u.display_name AS created_by_name,
                 (SELECT COUNT(*) FROM circular_files f WHERE f.circular_id = c.id) AS file_count,
@@ -91,7 +92,7 @@ if ($method === 'POST') {
     $caseId = trim((string)($b['case_id'] ?? ''));
     if ($caseId !== '') {
         if (!$HAS_CASE_COL) err('ฐานข้อมูลยังไม่รองรับการเวียนสำนวน — กรุณาอัปเดตโครงสร้างฐานข้อมูลที่หน้าตั้งค่าระบบ', 409);
-        $cs = $db->prepare('SELECT id, subject, detail, channel, agency, priority, assignee_id, lawyer_id, created_by FROM cases WHERE id = ?');
+        $cs = $db->prepare('SELECT * FROM cases WHERE id = ?');
         $cs->execute([$caseId]);
         $case = $cs->fetch();
         if (!$case) err('ไม่พบสำนวน', 404);
@@ -108,7 +109,8 @@ if ($method === 'POST') {
         $ex->execute([$caseId]);
         if ($ex->fetchColumn()) err('สำนวนนี้เวียนหนังสือแล้ว', 409);
         $b = ['subject' => $b['subject'] ?? $case['subject'], 'detail' => $b['detail'] ?? $case['detail'],
-              'channel' => $case['channel'], 'agency' => $case['agency'], 'priority' => $case['priority'], 'tmp_files' => []];
+              'channel' => $case['channel'], 'agency' => $case['agency'], 'priority' => $case['priority'], 'tmp_files' => [],
+              'orig_doc_no' => $case['orig_doc_no'] ?? null];
     }
     $subject = trim((string)($b['subject'] ?? ''));
     if ($subject === '') err('กรุณาระบุหัวข้อเรื่อง');
@@ -128,6 +130,10 @@ if ($method === 'POST') {
             $db->prepare('INSERT INTO circulars (subject, detail, channel, agency, priority, created_by) VALUES (?,?,?,?,?,?)')->execute($vals);
         }
         $cid = (int)$db->lastInsertId();
+        $origNo = mb_substr(trim((string)($b['orig_doc_no'] ?? '')), 0, 100);
+        if ($origNo !== '') {
+            try { $db->prepare('UPDATE circulars SET orig_doc_no = ? WHERE id = ?')->execute([$origNo, $cid]); } catch (Throwable) {}
+        }
 
         // ย้ายไฟล์จาก uploads/tmp (อัปโหลดผ่าน upload_tmp.php) → uploads/
         $tmpDir  = __DIR__ . '/../uploads/tmp/';

@@ -603,8 +603,8 @@ function CaseListPage({ cases, officers, openCase, title="จัดการเ�
       case "subject":  return (c.subject + " " + c.agency + " " + (c.detail||"")).toLowerCase();
       case "track":    return ((TRACKS[c.track]?.label||"") + " " + (c.cat||"")).toLowerCase();
       case "officer":  return (o?.name||"").toLowerCase();
-      case "number":   return (c.id + " " + c.reg).toLowerCase();
-      default:         return (c.subject + " " + c.id + " " + c.reg + " " + c.agency + " " + (c.detail||"") + " " + (TRACKS[c.track]?.label||"") + " " + (o?.name||"")).toLowerCase();
+      case "number":   return (c.id + " " + c.reg + " " + (c.orig_doc_no||"")).toLowerCase();
+      default:         return (c.subject + " " + c.id + " " + c.reg + " " + (c.orig_doc_no||"") + " " + c.agency + " " + (c.detail||"") + " " + (TRACKS[c.track]?.label||"") + " " + (o?.name||"")).toLowerCase();
     }
   };
 
@@ -1589,6 +1589,7 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
               <p className="muted" style={{lineHeight:1.7,fontSize:14.5}}>{c.detail}</p>
               <hr className="hr" style={{margin:"20px 0"}}/>
               <dl className="kv">
+                {c.orig_doc_no && <><dt>เลขหนังสือเดิม</dt><dd className="tnum">{c.orig_doc_no}</dd></>}
                 <dt>หน่วยงานเกี่ยวข้อง</dt><dd>{c.agency}</dd>
                 <dt>ช่องทางรับเรื่อง</dt><dd>{c.channel}</dd>
                 <dt>วันที่รับเรื่อง</dt><dd className="tnum">{thDate(c.received)}</dd>
@@ -2674,9 +2675,10 @@ function ImportDocument({ back }) {
   const [d, setD] = useState({
     subject:"", group:"", channelType:"", channelItem:"",
     agency:"", priority:"ปกติ", cls:"public",
-    complainant:"", address:"", contact:"", detail:"", files:[],
+    complainant:"", address:"", contact:"", detail:"", files:[], origNo:"",
   });
   const set = (k,v) => setD(s=>({...s,[k]:v}));
+  const [step, setStep] = useState(0);   // แบบขั้นตอน: 0 ข้อมูลหนังสือ · 1 รายละเอียด · 2 เอกสารแนบ · 3 ผู้ร้อง & บันทึก
 
   const [groups,       setGroups]       = useState([]);
   const [channelTypes, setChannelTypes] = useState([]);
@@ -2705,6 +2707,7 @@ function ImportDocument({ back }) {
       const res = await api.createCircular({
         subject: d.subject, detail: d.detail,
         channel: channelFull || null, agency: d.agency || null, priority: d.priority,
+        orig_doc_no: d.origNo.trim() || null,
         tmp_files: d.files.map(f=>({tmp:f.tmp,orig:f.n,size:f.s})),
       });
       setShowConfirm(false);
@@ -2722,7 +2725,7 @@ function ImportDocument({ back }) {
         agency: d.agency, priority: d.priority, cls: d.cls,
         complainant: d.complainant || null,
         contact: [d.address, d.contact].filter(Boolean).join(' | ') || null,
-        detail: d.detail, identity: 'staff',
+        detail: d.detail, identity: 'staff', orig_doc_no: d.origNo.trim() || null,
         tmp_files: d.files.map(f=>({tmp:f.tmp,orig:f.n,size:f.s})),
       });
       setCreatedId((res && (res.id || (res.case && res.case.id))) || '');
@@ -2798,7 +2801,7 @@ function ImportDocument({ back }) {
       <h1 style={{fontSize:24}}>เวียนหนังสือเรียบร้อย</h1>
       <p className="muted" style={{marginTop:8}}>แจ้งเตือนผู้ใช้ {circDone.notified} คนแล้ว · ทุกคนเปิดอ่านได้ที่เมนู "หนังสือเวียน"</p>
       <div className="row" style={{justifyContent:"center",marginTop:22}}>
-        <button className="btn btn-outline" onClick={()=>{ setCircDone(null); setD(s=>({...s, subject:"", detail:"", files:[]})); }}>เวียนหนังสือฉบับใหม่</button>
+        <button className="btn btn-outline" onClick={()=>{ setCircDone(null); setStep(0); setD(s=>({...s, subject:"", detail:"", files:[], origNo:""})); }}>เวียนหนังสือฉบับใหม่</button>
         <button className="btn btn-primary" onClick={back}>กลับแดชบอร์ด</button>
       </div>
     </div>
@@ -2811,71 +2814,69 @@ function ImportDocument({ back }) {
       {createdId && <div style={{marginTop:8,fontFamily:'monospace',fontWeight:700,fontSize:18,color:'var(--maroon)',letterSpacing:'.04em'}}>{createdId}</div>}
       <p className="muted" style={{marginTop:8}}>ระบบลงทะเบียนและแปลงเป็นสำนวนแล้ว พร้อมเสนอ ผอ.กลุ่มนิติการเพื่อมอบหมาย</p>
       <div className="row" style={{justifyContent:"center",marginTop:22}}>
-        <button className="btn btn-outline" onClick={()=>setDone(false)}>นำเข้าเรื่องใหม่</button>
+        <button className="btn btn-outline" onClick={()=>{ setDone(false); setStep(0); setCreatedId('');
+          setD(s=>({...s, subject:"", detail:"", files:[], origNo:"", complainant:"", address:"", contact:"", agency:""}));
+          api.getNextCaseId().then(r=>setNextId(r.next_case_id||'')).catch(()=>{}); }}>นำเข้าเรื่องใหม่</button>
         <button className="btn btn-primary" onClick={back}>กลับแดชบอร์ด</button>
       </div>
     </div>
   );
 
+  const STEPS = [
+    { k:"source",  l:"ข้อมูลหนังสือ",   ic:"inbox",     sub:"เลขหนังสือเดิม ต้นทาง ความเร่งด่วน" },
+    { k:"content", l:"รายละเอียดเรื่อง", ic:"file",  sub:"หัวข้อ กลุ่มงาน เนื้อหา" },
+    { k:"files",   l:"เอกสารแนบ",       ic:"paperclip", sub:"สำเนาเอกสาร" },
+    { k:"person",  l:"ผู้ร้อง & บันทึก", ic:"user",      sub:"ต้นเรื่อง (ถ้ามี) แล้วบันทึก" },
+  ];
+  // ขั้นที่กรอกครบแล้ว (ใช้กำหนดว่ากดไปขั้นถัดไป / คลิกหัวขั้นได้หรือไม่)
+  const stepOk = [!!channelTypeFinal, !!(d.subject.trim() && d.group), true, true];
+  const canGo = (i) => stepOk.slice(0, i).every(Boolean);
+  const stepMsg = ["กรุณาเลือกประเภทหน่วยงาน", "กรุณาระบุหัวข้อเรื่องและกลุ่มงาน", "", ""][step];
+  const last = STEPS.length - 1;
+
   return (
-    <div className="fade-in" style={{maxWidth:960}}>
+    <div className="fade-in" style={{maxWidth:880}}>
       <button className="btn btn-ghost btn-sm" onClick={back} style={{marginBottom:12}}><Icon name="chevL" style={{width:16,height:16}}/> กลับ</button>
       <PageHead title="นำเข้าเรื่องจากเอกสาร" sub="ลงทะเบียนหนังสือราชการและเรื่องที่รับมาจากหน่วยงานภายนอกเข้าสู่ระบบ"/>
-      <div className="notice notice-info" style={{marginBottom:18}}><Icon name="info"/><div>เมื่อบันทึก ระบบจะออกเลขรับเรื่อง แปลงเป็นสำนวน และเริ่มนับ SLA โดยอัตโนมัติ</div></div>
-      <div className="grid" style={{gridTemplateColumns:"1.5fr 1fr",gap:18,alignItems:"start"}}>
 
-        {/* ── คอลัมน์ซ้าย ── */}
-        <div style={{display:"grid",gap:16}}>
-          <div className="card card-pad" style={{display:"grid",gap:16}}>
-            <div className="field"><label>หัวข้อเรื่อง <span className="req">*</span></label>
-              <input className="input" value={d.subject} onChange={e=>set("subject",e.target.value)} placeholder="สรุปเรื่องจากเอกสาร"/></div>
-            <div className="field"><label>กลุ่มงาน <span className="req">*</span></label>
-              <select className="select" value={d.group} onChange={e=>set("group",e.target.value)}>
-                <option value="">— เลือกกลุ่มงาน —</option>
-                {groups.map(g=><option key={g.id} value={g.name}>{g.name}</option>)}
-              </select></div>
-            <div className="field"><label>หน่วยงาน/สถานศึกษาที่เกี่ยวข้อง</label>
-              <input className="input" value={d.agency} onChange={e=>set("agency",e.target.value)} placeholder="เช่น วิทยาลัยเทคนิค..."/></div>
-            <div className="field"><label>รายละเอียด</label>
-              <textarea className="textarea" rows={4} value={d.detail} onChange={e=>set("detail",e.target.value)} placeholder="เนื้อหาโดยสรุปจากเอกสาร"/></div>
-          </div>
+      {/* ── แถบขั้นตอน ── */}
+      <div className="card" style={{padding:"14px 18px",marginBottom:16,display:"flex",gap:8,flexWrap:"wrap",alignItems:"center"}}>
+        {STEPS.map((s, i) => {
+          const active = i === step, passed = i < step && stepOk[i], reach = canGo(i);
+          return (
+            <React.Fragment key={s.k}>
+              {i > 0 && <div style={{flex:"1 1 16px",minWidth:16,height:2,background: i <= step ? "var(--maroon)" : "var(--line)",borderRadius:2}}/>}
+              <button type="button" disabled={!reach} onClick={()=>reach && setStep(i)}
+                className="vcenter" style={{gap:10,background:"none",border:"none",padding:"4px 2px",cursor:reach?"pointer":"not-allowed",color:"inherit",textAlign:"left",opacity:reach?1:.5}}>
+                <span style={{width:30,height:30,borderRadius:"50%",display:"grid",placeItems:"center",flexShrink:0,fontWeight:700,fontSize:13,
+                  background: active ? "var(--maroon)" : passed ? "var(--ok-bg)" : "var(--surface-2)",
+                  color: active ? "#fff" : passed ? "var(--ok)" : "var(--ink-3)",
+                  border: active ? "none" : "1px solid var(--line)"}}>
+                  {passed ? <Icon name="check" style={{width:15,height:15}}/> : i + 1}
+                </span>
+                <span style={{lineHeight:1.25}}>
+                  <span style={{display:"block",fontWeight:active?700:600,fontSize:13.5}}>{s.l}</span>
+                  <span className="faint tiny" style={{display:"block"}}>{s.sub}</span>
+                </span>
+              </button>
+            </React.Fragment>
+          );
+        })}
+      </div>
 
-          {/* ── แนบไฟล์ ── */}
-          <div className="card card-pad" style={{display:"grid",gap:12}}>
-            <h3 style={{fontSize:15}}>แนบสำเนาเอกสาร</h3>
-            <input type="file" ref={fileRef} style={{display:"none"}} multiple accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx" onChange={handleFiles}/>
-            <div className="dropzone" onClick={()=>fileRef.current.click()} style={{cursor:"pointer"}}>
-              <Icon name="paperclip" style={{width:22,height:22,color:"var(--maroon)",margin:"0 auto 6px"}}/>
-              <div style={{fontWeight:600,fontSize:14}}>{uploading ? "กำลังอัปโหลด…" : "คลิกหรือลากไฟล์มาวาง"}</div>
-              <div className="tiny muted" style={{marginTop:4}}>PDF, JPG, PNG, DOCX, XLSX — ไม่เกิน {maxUploadLabel()} ต่อไฟล์</div>
-            </div>
-            {uploadErr && <div className="notice notice-warn" style={{margin:0}}><Icon name="alert"/><div>{uploadErr}</div></div>}
-            {d.files.map((f,i)=>(
-              <div key={i} className="file-row" style={{marginTop:0}}>
-                <Icon name="file" style={{width:17,height:17,color:"var(--maroon)"}}/>
-                <span style={{fontWeight:500,flex:1}}>{f.n}</span>
-                <span className="fmeta">{f.s}</span>
-                <button className="btn btn-ghost btn-sm" style={{padding:"2px 6px"}} onClick={()=>setD(s=>({...s,files:s.files.filter((_,j)=>j!==i)}))}>✕</button>
-              </div>
-            ))}
-          </div>
+      <div className="card card-pad fade-in" key={step} style={{display:"grid",gap:16}}>
+        <div className="vcenter between" style={{gap:10,flexWrap:"wrap"}}>
+          <h3 style={{fontSize:16}} className="vcenter"><Icon name={STEPS[step].ic} style={{width:18,height:18,color:"var(--maroon)",marginRight:8}}/>ขั้นที่ {step + 1} · {STEPS[step].l}</h3>
+          {nextId && <span className="badge" title="รหัสเรื่องที่จะได้รับเมื่อลงทะเบียน"><Icon name="hash" style={{width:12,height:12}}/> <span style={{fontFamily:"monospace",fontWeight:700,letterSpacing:".04em"}}>{nextId}</span></span>}
         </div>
 
-        {/* ── คอลัมน์ขวา ── */}
-        <div className="grid" style={{gap:16}}>
-          <div className="card card-pad" style={{display:"grid",gap:14}}>
-            <h3 style={{fontSize:15}}>ข้อมูลการลงทะเบียน</h3>
+        {/* ── ขั้น 1: ข้อมูลหนังสือ ── */}
+        {step === 0 && <>
+          <div className="field"><label>เลขหนังสือเดิม <span className="faint" style={{fontWeight:400}}>(ไม่บังคับ)</span></label>
+            <input className="input" value={d.origNo} onChange={e=>set("origNo",e.target.value)} placeholder="เช่น ศธ 0601/1234 — เลขทะเบียนเดิมของเอกสาร" maxLength={100}/>
+            <span className="hint">ใช้สืบค้นเรื่องย้อนหลังได้จากเลขที่ปรากฏบนเอกสารต้นทาง</span></div>
 
-            {/* รหัสเรื่องที่จะได้รับ */}
-            {nextId && <div style={{background:'var(--surface-2)',borderRadius:8,padding:'10px 14px',display:'flex',alignItems:'center',gap:10}}>
-              <Icon name="inbox" style={{width:16,height:16,color:'var(--ink-3)',flexShrink:0}}/>
-              <div>
-                <div className="faint tiny">รหัสเรื่องที่จะได้รับ</div>
-                <div style={{fontFamily:'monospace',fontWeight:700,fontSize:15,letterSpacing:'.04em'}}>{nextId}</div>
-              </div>
-            </div>}
-
-            {/* ประเภทหน่วยงาน */}
+          <div className="form-grid" style={{gridTemplateColumns:"1fr 1fr",gap:14}}>
             <div className="field"><label className="vcenter between">
                 <span>ประเภทหน่วยงาน <span className="req">*</span></span>
                 <button type="button" className="btn btn-ghost btn-sm" style={{padding:"2px 8px",fontWeight:400}} onClick={()=>setShowChannelMgr(true)}>
@@ -2896,7 +2897,6 @@ function ImportDocument({ back }) {
               )}
             </div>
 
-            {/* หน่วยงานที่ส่งเรื่อง */}
             <div className="field"><label>หน่วยงานที่ส่งเรื่อง</label>
               <select className="select" value={d.channelItem} onChange={e=>{ set("channelItem",e.target.value); setNewItemName(""); }}
                 disabled={!d.channelType || typeIsOther}>
@@ -2912,7 +2912,9 @@ function ImportDocument({ back }) {
                 </div>
               )}
             </div>
+          </div>
 
+          <div className="form-grid" style={{gridTemplateColumns:"1fr 1fr",gap:14}}>
             <div className="field"><label>ระดับความเร่งด่วน</label>
               <div className="seg" style={{flexWrap:"wrap"}}>
                 {["ปกติ","ด่วน","ด่วนมาก","ด่วนที่สุด"].map(p=><button key={p} className={d.priority===p?"active":""} onClick={()=>set("priority",p)}>{p}</button>)}
@@ -2922,30 +2924,87 @@ function ImportDocument({ back }) {
                 {Object.entries(CLASS).map(([k,v])=><option key={k} value={k}>{v.l}</option>)}
               </select></div>
           </div>
+        </>}
 
-          {/* ── ผู้ร้อง/ต้นเรื่อง ── */}
-          <div className="card card-pad" style={{display:"grid",gap:14}}>
-            <h3 style={{fontSize:15}}>ผู้ร้อง/ต้นเรื่อง (ถ้ามี)</h3>
-            <div className="field"><label>ชื่อผู้ร้อง/ต้นเรื่อง</label>
-              <input className="input" value={d.complainant} onChange={e=>set("complainant",e.target.value)} placeholder="ระบุ หรือเว้นว่างหากนิรนาม"/></div>
+        {/* ── ขั้น 2: รายละเอียดเรื่อง ── */}
+        {step === 1 && <>
+          <div className="field"><label>หัวข้อเรื่อง <span className="req">*</span></label>
+            <input className="input" value={d.subject} onChange={e=>set("subject",e.target.value)} placeholder="สรุปเรื่องจากเอกสาร" autoFocus/></div>
+          <div className="form-grid" style={{gridTemplateColumns:"1fr 1fr",gap:14}}>
+            <div className="field"><label>กลุ่มงาน <span className="req">*</span></label>
+              <select className="select" value={d.group} onChange={e=>set("group",e.target.value)}>
+                <option value="">— เลือกกลุ่มงาน —</option>
+                {groups.map(g=><option key={g.id} value={g.name}>{g.name}</option>)}
+              </select></div>
+            <div className="field"><label>หน่วยงาน/สถานศึกษาที่เกี่ยวข้อง</label>
+              <input className="input" value={d.agency} onChange={e=>set("agency",e.target.value)} placeholder="เช่น วิทยาลัยเทคนิค..."/></div>
+          </div>
+          <div className="field"><label>รายละเอียด</label>
+            <textarea className="textarea" rows={6} value={d.detail} onChange={e=>set("detail",e.target.value)} placeholder="เนื้อหาโดยสรุปจากเอกสาร"/></div>
+        </>}
+
+        {/* ── ขั้น 3: เอกสารแนบ ── */}
+        {step === 2 && <>
+          <input type="file" ref={fileRef} style={{display:"none"}} multiple accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx" onChange={handleFiles}/>
+          <div className="dropzone" onClick={()=>fileRef.current.click()} style={{cursor:"pointer"}}>
+            <Icon name="paperclip" style={{width:22,height:22,color:"var(--maroon)",margin:"0 auto 6px"}}/>
+            <div style={{fontWeight:600,fontSize:14}}>{uploading ? "กำลังอัปโหลด…" : "คลิกเพื่อเลือกไฟล์สำเนาเอกสาร"}</div>
+            <div className="tiny muted" style={{marginTop:4}}>PDF, JPG, PNG, DOCX, XLSX — ไม่เกิน {maxUploadLabel()} ต่อไฟล์ · ข้ามขั้นนี้ได้ถ้าไม่มีไฟล์</div>
+          </div>
+          {uploadErr && <div className="notice notice-warn" style={{margin:0}}><Icon name="alert"/><div>{uploadErr}</div></div>}
+          {d.files.map((f,i)=>(
+            <div key={i} className="file-row" style={{marginTop:0}}>
+              <Icon name="file" style={{width:17,height:17,color:"var(--maroon)"}}/>
+              <span style={{fontWeight:500,flex:1}}>{f.n}</span>
+              <span className="fmeta">{f.s}</span>
+              <button className="btn btn-ghost btn-sm" style={{padding:"2px 6px"}} onClick={()=>setD(s=>({...s,files:s.files.filter((_,j)=>j!==i)}))}>✕</button>
+            </div>
+          ))}
+        </>}
+
+        {/* ── ขั้น 4: ผู้ร้อง & บันทึก ── */}
+        {step === 3 && <>
+          <div className="field"><label>ชื่อผู้ร้อง/ต้นเรื่อง <span className="faint" style={{fontWeight:400}}>(ถ้ามี)</span></label>
+            <input className="input" value={d.complainant} onChange={e=>set("complainant",e.target.value)} placeholder="ระบุ หรือเว้นว่างหากนิรนาม"/></div>
+          <div className="form-grid" style={{gridTemplateColumns:"1fr 1fr",gap:14}}>
             <div className="field"><label>ที่อยู่</label>
               <textarea className="textarea" rows={2} value={d.address} onChange={e=>set("address",e.target.value)} placeholder="บ้านเลขที่ / ถนน / ตำบล / อำเภอ / จังหวัด"/></div>
             <div className="field"><label>เบอร์โทร / อีเมล</label>
               <input className="input" value={d.contact} onChange={e=>set("contact",e.target.value)} placeholder="0812345678 / email@example.com"/></div>
           </div>
+          <div className="notice notice-info" style={{margin:0}}><Icon name="info"/><div className="sm">
+            <b>ลงทะเบียน & แปลงเป็นสำนวน</b> — ระบบออกเลขรับเรื่อง แปลงเป็นสำนวน และเริ่มนับ SLA ·
+            <b> เวียนหนังสือ</b> — แจ้งเตือนผู้ใช้ทุกคนและเก็บไว้ในเมนู "หนังสือเวียน" (ไม่ออกเลขสำนวน) — ทั้งสองแบบมีหน้าสรุปให้ตรวจสอบก่อนยืนยัน
+          </div></div>
+        </>}
 
-          {saveErr && <div className="notice notice-warn"><Icon name="alert"/><div>{saveErr}</div></div>}
-          <button className="btn btn-primary btn-lg btn-block" disabled={!valid||saving} onClick={()=>{ setSaveErr(""); setShowConfirm('case'); }}>
-            <Icon name="hash" style={{width:17,height:17}}/> ลงทะเบียน & แปลงเป็นสำนวน</button>
-          <button className="btn btn-outline btn-lg btn-block" disabled={!d.subject.trim()||saving} onClick={()=>{ setSaveErr(""); setShowConfirm('circular'); }}
-            title="แจ้งเตือนผู้ใช้ทุกคน และให้ทุกคนเปิดอ่านได้ — ไม่สร้างสำนวน">
-            <Icon name="send" style={{width:17,height:17}}/> เวียนหนังสือ (แจ้งทุกคน)</button>
-          <div className="faint tiny" style={{textAlign:"center",marginTop:-6}}>เวียนหนังสือ: ส่งแจ้งเตือนถึงผู้ใช้ทุกคน และเก็บไว้ในเมนู "หนังสือเวียน" ให้ทุกคนเปิดอ่านได้ — ไม่ออกเลขสำนวน</div>
+        {saveErr && <div className="notice notice-warn" style={{margin:0}}><Icon name="alert"/><div>{saveErr}</div></div>}
+
+        {/* ── ปุ่มนำทาง ── */}
+        <div className="vcenter between" style={{gap:10,flexWrap:"wrap",borderTop:"1px solid var(--line)",paddingTop:14}}>
+          <button className="btn btn-outline" disabled={step === 0} onClick={()=>setStep(s => s - 1)}>
+            <Icon name="chevL" style={{width:15,height:15}}/> ย้อนกลับ</button>
+          {step < last ? (
+            <div className="vcenter" style={{gap:10}}>
+              {!stepOk[step] && <span className="faint sm">{stepMsg}</span>}
+              <button className="btn btn-primary" disabled={!stepOk[step]} onClick={()=>setStep(s => s + 1)}>
+                ถัดไป <Icon name="chevR" style={{width:15,height:15}}/></button>
+            </div>
+          ) : (
+            <div className="vcenter" style={{gap:10,flexWrap:"wrap"}}>
+              <button className="btn btn-outline" disabled={!d.subject.trim()||saving} onClick={()=>{ setSaveErr(""); setShowConfirm('circular'); }}
+                title="แจ้งเตือนผู้ใช้ทุกคน และให้ทุกคนเปิดอ่านได้ — ไม่สร้างสำนวน">
+                <Icon name="send" style={{width:16,height:16}}/> เวียนหนังสือ (แจ้งทุกคน)</button>
+              <button className="btn btn-primary" disabled={!valid||saving} onClick={()=>{ setSaveErr(""); setShowConfirm('case'); }}>
+                <Icon name="hash" style={{width:16,height:16}}/> ลงทะเบียน & แปลงเป็นสำนวน</button>
+            </div>
+          )}
         </div>
       </div>
       {showConfirm && (() => {
         const isCirc = showConfirm === 'circular';
         const rows = isCirc ? [
+          ['เลขหนังสือเดิม', d.origNo.trim() || '—'],
           ['หัวข้อเรื่อง', <b>{d.subject}</b>],
           ['ประเภทหน่วยงาน', channelTypeFinal || '—'],
           ['หน่วยงานที่ส่งเรื่อง', channelItemFinal || '—'],
@@ -2954,6 +3013,7 @@ function ImportDocument({ back }) {
           ['ผู้รับ', <b>ผู้ใช้ทุกคนในระบบ</b>],
         ] : [
           ['รหัสเรื่องที่จะได้รับ', nextId ? <b style={{fontFamily:'monospace',letterSpacing:'.04em'}}>{nextId}</b> : <span className="faint">ออกเลขอัตโนมัติ</span>],
+          ['เลขหนังสือเดิม', d.origNo.trim() || '—'],
           ['หัวข้อเรื่อง', <b>{d.subject}</b>],
           ['กลุ่มงาน', d.group],
           ['ประเภทหน่วยงาน', channelTypeFinal],

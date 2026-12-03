@@ -83,6 +83,7 @@ CREATE TABLE IF NOT EXISTS cases (
   id            VARCHAR(20)  NOT NULL,
   track_token   CHAR(10)     DEFAULT NULL UNIQUE,
   reg_number    VARCHAR(50)  DEFAULT '—',
+  orig_doc_no   VARCHAR(100) DEFAULT NULL,   -- เลขหนังสือเดิม (เลขทะเบียนของเอกสารต้นทาง) — ช่วยสืบค้น
   subject       TEXT         NOT NULL,
   track         ENUM('discipline','legal','general') DEFAULT NULL,
   cat           VARCHAR(100) DEFAULT NULL,
@@ -471,6 +472,7 @@ CREATE TABLE IF NOT EXISTS circulars (
   agency      VARCHAR(200) DEFAULT NULL,
   priority    VARCHAR(20)  NOT NULL DEFAULT 'ปกติ',
   case_id     VARCHAR(20)  DEFAULT NULL,   -- เวียนจากสำนวนที่นำเข้าแล้ว (ทุกคนเปิดดูสำนวนนี้ได้)
+  orig_doc_no VARCHAR(100) DEFAULT NULL,   -- เลขหนังสือเดิม
   created_by  INT          DEFAULT NULL,
   created_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),

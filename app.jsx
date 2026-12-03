@@ -1283,7 +1283,7 @@ function CircularsPage({ user, openId, onOpened, onChanged, openCase }) {
   const fmt = (ts) => ts ? new Date(String(ts).replace(' ', 'T')).toLocaleString('th-TH', { dateStyle:'medium', timeStyle:'short' }) : '';
   const kw = q.trim().toLowerCase();
   const items = (data?.items || []).filter(c => (!onlyUnread || !c.my_read_at) &&
-    (!kw || [c.subject, c.channel, c.agency, c.created_by_name].some(v => (v || '').toLowerCase().includes(kw))));
+    (!kw || [c.subject, c.channel, c.agency, c.created_by_name, c.orig_doc_no].some(v => (v || '').toLowerCase().includes(kw))));
   const unread = (data?.items || []).filter(c => !c.my_read_at).length;
   const prioBadge = (p) => p && p !== 'ปกติ' ? <span className="badge badge-danger" style={{fontSize:11}}>{p}</span> : null;
 
@@ -1316,7 +1316,7 @@ function CircularsPage({ user, openId, onOpened, onChanged, openCase }) {
                   {c.case_id && <span className="badge badge-maroon" style={{fontSize:11}}>สำนวน {c.case_id}</span>}
                 </div>
                 <div className="tiny faint">
-                  {[c.channel, c.agency].filter(Boolean).join(' · ')}{(c.channel || c.agency) ? ' · ' : ''}
+                  {c.orig_doc_no ? 'เลขที่ ' + c.orig_doc_no + ' · ' : ''}{[c.channel, c.agency].filter(Boolean).join(' · ')}{(c.channel || c.agency) ? ' · ' : ''}
                   เวียนโดย {c.created_by_name || '—'} · {fmt(c.created_at)}
                 </div>
               </div>
@@ -1343,8 +1343,9 @@ function CircularsPage({ user, openId, onOpened, onChanged, openCase }) {
                 <div className="vcenter" style={{gap:8,flexWrap:"wrap"}}><h2 style={{fontSize:19,margin:0}}>{detail.subject}</h2>{prioBadge(detail.priority)}</div>
                 <div className="tiny faint" style={{marginTop:4}}>เวียนโดย {detail.created_by_name || '—'} · {fmt(detail.created_at)}</div>
               </div>
-              {(detail.channel || detail.agency) && (
+              {(detail.channel || detail.agency || detail.orig_doc_no) && (
                 <table className="table" style={{fontSize:14}}><tbody>
+                  {detail.orig_doc_no && <tr><td className="muted" style={{width:'34%'}}>เลขหนังสือเดิม</td><td>{detail.orig_doc_no}</td></tr>}
                   {detail.channel && <tr><td className="muted" style={{width:'34%'}}>หน่วยงานที่ส่ง</td><td>{detail.channel}</td></tr>}
                   {detail.agency && <tr><td className="muted">หน่วยงาน/สถานศึกษาที่เกี่ยวข้อง</td><td>{detail.agency}</td></tr>}
                 </tbody></table>
@@ -1400,7 +1401,7 @@ function VaultPage({ cases, openCase, refresh }) {
   useEffect(() => { refresh && refresh(); }, []);
   const [q, setQ] = useState("");
   const kw = q.trim().toLowerCase();
-  const match = c => !kw || [c.id, c.subject, c.reg_number].some(v => (v || "").toLowerCase().includes(kw));
+  const match = c => !kw || [c.id, c.subject, c.reg_number, c.orig_doc_no].some(v => (v || "").toLowerCase().includes(kw));
   // สำนวนที่ยังไม่มีไฟล์แนบก็แสดงด้วย (1 แถว) เพื่อให้เห็นทุกสำนวนในคลัง
   const rows = cases.filter(match).flatMap(c => (c.files && c.files.length)
     ? c.files.map(f => ({...f, cid:c.id, subject:c.subject}))

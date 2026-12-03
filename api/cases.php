@@ -440,9 +440,11 @@ if ($method === 'GET') {
         $params[] = $_GET['status'];
     }
     if (!empty($_GET['q'])) {
-        $where[] = '(c.subject LIKE ? OR c.id LIKE ? OR c.reg_number LIKE ? OR c.agency LIKE ?)';
+        $hasOrig = (bool)$db->query("SHOW COLUMNS FROM cases LIKE 'orig_doc_no'")->fetch();
+        $where[] = '(c.subject LIKE ? OR c.id LIKE ? OR c.reg_number LIKE ? OR c.agency LIKE ?' . ($hasOrig ? ' OR c.orig_doc_no LIKE ?' : '') . ')';
         $like = '%' . $_GET['q'] . '%';
         array_push($params, $like, $like, $like, $like);
+        if ($hasOrig) $params[] = $like;
     }
 
     /* ── exec drill-down filters ── */
@@ -540,7 +542,8 @@ if ($method === 'GET') {
     $closedCol  = (in_array('step_key', $evColsList) && in_array('completed_at', $evColsList))
         ? "(SELECT MAX(ce.completed_at) FROM case_events ce WHERE ce.case_id = c.id AND ce.step_key IN ('order','ga_order') AND ce.completed_at IS NOT NULL) AS closed_at"
         : "NULL AS closed_at";
-    $sql = "SELECT c.id, c.reg_number AS reg, c.subject, c.track, c.cat, c.channel,
+    $origCol = (bool)$db->query("SHOW COLUMNS FROM cases LIKE 'orig_doc_no'")->fetch() ? 'c.orig_doc_no' : 'NULL AS orig_doc_no';
+    $sql = "SELECT c.id, c.reg_number AS reg, $origCol, c.subject, c.track, c.cat, c.channel,
                    c.cls, c.status, c.priority, c.anon, c.complainant, c.contact,
                    c.agency, c.assignee_id AS assignee, $lawyerCol, $groupCol, $recvCol,
                    $rptNoteCol, $rptSentCol, $closedCol,
@@ -631,6 +634,12 @@ if ($method === 'POST') {
             $createdBy,
             $today,
         ]);
+    }
+
+    // เลขหนังสือเดิม (ไม่บังคับ) — เลขทะเบียนของเอกสารต้นทาง
+    $origNo = mb_substr(trim((string)($body['orig_doc_no'] ?? '')), 0, 100);
+    if ($isStaff && $origNo !== '') {
+        try { $db->prepare('UPDATE cases SET orig_doc_no = ? WHERE id = ?')->execute([$origNo, $newId]); } catch (Throwable) {}
     }
 
     // auto-event
