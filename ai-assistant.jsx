@@ -242,7 +242,7 @@ function aiFuzzyCases(cases, q, limit = 5, minScore = 3) {
 
 async function aiRunTool(name, a, env) {
   const offName = (offs, id) => { const o = (offs || []).find(x => String(x.id) === String(id)); return o ? o.name : (id || null); };
-  const getCases = async () => (env.cache.cases = env.cache.cases || await api.getCases());
+  const getCases = async () => { if (!env.cache.cases) { env.cache.cases = await api.getCases(); aiRememberCases(env.cache.cases); } return env.cache.cases; };
   const getOffs = async () => (env.cache.offs = env.cache.offs || await api.getOfficers().catch(() => []));
   const brief = (c, offs) => ({ id: c.id, subject: c.subject, status: (STATUS[c.status] || {}).label || c.status, priority: c.priority,
     group: c.assigned_group || c.cat || undefined, agency: c.agency || undefined, received: c.received, due: c.due || undefined,
@@ -327,6 +327,15 @@ async function aiRunTool(name, a, env) {
 /* ================================================================
    หน้าต่างแชต (ปุ่มลอย)
    ================================================================ */
+/* รหัสเรื่องที่ผู้ใช้มีสิทธิ์เห็น (id → หัวข้อ) — ใช้ทำปุ่ม "เปิดเรื่อง" ใต้คำตอบ เฉพาะรหัสที่มีอยู่จริง */
+const aiKnownCases = new Map();
+function aiRememberCases(cs) { (cs || []).forEach(c => c && c.id && aiKnownCases.set(String(c.id), c.subject || '')); }
+function aiCaseRefs(text) {
+  const found = [];
+  String(text || '').replace(/[A-Za-z][A-Za-z0-9]{1,9}-\d{2,4}-\d{2,6}/g, m => { if (aiKnownCases.has(m) && !found.includes(m)) found.push(m); return m; });
+  return found.slice(0, 6);
+}
+
 /* ข้อมูลอ้างอิงที่แนบไปกับคำถาม (ดึงผ่าน API ตามสิทธิ์ผู้ใช้) — ให้โมเดลที่ไม่รองรับ/ไม่ค่อยเรียกเครื่องมือยังตอบจากข้อมูลจริงได้ */
 async function aiGrounding(q, currentCaseId) {
   const out = {};
@@ -355,6 +364,7 @@ async function aiGrounding(q, currentCaseId) {
   const rel = aiFuzzyCases(cs.filter(c => c.id !== currentCaseId), q, 5).map(brief);
   if (rel.length) out.related_cases = rel;
   out.visible_total = cs.length;
+  aiRememberCases(cs);
   return out;
 }
 
@@ -378,6 +388,9 @@ function AiChatWidget({ user, pages, currentView, currentCaseId, onNavigate, onO
   useEffect(() => { try { sessionStorage.setItem(storeKey, JSON.stringify(msgs.slice(-60))); } catch (e) {} }, [msgs]);
   useEffect(() => { if (bodyRef.current) bodyRef.current.scrollTop = bodyRef.current.scrollHeight; }, [msgs, busy, status, open, confirmReq]);
   useEffect(() => { if (open && inputRef.current) inputRef.current.focus(); }, [open]);
+  // บทสนทนาเดิม (sessionStorage) → โหลดรายชื่อเรื่องเพื่อให้ปุ่มเปิดเรื่องแสดงได้
+  const [, setKnownTick] = useState(0);
+  useEffect(() => { if (open && !aiKnownCases.size) api.getCases().then(cs => { aiRememberCases(cs); setKnownTick(t => t + 1); }).catch(() => {}); }, [open]);
   useEffect(() => { const f = () => setOpen(true); window.addEventListener('cgts-ai-open', f); return () => window.removeEventListener('cgts-ai-open', f); }, []);
 
   if (!providers || providers.length === 0) return null;
@@ -470,7 +483,21 @@ function AiChatWidget({ user, pages, currentView, currentCaseId, onNavigate, onO
                   <Icon name={m.ok === false ? "alert" : "check"} style={{width:12,height:12}}/> {AI_TOOL_LABEL[m.name] || m.name}{m.ok === false ? ' — ไม่สำเร็จ' : ''}
                 </div>);
               if (!m.content) return null;
-              return <div key={i} className="ai-msg ai-bot" dangerouslySetInnerHTML={{ __html: aiMarkdown(m.content) }}/>;
+              const refs = aiCaseRefs(m.content);
+              return (
+                <React.Fragment key={i}>
+                  <div className="ai-msg ai-bot" dangerouslySetInnerHTML={{ __html: aiMarkdown(m.content) }}/>
+                  {refs.length > 0 && onOpenCase && (
+                    <div className="ai-refs">
+                      {refs.map(id => (
+                        <button type="button" key={id} className="ai-ref" title={aiKnownCases.get(id) || id} onClick={() => onOpenCase(id)}>
+                          <Icon name="eye" style={{width:13,height:13}}/> เปิดเรื่อง <b>{id}</b>
+                          {aiKnownCases.get(id) && <span className="ai-ref-sub">{aiKnownCases.get(id)}</span>}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </React.Fragment>);
             })}
             {confirmReq && (
               <div className="ai-confirm">

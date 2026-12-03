@@ -527,3 +527,9 @@ table.tbl tbody tr:last-child td { border-bottom: none; }
 .fbar-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
 .fbar > select.input, .fbar > .select { flex:0 1 auto; min-width:0; max-width:190px; text-overflow:ellipsis; }
 .fbar > input.input[type="date"] { flex:0 0 auto; width:150px; }
+
+.ai-refs { align-self: flex-start; display:flex; flex-wrap:wrap; gap:6px; max-width:92%; margin-top:-2px; }
+.ai-ref { display:inline-flex; align-items:center; gap:5px; max-width:100%; white-space:nowrap; overflow:hidden; flex-shrink:0; padding:5px 10px; border-radius:999px; border:1px solid var(--maroon); background:var(--surface); color:var(--maroon); font-size:12.5px; cursor:pointer; font-family:inherit; }
+.ai-ref:hover { background: color-mix(in srgb, var(--maroon) 10%, var(--surface)); }
+.ai-ref b { font-weight:600; }
+.ai-ref-sub { color:var(--ink-3); max-width:170px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
