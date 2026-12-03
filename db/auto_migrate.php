@@ -12,13 +12,14 @@
  * ย้าย/แปลงข้อมูล: เขียนไฟล์ .sql ที่รันซ้ำได้ ใส่ใน $CGTS_DATA_MIGRATIONS แล้วเปลี่ยน CGTS_SCHEMA_VER
  */
 
-const CGTS_SCHEMA_VER = '2026-12-03o'; // o: cases.co_groups (มอบหมายหลายกลุ่ม)
+const CGTS_SCHEMA_VER = '2026-12-03p'; // p: แก้เวลา UTC เดิม (migrate_tz_utc_shift.sql)
 
 const CGTS_DATA_MIGRATIONS = [
     'add_must_change_password.sql', // users.email, must_change_password, group_members, notifications
     'migrate_rename_office.sql',    // ชื่อหน่วยงาน → สำนักนิติการ + app_settings.office_name
     'migrate_seed_groups.sql',      // สร้างกลุ่ม + สมาชิกจาก group_name (ครั้งเดียว)
     'migrate_dedupe_lookups.sql',   // ลบรายการอ้างอิงที่ซ้ำ
+    'migrate_tz_utc_shift.sql',     // เวลาที่บันทึกเป็น UTC ก่อนตั้ง time zone +07:00 (ครั้งเดียว)
 ];
 
 /** แยก CREATE TABLE ใน schema.sql → [ table => ['columns' => [name => definition], 'create' => sql] ] ตามลำดับไฟล์ */
