@@ -187,6 +187,8 @@ const api = {
   removeAvatar: (userId)  => apiFetch('/api/avatar.php' + (userId ? '?user_id='+encodeURIComponent(userId) : ''), { method:'DELETE' }),
   getCases:    (params={})=> apiFetch('/api/cases.php?' + new URLSearchParams(params).toString()),
   getAuditReport: ()      => apiFetch('/api/reports.php?action=audit'),
+  getAuditLog: (params={}) => apiFetch('/api/audit_log.php?' + new URLSearchParams(params).toString()),
+  getAuditLogMeta: ()     => apiFetch('/api/audit_log.php?meta=1'),
   switchRole:  (role)     => apiFetch('/api/auth.php?action=switch_role', { method:'POST', body: JSON.stringify({ role }) }),
   // ผู้ช่วย/ผู้ทำหน้าที่แทนหัวหน้าธุรการ
   getDelegate: ()         => apiFetch('/api/delegate.php'),

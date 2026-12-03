@@ -1027,4 +1027,236 @@ function UserManagementPage({ currentUser, officers, roleLabels }) {
   );
 }
 
-Object.assign(window, { LookupSelect, UserManagementPage, genPassword, printCredentials });
+// ════════════════════════════════════════════════════════════
+// AuditLogPage — บันทึกการใช้งานระบบ (admin / head_secretary)
+// ════════════════════════════════════════════════════════════
+const AUDIT_ACTION_LABELS = {
+  login:'เข้าสู่ระบบ', logout:'ออกจากระบบ', switch_role:'สลับบทบาท',
+  impersonate_start:'เริ่มสวมสิทธิ์ผู้ใช้', impersonate_end:'เลิกสวมสิทธิ์ผู้ใช้',
+  profile_update:'แก้ไขโปรไฟล์', avatar_update:'เปลี่ยนรูปโปรไฟล์', avatar_remove:'ลบรูปโปรไฟล์',
+  session_revoke:'ระงับเซสชัน', session_revoke_others:'ระงับเซสชันอื่น', session_revoke_all:'ระงับเซสชันทั้งหมด', session_limit:'จำกัดจำนวนเซสชัน',
+  view_case:'เปิดดูสำนวน', create_case:'สร้างเรื่องใหม่', update_case:'แก้ไขสำนวน', delete_case:'ลบเรื่อง',
+  case_closed:'ปิดเรื่อง', case_reopen:'เปิดเรื่องใหม่', case_sla_override:'กำหนด SLA เฉพาะเรื่อง',
+  upload_file:'อัปโหลดไฟล์', file_download:'ดาวน์โหลดไฟล์', event_create:'เพิ่มขั้นตอน', event_update:'แก้ไขขั้นตอน', event_file_upload:'แนบไฟล์ในขั้นตอน',
+  propose_case:'เสนอมอบหมายเรื่อง', approve_proposal:'อนุมัติข้อเสนอ', init_tasks:'สร้างงานของสำนวน', complete_task:'ส่งงานเสร็จ',
+  update_review_note:'บันทึกความเห็น', forward_report_up:'เสนอรายงานขึ้น',
+  lawyer_report_draft:'ร่างรายงาน (นิติกร)', lawyer_report_send:'ส่งรายงาน (นิติกร)', lawyer_return:'ส่งคืน (นิติกร)',
+  clerk_report_draft:'ร่างรายงาน (ธุรการ)', clerk_report_send:'ส่งรายงาน (ธุรการ)', clerk_forward_up:'เสนอขึ้น (ธุรการ)',
+  hs_send_letter:'ส่งหนังสือ (หัวหน้าธุรการ)', hs_archive:'จัดเก็บเรื่อง', hs_reopen:'เรียกเรื่องกลับ',
+  delegate_head_secretary:'มอบหมายผู้ทำแทนหัวหน้าธุรการ',
+  user_create:'สร้างผู้ใช้', user_update:'แก้ไขผู้ใช้', user_deactivate:'ปิดใช้งานผู้ใช้', user_reset_pass:'รีเซ็ตรหัสผ่าน', user_import_csv:'นำเข้าผู้ใช้ (CSV)',
+  officer_create:'เพิ่มบุคลากร', officer_update:'แก้ไขบุคลากร', officer_deactivate:'ปิดใช้งานบุคลากร', officer_import:'นำเข้าบุคลากร', officer_export:'ส่งออกบุคลากร', personnel_import:'นำเข้าข้อมูลบุคลากร',
+  lookup_create:'เพิ่มรายการอ้างอิง', lookup_update:'แก้ไขรายการอ้างอิง', lookup_delete:'ลบรายการอ้างอิง', lookup_import:'นำเข้ารายการอ้างอิง', lookup_export:'ส่งออกรายการอ้างอิง',
+  role_label_update:'แก้ไขชื่อบทบาท', sla_update:'แก้ไข SLA', sla_step_update:'แก้ไขขั้นตอน SLA', update_settings:'แก้ไขการตั้งค่าระบบ', schema_apply:'ปรับโครงสร้างฐานข้อมูล',
+  backup:'สำรองข้อมูล', restore:'กู้คืนข้อมูล',
+  cal_create:'เพิ่มกิจกรรมปฏิทิน', cal_update:'แก้ไขกิจกรรมปฏิทิน', cal_delete:'ลบกิจกรรมปฏิทิน', cal_sync_sla:'ซิงก์ปฏิทินกับ SLA',
+  circular_create:'สร้างหนังสือเวียน', circular_view:'เปิดดูหนังสือเวียน', circular_delete:'ลบหนังสือเวียน',
+  testdata_delete_case:'ลบเรื่องทดสอบ', testdata_reset_main_seq:'รีเซ็ตเลขรับหลัก', testdata_reset_group_seq:'รีเซ็ตเลขรับกลุ่ม',
+  ai_chat:'ใช้ผู้ช่วย AI (แชท)', ai_form_assist:'ใช้ AI ช่วยกรอกฟอร์ม',
+  ai_provider_create:'เพิ่มการเชื่อมต่อ AI', ai_provider_update:'แก้ไขการเชื่อมต่อ AI', ai_provider_delete:'ลบการเชื่อมต่อ AI',
+  ai_provider_test:'ทดสอบการเชื่อมต่อ AI', ai_provider_ping:'ตรวจสอบการเชื่อมต่อ AI',
+  audit_log_view:'เปิดดูบันทึกการใช้งาน', audit_log_export:'ส่งออกบันทึกการใช้งาน',
+};
+const AUDIT_GROUP_LABELS = {
+  group_:'จัดการกลุ่ม', ai_provider_:'ตั้งค่า AI', user_:'จัดการผู้ใช้', officer_:'จัดการบุคลากร',
+  lookup_:'รายการอ้างอิง', cal_:'ปฏิทิน', session_:'เซสชัน', testdata_:'ข้อมูลทดสอบ',
+};
+function auditActionLabel(a) {
+  if (AUDIT_ACTION_LABELS[a]) return AUDIT_ACTION_LABELS[a];
+  const pre = Object.keys(AUDIT_GROUP_LABELS).find(p => a && a.startsWith(p));
+  return pre ? `${AUDIT_GROUP_LABELS[pre]} (${a.slice(pre.length).replace(/_/g,' ')})` : a;
+}
+function auditTone(a) {
+  if (/delete|deactivate|revoke|restore|reset|impersonate|testdata/.test(a)) return 'var(--danger)';
+  if (/^(create|user_create|officer_create)|_create$|import/.test(a)) return 'var(--ok, #2e7d32)';
+  if (/^view_|_view$|download|export/.test(a)) return 'var(--muted, #888)';
+  return 'var(--ink, inherit)';
+}
+function auditDateTime(ts) {
+  if (!ts) return '—';
+  const [d, t] = String(ts).split(' ');
+  return <span className="tnum">{thDate(d)} <span className="faint">{(t || '').slice(0,8)}</span></span>;
+}
+
+function AuditLogPage({ role, openCase }) {
+  const today = new Date();
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const weekAgo = new Date(today.getTime() - 6*86400000);
+  const blank = { from: iso(weekAgo), to: iso(today), user_id: '', action: '', q: '' };
+  const [draft, setDraft]   = useState(blank);
+  const [filter, setFilter] = useState(blank);
+  const [page, setPage]     = useState(1);
+  const [perPage, setPerPage] = useState(50);
+  const [data, setData]     = useState(null);
+  const [meta, setMeta]     = useState({ actions: [], users: [] });
+  const [loading, setLoading] = useState(false);
+  const [error, setError]   = useState('');
+  const [openRow, setOpenRow] = useState(null);
+  const roleLabels = window.__ROLE_LABELS__ || {};
+
+  useEffect(() => { api.getAuditLogMeta().then(setMeta).catch(()=>{}); }, []);
+
+  const cleanParams = (f) => Object.fromEntries(Object.entries(f).filter(([,v]) => v !== '' && v != null));
+
+  useEffect(() => {
+    let alive = true;
+    setLoading(true); setError('');
+    api.getAuditLog({ ...cleanParams(filter), page, per_page: perPage })
+      .then(d => { if (alive) setData(d); })
+      .catch(e => { if (alive) setError(e.message || 'โหลดข้อมูลไม่สำเร็จ'); })
+      .finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
+  }, [filter, page, perPage]);
+
+  const apply = (e) => { e && e.preventDefault(); setPage(1); setFilter({ ...draft }); };
+  const reset = () => { setDraft(blank); setFilter(blank); setPage(1); };
+  const setD = (k, v) => setDraft(d => ({ ...d, [k]: v }));
+  const quickRange = (days) => {
+    const f = { ...draft, from: days == null ? '' : iso(new Date(today.getTime() - (days-1)*86400000)), to: days == null ? '' : iso(today) };
+    setDraft(f); setFilter(f); setPage(1);
+  };
+
+  const exportCsv = () => {
+    const base = (window.__APP_BASE__ || '').replace(/\/$/, '');
+    const qs = new URLSearchParams({ ...cleanParams(filter), export: 'csv' }).toString();
+    window.location.href = `${base}/api/audit_log.php?${qs}`;
+  };
+
+  // กลุ่ม action ที่ขึ้นต้นเหมือนกัน → ตัวเลือก "ทั้งหมด" (เช่น ai_provider_*)
+  const actionOptions = useMemo(() => {
+    const list = meta.actions || [];
+    const groups = Object.keys(AUDIT_GROUP_LABELS).filter(p => list.filter(a => a.action.startsWith(p)).length > 1);
+    return { list, groups };
+  }, [meta]);
+
+  const rows = data?.rows || [];
+  const total = data?.total || 0;
+  const pages = data?.pages || 1;
+  const first = total ? (data.page - 1) * data.per_page + 1 : 0;
+  const last  = Math.min(total, (data?.page || 1) * (data?.per_page || perPage));
+
+  return (
+    <div className="fade-in">
+      <PageHead title="บันทึกการใช้งาน (Audit log)" sub="ตรวจสอบการดำเนินการของผู้ใช้ในระบบ — ทุกการเปิดดูหน้านี้ถูกบันทึกไว้ด้วย">
+        <button className="btn btn-outline btn-sm" onClick={exportCsv} disabled={!total}><Icon name="download"/> ส่งออก CSV</button>
+      </PageHead>
+
+      <form className="card" onSubmit={apply} style={{padding:16, marginBottom:14, display:'flex', flexDirection:'column', gap:12}}>
+        <div style={{display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(170px, 1fr))', gap:10}}>
+          <label className="sm">ตั้งแต่วันที่
+            <input className="input" type="date" value={draft.from} onChange={e=>setD('from', e.target.value)}/>
+          </label>
+          <label className="sm">ถึงวันที่
+            <input className="input" type="date" value={draft.to} onChange={e=>setD('to', e.target.value)}/>
+          </label>
+          <label className="sm">ผู้ใช้
+            <select className="input" value={draft.user_id} onChange={e=>setD('user_id', e.target.value)}>
+              <option value="">ทุกคน</option>
+              <option value="none">ไม่ระบุผู้ใช้ (ระบบ/สาธารณะ)</option>
+              {(meta.users || []).map(u => <option key={u.id} value={u.id}>{u.display_name || u.username} ({u.username})</option>)}
+            </select>
+          </label>
+          <label className="sm">การดำเนินการ
+            <select className="input" value={draft.action} onChange={e=>setD('action', e.target.value)}>
+              <option value="">ทุกประเภท</option>
+              {actionOptions.groups.length > 0 && (
+                <optgroup label="กลุ่ม">
+                  {actionOptions.groups.map(p => <option key={p} value={p + '*'}>{AUDIT_GROUP_LABELS[p]} — ทั้งหมด</option>)}
+                </optgroup>
+              )}
+              <optgroup label="รายการ">
+                {actionOptions.list.map(a => <option key={a.action} value={a.action}>{auditActionLabel(a.action)} ({Number(a.n).toLocaleString('th-TH')})</option>)}
+              </optgroup>
+            </select>
+          </label>
+          <label className="sm" style={{gridColumn:'span 2'}}>ค้นหา (เลขสำนวน / รายละเอียด / ชื่อ / IP)
+            <input className="input" value={draft.q} onChange={e=>setD('q', e.target.value)} placeholder="เช่น เลขรับ, ชื่อผู้ใช้, 192.168…"/>
+          </label>
+        </div>
+        <div className="between" style={{flexWrap:'wrap', gap:8}}>
+          <div className="vcenter" style={{gap:6, flexWrap:'wrap'}}>
+            <span className="sm muted">ช่วงเวลา:</span>
+            <button type="button" className="chip" onClick={()=>quickRange(1)}>วันนี้</button>
+            <button type="button" className="chip" onClick={()=>quickRange(7)}>7 วัน</button>
+            <button type="button" className="chip" onClick={()=>quickRange(30)}>30 วัน</button>
+            <button type="button" className="chip" onClick={()=>quickRange(null)}>ทั้งหมด</button>
+          </div>
+          <div className="vcenter" style={{gap:8}}>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={reset}>ล้างตัวกรอง</button>
+            <button type="submit" className="btn btn-primary btn-sm"><Icon name="search"/> ค้นหา</button>
+          </div>
+        </div>
+      </form>
+
+      {error && <div className="notice notice-err" style={{marginBottom:12}}><Icon name="alert"/><div>{error}</div></div>}
+
+      <div className="card" style={{padding:0, overflow:'hidden'}}>
+        <div className="between" style={{padding:'10px 16px', borderBottom:'1px solid var(--line)'}}>
+          <span className="sm muted tnum">
+            {loading ? 'กำลังโหลด…' : total ? `แสดง ${first.toLocaleString('th-TH')}–${last.toLocaleString('th-TH')} จาก ${total.toLocaleString('th-TH')} รายการ` : 'ไม่พบรายการ'}
+          </span>
+          <label className="sm muted vcenter" style={{gap:6}}>แถวต่อหน้า
+            <select className="input" style={{width:80, padding:'4px 8px'}} value={perPage} onChange={e=>{ setPerPage(Number(e.target.value)); setPage(1); }}>
+              {[25,50,100,200].map(n => <option key={n} value={n}>{n}</option>)}
+            </select>
+          </label>
+        </div>
+        <div style={{overflowX:'auto'}}>
+          <table className="tbl">
+            <thead><tr>
+              <th style={{whiteSpace:'nowrap'}}>วันเวลา</th><th>ผู้ใช้</th><th>การดำเนินการ</th><th>เป้าหมาย</th><th>รายละเอียด</th><th>IP</th>
+            </tr></thead>
+            <tbody>
+              {rows.map(r => {
+                const long = r.detail && r.detail.length > 120;
+                const expanded = openRow === r.id;
+                return (
+                  <tr key={r.id}>
+                    <td style={{whiteSpace:'nowrap'}} className="sm">{auditDateTime(r.created_at)}</td>
+                    <td className="sm">
+                      {r.user_id
+                        ? <><div>{r.display_name || ('user#' + r.user_id)}</div><div className="tiny faint">{r.username}{r.role ? ' · ' + roleLabel(r.role, roleLabels) : ''}</div></>
+                        : <span className="faint">ระบบ/สาธารณะ</span>}
+                    </td>
+                    <td className="sm">
+                      <div style={{color: auditTone(r.action), fontWeight:500}}>{auditActionLabel(r.action)}</div>
+                      <div className="tiny faint" style={{fontFamily:'monospace'}}>{r.action}</div>
+                    </td>
+                    <td className="sm" style={{whiteSpace:'nowrap'}}>
+                      {!r.target_id ? <span className="faint">—</span>
+                        : r.is_case && openCase
+                          ? <a href="#" onClick={e=>{ e.preventDefault(); openCase(r.target_id); }} title="เปิดสำนวน">{r.target_id}</a>
+                          : <span className="tnum">{r.target_id}</span>}
+                    </td>
+                    <td className="sm" style={{maxWidth:420, wordBreak:'break-word'}}>
+                      {r.detail
+                        ? <>{long && !expanded ? r.detail.slice(0,120) + '…' : r.detail}
+                            {long && <button type="button" className="btn btn-ghost btn-sm" style={{padding:'0 6px', marginLeft:4}} onClick={()=>setOpenRow(expanded ? null : r.id)}>{expanded ? 'ย่อ' : 'ดูทั้งหมด'}</button>}</>
+                        : <span className="faint">—</span>}
+                    </td>
+                    <td className="tiny faint tnum" style={{whiteSpace:'nowrap'}}>{r.ip || '—'}</td>
+                  </tr>
+                );
+              })}
+              {!loading && rows.length === 0 && (
+                <tr><td colSpan={6} style={{textAlign:'center', padding:28}} className="muted">ไม่พบบันทึกตามเงื่อนไขที่เลือก</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+        {pages > 1 && (
+          <div className="vcenter" style={{justifyContent:'center', gap:6, padding:12, borderTop:'1px solid var(--line)'}}>
+            <button className="btn btn-ghost btn-sm" disabled={page <= 1 || loading} onClick={()=>setPage(1)}>หน้าแรก</button>
+            <button className="btn btn-ghost btn-sm" disabled={page <= 1 || loading} onClick={()=>setPage(p => p - 1)}><Icon name="chevL"/> ก่อนหน้า</button>
+            <span className="sm tnum" style={{padding:'0 8px'}}>หน้า {data.page} / {pages}</span>
+            <button className="btn btn-ghost btn-sm" disabled={page >= pages || loading} onClick={()=>setPage(p => p + 1)}>ถัดไป <Icon name="chevR"/></button>
+            <button className="btn btn-ghost btn-sm" disabled={page >= pages || loading} onClick={()=>setPage(pages)}>หน้าสุดท้าย</button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+
+Object.assign(window, { LookupSelect, UserManagementPage, genPassword, printCredentials, AuditLogPage, auditActionLabel });

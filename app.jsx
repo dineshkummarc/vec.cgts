@@ -435,6 +435,7 @@ function navForRole(role, counts, user) {
     {v:"system",       ic:"settings",   l:"ตั้งค่าระบบ"},
     {v:"ai-settings",  ic:"sparkle",    l:"ตั้งค่า AI"},
     {v:"backup",       ic:"download",    l:"สำรองข้อมูล"},
+    {v:"audit-log",    ic:"shieldCheck", l:"บันทึกการใช้งาน (Audit log)"},
     {v:"testdata",     ic:"alert",      l:"จัดการข้อมูลทดสอบ"},
   ];
   if (role === "officer") return [
@@ -466,6 +467,7 @@ function navForRole(role, counts, user) {
     {v:"calendar",  ic:"calendar", l:"ปฏิทินการดำเนินงาน"},
     {v:"backup",    ic:"download",  l:"สำรองข้อมูล"},
     {v:"sla",       ic:"settings", l:"ตั้งค่า SLA"},
+    {v:"audit-log", ic:"shieldCheck", l:"บันทึกการใช้งาน (Audit log)"},
     ...(user?.leader_of_group ? [{sec:"กลุ่ม"},{v:"my-group",ic:"users",l:"กลุ่มของฉัน"}] : []),
   ];
   if (role === "dir_legal") return [
@@ -1050,6 +1052,7 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
     calendar:"ปฏิทินการดำเนินงาน",
     circulars:"หนังสือเวียน",
     "ai-settings":"ตั้งค่า AI",
+    "audit-log":"บันทึกการใช้งาน (Audit log)",
   }[view] || "";
 
   let content;
@@ -1134,6 +1137,8 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
     content = <TestDataPage cases={cases} onChanged={refreshCases}/>;
   } else if (view === "backup" && (role === "admin" || role === "dir_admin" || role === "head_secretary")) {
     content = <BackupPage currentUser={user} onChanged={refreshCases}/>;
+  } else if (view === "audit-log" && (role === "admin" || role === "head_secretary")) {
+    content = <AuditLogPage role={role} openCase={openCase}/>;
   } else if (view === "groups" && role === "admin") {
     content = <GroupsPage currentUser={user}/>;
   } else if (view === "my-group" && user?.leader_of_group) {
