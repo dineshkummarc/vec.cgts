@@ -19,6 +19,9 @@ if ($method === 'GET') {
     $emailSel = in_array('email', $ucols, true) ? 'u.email' : 'NULL AS email';
     $mcpSel   = in_array('must_change_password', $ucols, true) ? 'u.must_change_password' : '0 AS must_change_password';
     $mcpSel  .= in_array('totp_enabled', $ucols, true) ? ', u.totp_enabled' : ', 0 AS totp_enabled';
+    $mcpSel  .= in_array('extra_roles', $ucols, true) ? ', u.extra_roles' : ', NULL AS extra_roles';
+    // บทบาทจากการเป็นหัวหน้ากลุ่ม (แสดงประกอบ — แก้ที่หน้าจัดการกลุ่ม)
+    $mcpSel  .= ", (SELECT GROUP_CONCAT(CONCAT(g2.leader_role, '|', g2.name) SEPARATOR '||') FROM `groups` g2 WHERE g2.leader_id = u.id AND g2.leader_role IS NOT NULL) AS leader_concat";
     $hasSess  = (bool)$db->query("SHOW TABLES LIKE 'user_sessions'")->fetchColumn();
     $mcpSel  .= $hasSess
         ? ", (SELECT COUNT(*) FROM user_sessions s WHERE s.user_id = u.id AND s.revoked_at IS NULL AND s.last_seen > NOW() - INTERVAL 30 DAY) AS active_sessions"
@@ -36,6 +39,13 @@ if ($method === 'GET') {
     foreach ($rows as &$r) {
         $r['groups'] = $r['groups_concat'] ? explode('||', $r['groups_concat']) : ($r['group_name'] ? [$r['group_name']] : []);
         unset($r['groups_concat']);
+        $r['extra_roles'] = user_roles_parse($r['extra_roles'] ?? '');
+        $r['leader_roles'] = [];
+        foreach (array_filter(explode('||', (string)($r['leader_concat'] ?? ''))) as $lc) {
+            [$lr, $lg] = array_pad(explode('|', $lc, 2), 2, '');
+            $r['leader_roles'][] = ['role' => $lr, 'group' => $lg];
+        }
+        unset($r['leader_concat']);
     }
     json_out($rows);
 }
@@ -95,6 +105,12 @@ if ($method === 'POST' && !isset($_GET['action'])) {
     $newId = (int)$db->lastInsertId();
     if (!empty($b['must_change_password'])) {
         try { $db->prepare('UPDATE users SET must_change_password=1 WHERE id=?')->execute([$newId]); } catch (Throwable) {}
+    }
+    $extra = array_values(array_filter(user_roles_parse($b['extra_roles'] ?? []), fn($r) => $r !== $role
+        && ($r !== 'admin' || $actor['role'] === 'admin')
+        && ($actor['role'] !== 'dir_legal' || in_array($r, ['officer','head_secretary'], true))));
+    if ($extra) {
+        try { $db->prepare('UPDATE users SET extra_roles=? WHERE id=?')->execute([implode(',', $extra), $newId]); } catch (Throwable) {}
     }
     audit('user_create', (string)$newId, "สร้างบัญชี {$username}");
     $row = $db->prepare('SELECT id,username,display_name,email,role,init,job_title,group_name,officer_id,active,can_manage_users FROM users WHERE id=?');
@@ -165,6 +181,16 @@ if ($method === 'PATCH' && $id) {
         $sets[] = "`{$col}` = ?";
         $vals[] = $b[$col] === '' ? null : $b[$col];
     }
+    // บทบาทเพิ่มเติม (ผู้ที่มีหลายบทบาท)
+    if (array_key_exists('extra_roles', $b)) {
+        $extra = user_roles_parse($b['extra_roles'] ?? []);
+        if (in_array('admin', $extra, true) && $actor['role'] !== 'admin') err('ไม่มีสิทธิ์ตั้ง role admin', 403);
+        if ($actor['role'] === 'dir_legal' && array_diff($extra, ['officer','head_secretary'])) err('ไม่มีสิทธิ์กำหนด role นี้', 403);
+        $primary = array_key_exists('role', $b) ? $b['role'] : null;
+        $extra = array_values(array_filter($extra, fn($r) => $r !== $primary));
+        $sets[] = '`extra_roles` = ?';
+        $vals[] = $extra ? implode(',', $extra) : null;
+    }
     if (empty($sets)) err('ไม่มีข้อมูลที่จะแก้ไข');
 
     $vals[] = $id;
@@ -172,11 +198,13 @@ if ($method === 'PATCH' && $id) {
     if (array_key_exists('active', $b) && !$b['active'] && $id !== (int)$actor['id']) {
         sec_session_revoke_user($db, $id, (int)$actor['id'], 'ปิดใช้งานบัญชี');
     }
-    audit('user_update', (string)$id, implode(', ', array_keys(array_intersect_key($b, array_flip($allowed)))));
+    audit('user_update', (string)$id, implode(', ', array_keys(array_intersect_key($b, array_flip(array_merge($allowed, ['extra_roles']))))));
 
-    $row = $db->prepare('SELECT id,username,display_name,email,role,init,job_title,group_name,officer_id,active,can_manage_users,avatar_path FROM users WHERE id=?');
+    $row = $db->prepare('SELECT id,username,display_name,email,role,init,job_title,group_name,officer_id,active,can_manage_users,avatar_path,extra_roles FROM users WHERE id=?');
     $row->execute([$id]);
-    json_out($row->fetch());
+    $out = $row->fetch();
+    $out['extra_roles'] = user_roles_parse($out['extra_roles'] ?? '');
+    json_out($out);
 }
 
 /* ----------------------------------------------------------------

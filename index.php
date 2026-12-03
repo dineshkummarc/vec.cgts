@@ -83,6 +83,13 @@ if (!empty($_SESSION['user_id'])) {
                 } catch (Throwable) { $leaderGroup = null; }
             }
             if ($leaderGroup && !empty($leaderGroup['leader_role'])) $candidates[] = $leaderGroup['leader_role'];
+            // (3b) บทบาทเพิ่มเติมที่กำหนดให้ผู้ใช้โดยตรง + หัวหน้ากลุ่มอื่น ๆ (ถ้าเป็นหัวหน้ามากกว่า 1 กลุ่ม)
+            foreach (user_extra_roles($db, (int)$initialUser['id']) as $r) $candidates[] = $r;
+            try {
+                $lr = $db->prepare('SELECT leader_role FROM `groups` WHERE leader_id = ? AND leader_role IS NOT NULL');
+                $lr->execute([$_SESSION['user_id']]);
+                foreach ($lr->fetchAll(PDO::FETCH_COLUMN) as $r) if ($r) $candidates[] = $r;
+            } catch (Throwable) {}
 
             // รายการบทบาททั้งหมด (ไม่ซ้ำ) เรียงสิทธิ์สูง→ต่ำ
             $roleList = array_values(array_unique(array_filter($candidates, fn($c) => in_array($c, $ROLE_ORDER, true))));

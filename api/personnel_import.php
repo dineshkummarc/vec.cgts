@@ -17,6 +17,7 @@
  *   username           บัญชีผู้ใช้ (ว่าง = ไม่สร้างบัญชี แต่ถ้ามีบัญชีผูกอยู่แล้วจะอัปเดตให้)
  *   role               บทบาทส่วนตัว (ว่าง = คงเดิม / บัญชีใหม่ = officer)
  *   group_leader_role  ถ้าระบุ = เป็นหัวหน้ากลุ่มของ group_name ในบทบาทนี้ (บทบาทที่ 2)
+ *   extra_roles        บทบาทเพิ่มเติม คั่นด้วย | (ถ้ามีคอลัมน์นี้ ค่าว่าง = ล้างบทบาทเพิ่มเติม)
  *
  * ผู้ที่มีหลายบทบาท: บทบาทส่วนตัว (role) + บทบาทหัวหน้ากลุ่ม (group_leader_role)
  *   เช่น ผอ.สำนัก ที่เป็น ผอ.กลุ่มด้วย → role=dir_admin, group_leader_role=dir_legal
@@ -51,13 +52,23 @@ if (!$header) err('ไฟล์ว่างหรือรูปแบบไม�
 $header = array_map(fn($h) => strtolower(trim((string)$h)), $header);
 if (!in_array('name', $header, true)) err('ไม่พบคอลัมน์ name ในแถวหัวตาราง — ดาวน์โหลดแม่แบบจากหน้านี้');
 
-$norm = fn(string $s) => preg_replace('/\s+/u', ' ', trim($s));
+/** จัดรูปข้อความ: NFC, ตัด zero-width/nbsp, รวม "ํา" (U+0E4D U+0E32 — มักติดมาจากการคัดลอก PDF) เป็น "ำ", ช่องว่างเดียว */
+$norm = function (string $s): string {
+    if (class_exists('Normalizer')) $s = Normalizer::normalize($s, Normalizer::FORM_C) ?: $s;
+    $s = preg_replace('/[\x{200B}-\x{200D}\x{FEFF}\x{00A0}]/u', ' ', $s);
+    $s = str_replace("\u{0E4D}\u{0E32}", "\u{0E33}", $s);
+    return preg_replace('/\s+/u', ' ', trim($s));
+};
+/** คีย์เทียบชื่อ: จัดรูปแล้วตัดช่องว่างทั้งหมด */
+$nameKey = fn(string $s): string => preg_replace('/\s+/u', '', $norm($s));
 
 /* ── ข้อมูลปัจจุบัน ── */
 $officers = []; $byName = [];
 foreach ($db->query('SELECT id, name, active FROM officers')->fetchAll() as $o) {
     $officers[$o['id']] = $o;
-    $byName[$norm($o['name'])] = $o['id'];
+    $k = $nameKey($o['name']);
+    // ชื่อซ้ำ: ให้คนที่ยังทำงานอยู่ก่อน
+    if (!isset($byName[$k]) || ((int)$o['active'] && !(int)$officers[$byName[$k]]['active'])) $byName[$k] = $o['id'];
 }
 $users = []; $userByOfficer = [];
 foreach ($db->query('SELECT id, username, display_name, role, officer_id, active FROM users')->fetchAll() as $u) {
@@ -65,7 +76,11 @@ foreach ($db->query('SELECT id, username, display_name, role, officer_id, active
     if ($u['officer_id'] !== null && ($u['active'] || !isset($userByOfficer[$u['officer_id']]))) $userByOfficer[$u['officer_id']] = $u;
 }
 $groupIds = [];
-foreach ($db->query('SELECT id, name FROM `groups`')->fetchAll() as $g) $groupIds[$g['name']] = (int)$g['id'];
+$groupNames = []; // คีย์ → ชื่อกลุ่มตามที่บันทึกในระบบ (ใช้ชื่อเดิมถ้าต่างกันแค่รูปแบบตัวอักษร)
+foreach ($db->query('SELECT id, name FROM `groups`')->fetchAll() as $g) {
+    $groupIds[$nameKey($g['name'])] = (int)$g['id'];
+    $groupNames[$nameKey($g['name'])] = $g['name'];
+}
 
 $nextId = function () use (&$officers): string {
     $n = 1;
@@ -74,7 +89,7 @@ $nextId = function () use (&$officers): string {
 };
 
 /* ── ตรวจทีละแถว ── */
-$rows = []; $plan = []; $seenOff = []; $seenUser = []; $leaders = []; $line = 1; $errors = 0;
+$rows = []; $plan = []; $seenOff = []; $matchedOff = []; $seenUser = []; $leaders = []; $line = 1; $errors = 0;
 while (($cells = fgetcsv($fh, 0, ',', '"', '')) !== false) {
     $line++;
     if (count(array_filter($cells, fn($c) => trim((string)$c) !== '')) === 0) continue;
@@ -92,9 +107,16 @@ while (($cells = fgetcsv($fh, 0, ',', '"', '')) !== false) {
     $lrole = $r['group_leader_role'] ?? '';
     if ($lrole !== '' && !in_array($lrole, PI_ROLES, true)) { $fail("group_leader_role ไม่ถูกต้อง: {$lrole}"); continue; }
     $group = $r['group_name'] ?? '';
+    if ($group !== '' && isset($groupNames[$nameKey($group)])) $group = $groupNames[$nameKey($group)];
     if ($lrole !== '' && $group === '') { $fail('ระบุ group_leader_role แต่ไม่ได้ระบุ group_name'); continue; }
     if ($lrole !== '' && isset($leaders[$group])) { $fail("กลุ่ม \"{$group}\" มีหัวหน้าซ้ำ (บรรทัด {$leaders[$group]})"); continue; }
 
+    $extraRoles = null; // null = ไม่มีคอลัมน์ → คงเดิม
+    if (array_key_exists('extra_roles', $r)) {
+        $bad = array_diff(array_filter(array_map('trim', preg_split('/[|;,]/', $r['extra_roles']))), PI_ROLES);
+        if ($bad) { $fail('extra_roles ไม่ถูกต้อง: ' . implode(', ', $bad)); continue; }
+        $extraRoles = array_values(array_filter(user_roles_parse(preg_split('/[|;,]/', $r['extra_roles'])), fn($x) => $x !== $role));
+    }
     $username = $r['username'] ?? '';
     if ($username !== '' && !preg_match('/^[a-zA-Z0-9_@.]+$/', $username)) { $fail('username ใช้ได้เฉพาะ a-z A-Z 0-9 _ @ .'); continue; }
     $ukey = strtolower($username);
@@ -107,7 +129,7 @@ while (($cells = fgetcsv($fh, 0, ',', '"', '')) !== false) {
     $oid = $r['officer_id'] ?? '';
     if ($oid !== '' && !preg_match('/^[a-zA-Z0-9_\-]{1,10}$/', $oid)) { $fail("รหัสบุคลากร '{$oid}' ไม่ถูกต้อง"); continue; }
     if ($oid === '' && $user && $user['officer_id'] !== null && isset($officers[$user['officer_id']])) $oid = $user['officer_id'];
-    if ($oid === '' && isset($byName[$name])) $oid = $byName[$name];
+    if ($oid === '' && isset($byName[$nameKey($name)])) $oid = $byName[$nameKey($name)];
     $isNewOfficer = $oid === '' || !isset($officers[$oid]);
     if ($oid === '') { $oid = $nextId(); }
     if (isset($seenOff[$oid])) { $fail("บุคลากร {$oid} ซ้ำในไฟล์ (บรรทัด {$seenOff[$oid]})"); continue; }
@@ -116,8 +138,14 @@ while (($cells = fgetcsv($fh, 0, ',', '"', '')) !== false) {
     $res['officer_action'] = $isNewOfficer ? 'create' : ((int)$officers[$oid]['active'] ? 'update' : 'reactivate');
 
     // บัญชีผู้ใช้: username ที่ระบุ หรือบัญชีที่ผูกกับบุคลากรอยู่แล้ว
+    $matchedOff[$oid] = true; // มีในไฟล์ — ไม่นับเป็นผู้ยุติการทำงาน แม้แถวนี้จะผิดพลาด
     $linked = $userByOfficer[$oid] ?? null;
-    if (!$user && $username === '' && $linked) { $user = $linked; $res['username'] = $linked['username']; }
+    $note = '';
+    // บุคลากรมีบัญชีอยู่แล้ว และ username ในไฟล์ยังไม่มีในระบบ (หรือไม่ได้ระบุ) → ใช้บัญชีเดิม
+    if (!$user && $linked) {
+        if ($username !== '' && strtolower($username) !== strtolower($linked['username'])) $note = "ใช้บัญชีเดิม {$linked['username']} (ไม่สร้าง {$username})";
+        $user = $linked; $res['username'] = $linked['username'];
+    }
     if ($user && $linked && (int)$linked['id'] !== (int)$user['id'] && $linked['active']) {
         $fail("บุคลากร {$oid} ผูกกับบัญชี {$linked['username']} อยู่แล้ว"); continue;
     }
@@ -129,15 +157,17 @@ while (($cells = fgetcsv($fh, 0, ',', '"', '')) !== false) {
     if ($username !== '') $seenUser[$ukey] = $line;
     if ($lrole !== '') $leaders[$group] = $line;
 
-    $msgs = [];
-    if (!$isNewOfficer && $norm($officers[$oid]['name']) !== $name) $msgs[] = "เปลี่ยนชื่อจาก \"{$officers[$oid]['name']}\"";
-    if ($group !== '' && !isset($groupIds[$group])) $msgs[] = "สร้างกลุ่มใหม่ \"{$group}\"";
+    $msgs = $note !== '' ? [$note] : [];
+    if (!$isNewOfficer && $officers[$oid]['name'] !== $name) {
+        $msgs[] = $nameKey($officers[$oid]['name']) === $nameKey($name) ? 'ปรับรูปแบบตัวอักษรของชื่อ' : "เปลี่ยนชื่อจาก \"{$officers[$oid]['name']}\"";
+    }
+    if ($group !== '' && !isset($groupIds[$nameKey($group)])) $msgs[] = "สร้างกลุ่มใหม่ \"{$group}\"";
     if ($user && $role !== '' && $user['role'] !== $role) $msgs[] = "เปลี่ยนบทบาทจาก {$user['role']}";
     $res['message'] = implode(' · ', $msgs);
     $rows[] = $res;
     $plan[] = ['oid' => $oid, 'new' => $isNewOfficer, 'name' => $name, 'job_title' => $r['job_title'] ?? '', 'duty' => $r['duty'] ?? '',
                'group' => $group, 'init' => $r['init'] ?? '', 'role' => $role, 'lrole' => $lrole,
-               'user' => $user, 'username' => $username];
+               'user' => $user, 'username' => $username, 'extra' => $extraRoles];
 }
 fclose($fh);
 if (!$rows) err('ไม่พบข้อมูลบุคลากรในไฟล์');
@@ -146,7 +176,7 @@ if (!$rows) err('ไม่พบข้อมูลบุคลากรในไ
 $deactivate = [];
 if ($sync) {
     foreach ($officers as $oid => $o) {
-        if (isset($seenOff[$oid])) continue;
+        if (isset($seenOff[$oid]) || isset($matchedOff[$oid])) continue;
         $lu = $userByOfficer[$oid] ?? null;
         $uname = ($lu && $lu['active'] && $lu['role'] !== 'admin' && (int)$lu['id'] !== $me) ? $lu['username'] : null;
         // บุคลากรที่ปิดไปแล้ว แต่บัญชียังใช้งานได้ → ปิดบัญชีด้วย
@@ -185,12 +215,13 @@ try {
 
         $gid = null;
         if ($p['group'] !== '') {
-            if (!isset($groupIds[$p['group']])) {
+            $gk = $nameKey($p['group']);
+            if (!isset($groupIds[$gk])) {
                 $insGroup->execute([$p['group']]);
                 $getGroup->execute([$p['group']]);
-                $groupIds[$p['group']] = (int)$getGroup->fetchColumn();
+                $groupIds[$gk] = (int)$getGroup->fetchColumn();
             }
-            $gid = $groupIds[$p['group']];
+            $gid = $groupIds[$gk];
             $groupsInFile[$gid] = $groupsInFile[$gid] ?? null;
         }
 
@@ -211,6 +242,9 @@ try {
             $uid = (int)$db->lastInsertId();
         }
 
+        if ($uid && $p['extra'] !== null) {
+            $db->prepare('UPDATE users SET extra_roles=? WHERE id=?')->execute([$p['extra'] ? implode(',', $p['extra']) : null, $uid]);
+        }
         if ($uid && $gid) {
             // โครงสร้างใหม่: สมาชิกกลุ่มตามไฟล์เท่านั้น
             if ($sync) $db->prepare('DELETE FROM group_members WHERE user_id = ? AND group_id <> ?')->execute([$uid, $gid]);

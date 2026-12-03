@@ -317,11 +317,11 @@ function CreateUserForOfficerModal({ officer, roleLabels, onCreated, onClose }) 
 }
 
 /* ── Modal นำเข้าโครงสร้างบุคลากร (CSV) — บุคลากร + บัญชี + กลุ่ม/หัวหน้ากลุ่ม + ยุติการทำงาน ── */
-const PERSONNEL_CSV_HEAD = ['officer_id','name','job_title','duty','group_name','init','username','role','group_leader_role'];
+const PERSONNEL_CSV_HEAD = ['officer_id','name','job_title','duty','group_name','init','username','role','group_leader_role','extra_roles'];
 function downloadPersonnelTemplate() {
   const rows = [PERSONNEL_CSV_HEAD.join(','),
-    'o8,นายตัวอย่าง ผู้อำนวยการ,นิติกรชำนาญการพิเศษ,ผู้อำนวยการสำนักนิติการ,กลุ่มงานตัวอย่าง,ตอ,sample,dir_admin,dir_legal',
-    ',นางสาวตัวอย่าง เจ้าหน้าที่,พนักงานบริหารทั่วไป,,กลุ่มงานตัวอย่าง,ตย,sample2,officer,'];
+    'o8,นายตัวอย่าง ผู้อำนวยการ,นิติกรชำนาญการพิเศษ,ผู้อำนวยการสำนักนิติการ,กลุ่มงานตัวอย่าง,ตอ,sample,dir_admin,dir_legal,',
+    ',นางสาวตัวอย่าง เจ้าหน้าที่,พนักงานบริหารทั่วไป,,กลุ่มงานตัวอย่าง,ตย,sample2,officer,,clerk|head_secretary'];
   const blob = new Blob(['﻿' + rows.join('\r\n') + '\r\n'], { type:'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a'); a.href = url; a.download = 'personnel-template.csv'; a.click();
@@ -408,7 +408,7 @@ function PersonnelImportModal({ roleLabels, initialFile, onDone, onClose }) {
               {sync && <> · <b>ยุติการทำงาน {S.deactivate} คน</b></>}
               {S.errors > 0 && <> · <b style={{color:'var(--red)'}}>ผิดพลาด {S.errors} แถว</b></>}
             </div></div>}
-            <div style={{overflow:'auto',maxHeight:'45vh',border:'1px solid var(--line)',borderRadius:8}}>
+            <div style={{overflow:'auto',maxHeight:'45vh',minHeight:120,flexShrink:0,border:'1px solid var(--line)',borderRadius:8}}>
               <table className="tbl" style={{fontSize:12.5,width:'100%'}}>
                 <thead><tr><th>#</th><th>ชื่อ</th><th>รหัส</th><th>กลุ่มงาน</th><th>บัญชี</th><th>บทบาท</th><th>หัวหน้ากลุ่ม</th><th>หมายเหตุ</th></tr></thead>
                 <tbody>{view.rows.map(r => (

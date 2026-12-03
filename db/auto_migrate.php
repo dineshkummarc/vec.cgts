@@ -12,7 +12,7 @@
  * ย้าย/แปลงข้อมูล: เขียนไฟล์ .sql ที่รันซ้ำได้ ใส่ใน $CGTS_DATA_MIGRATIONS แล้วเปลี่ยน CGTS_SCHEMA_VER
  */
 
-const CGTS_SCHEMA_VER = '2026-12-03j'; // j: users.delegate_user_id (ผู้ทำหน้าที่แทนหัวหน้าธุรการ)
+const CGTS_SCHEMA_VER = '2026-12-03k'; // k: users.extra_roles (หลายบทบาท)
 
 const CGTS_DATA_MIGRATIONS = [
     'add_must_change_password.sql', // users.email, must_change_password, group_members, notifications

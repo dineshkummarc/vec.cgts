@@ -219,6 +219,9 @@ function getRoleCandidates(PDO $db, int $userId, ?string $personalRole, ?string 
         foreach ($lg->fetchAll(PDO::FETCH_COLUMN) as $r) { if ($r) $candidates[] = $r; }
     } catch (Throwable) {}
 
+    // (3b) บทบาทเพิ่มเติมที่กำหนดให้ผู้ใช้โดยตรง
+    foreach (user_extra_roles($db, $userId) as $r) $candidates[] = $r;
+
     // unique + เรียงตามสิทธิ์ (สูง→ต่ำ)
     $uniq = array_values(array_unique(array_filter($candidates, fn($c) => in_array($c, ROLE_PRIORITY, true))));
     usort($uniq, fn($a, $b) => array_search($b, ROLE_PRIORITY, true) - array_search($a, ROLE_PRIORITY, true));

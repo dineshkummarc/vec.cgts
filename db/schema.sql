@@ -44,6 +44,7 @@ CREATE TABLE IF NOT EXISTS users (
   totp_last_step   BIGINT       DEFAULT NULL,         -- time-step ล่าสุดที่ใช้ (กันใช้รหัสซ้ำ)
   max_sessions     TINYINT      DEFAULT NULL,         -- จำนวนอุปกรณ์สูงสุดที่ผู้ใช้ตั้งเอง (NULL = ตามค่าระบบ)
   delegate_user_id INT          DEFAULT NULL,         -- หัวหน้าธุรการ: ผู้ช่วย/ผู้ทำหน้าที่แทน (1 คน)
+  extra_roles      VARCHAR(200) DEFAULT NULL,         -- บทบาทเพิ่มเติม (คั่นด้วย ,) — ผู้ที่มีหลายบทบาท
   avatar_path   VARCHAR(255) DEFAULT NULL,
   created_at    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),

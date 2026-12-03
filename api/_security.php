@@ -381,3 +381,24 @@ function hs_can_delegate(PDO $db, int $userId): bool
         return (bool)$s->fetchColumn();
     } catch (Throwable) { return false; }
 }
+
+/* ───────── บทบาทเพิ่มเติม (users.extra_roles) — ผู้ใช้ที่มีหลายบทบาท ───────── */
+const USER_ROLE_LIST = ['officer','clerk','head_secretary','dir_legal','dir_admin','secretary','deputy_secretary','admin'];
+
+/** แปลงค่าที่รับมา (array หรือ "a,b") → array บทบาทที่ถูกต้อง ไม่ซ้ำ */
+function user_roles_parse($v): array
+{
+    $list = is_array($v) ? $v : explode(',', (string)$v);
+    $list = array_map(fn($r) => trim((string)$r), $list);
+    return array_values(array_unique(array_filter($list, fn($r) => in_array($r, USER_ROLE_LIST, true))));
+}
+
+/** บทบาทเพิ่มเติมของผู้ใช้ */
+function user_extra_roles(PDO $db, int $userId): array
+{
+    try {
+        $s = $db->prepare('SELECT extra_roles FROM users WHERE id = ?');
+        $s->execute([$userId]);
+        return user_roles_parse($s->fetchColumn() ?: '');
+    } catch (Throwable) { return []; }
+}

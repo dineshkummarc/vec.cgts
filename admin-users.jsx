@@ -49,7 +49,7 @@ function UserModal({ user, officers, roleLabels, isAdmin, isDirLegal, onSave, on
   ];
   const isNew = !user?.id;
   const [form, setForm] = useState(user ? { ...user, password:'' } : {
-    username:'', display_name:'', role:'',
+    username:'', display_name:'', role:'', extra_roles:[],
     officer_id:'', can_manage_users:false, active:true, password:''
   });
   const [saving, setSaving] = useState(false);
@@ -118,6 +118,7 @@ function UserModal({ user, officers, roleLabels, isAdmin, isDirLegal, onSave, on
         saved = await apiFetch('/api/users.php', { method:'POST', body: JSON.stringify(form) });
       } else {
         const patch = { display_name:form.display_name, role:form.role,
+                        extra_roles:(form.extra_roles || []).filter(r => r !== form.role),
                         officer_id:form.officer_id||null, active:form.active?1:0,
                         can_manage_users:form.can_manage_users?1:0 };
         saved = await apiFetch('/api/users.php?id='+user.id, { method:'PATCH', body: JSON.stringify(patch) });
@@ -222,6 +223,27 @@ function UserModal({ user, officers, roleLabels, isAdmin, isDirLegal, onSave, on
                 })()}
               </div>
             </div>
+          </div>
+
+          <div className="field">
+            <label>บทบาทเพิ่มเติม <span className="faint" style={{fontWeight:400}}>— สำหรับผู้ที่มีหลายบทบาท (สลับบทบาทได้ที่เมนูผู้ใช้)</span></label>
+            <div style={{display:'flex',flexWrap:'wrap',gap:'6px 14px'}}>
+              {allowedRoles.filter(r => r !== form.role).map(r => {
+                const on = (form.extra_roles || []).includes(r);
+                return (
+                  <label key={r} className="sm" style={{display:'flex',alignItems:'center',gap:6,cursor:'pointer'}}>
+                    <input type="checkbox" checked={on}
+                      onChange={e => set('extra_roles', e.target.checked
+                        ? [...(form.extra_roles || []), r]
+                        : (form.extra_roles || []).filter(x => x !== r))}/>
+                    {roleLabel(r, roleLabels)}
+                  </label>
+                );
+              })}
+            </div>
+            {(user?.leader_roles || []).length > 0 && (
+              <span className="hint">ได้บทบาทจากการเป็นหัวหน้ากลุ่มด้วย: {user.leader_roles.map(l => `${roleLabel(l.role, roleLabels)} (${l.group})`).join(', ')} — แก้ไขที่หน้าจัดการกลุ่ม</span>
+            )}
           </div>
 
           {linkedOfficer && (
@@ -768,6 +790,9 @@ function UserManagementPage({ currentUser, officers, roleLabels }) {
               {u.group_role && <span style={{color:'var(--ink-2)',marginLeft:4}}>({roleLabel(u.group_role, roleLabels)})</span>}
             </span>
         }
+        {[...(u.extra_roles || []), ...(u.leader_roles || []).map(l => l.role)]
+          .filter((r, i, a) => r && r !== u.role && a.indexOf(r) === i)
+          .map(r => <span key={r} className={'badge ' + (ROLE_BADGE[r]||'badge')} style={{marginLeft:4,opacity:.85}} title="บทบาทเพิ่มเติม">+ {roleLabel(r, roleLabels)}</span>)}
       </td>
       <td>
         <div className="vcenter" style={{gap:4,flexWrap:'wrap'}}>
