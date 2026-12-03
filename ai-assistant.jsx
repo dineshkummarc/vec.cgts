@@ -372,6 +372,14 @@ function aiCaseRefs(text) {
 }
 
 /* ข้อมูลอ้างอิงที่แนบไปกับคำถาม (ดึงผ่าน API ตามสิทธิ์ผู้ใช้) — ให้โมเดลที่ไม่รองรับ/ไม่ค่อยเรียกเครื่องมือยังตอบจากข้อมูลจริงได้ */
+/** คำสำคัญจากคำถาม — ตัดคำสั่ง/คำเชื่อมที่ไม่ใช่เนื้อหา เช่น "ค้นหาสำนวนเรื่องชู้สาวให้หน่อย" → ["ชู้สาว"] */
+const AI_STOPWORDS = ['ช่วยค้นหา','ช่วยหา','ค้นหา','ขอดู','แสดง','รายการ','สำนวน','เรื่องที่','เรื่อง','หนังสือ','ทั้งหมด','ให้หน่อย','หน่อย','เกี่ยวกับ','เกี่ยวข้องกับ','เกี่ยวข้อง','อะไรบ้าง','บ้าง','ครับ','ค่ะ','ด้วย','ตอนนี้','ในระบบ','please'];
+function aiKeywords(q) {
+  let s = ' ' + String(q || '').toLowerCase().replace(/[?!,.:;"'()\[\]{}]/g, ' ') + ' ';
+  for (const w of [...AI_STOPWORDS].sort((a, b) => b.length - a.length)) s = s.split(w).join(' ');
+  return [...new Set(s.split(/\s+/).filter(w => w.length >= 2))].slice(0, 6);
+}
+
 async function aiGrounding(q, currentCaseId) {
   const out = {};
   const [cs, offs] = await Promise.all([api.getCases().catch(() => []), api.getOfficers().catch(() => [])]);
@@ -396,8 +404,16 @@ async function aiGrounding(q, currentCaseId) {
       out.current_case = cur;
     } catch (e) {}
   }
-  const rel = aiFuzzyCases(cs.filter(c => c.id !== currentCaseId), q, 5).map(brief);
+  /* ค้นแบบคำสำคัญ (ตัดคำสั่ง/คำฟุ่มเฟือยออก) ในหัวข้อ รายละเอียด หน่วยงาน หมวด — แล้วเสริมด้วยการค้นแบบคล้าย
+     ทำให้โมเดลที่ไม่เรียกเครื่องมือก็ยังได้ข้อมูลจริงไปตอบ */
+  const others = cs.filter(c => c.id !== currentCaseId);
+  const kws = aiKeywords(q);
+  const hay = c => [c.id, c.subject, c.detail, c.agency, c.cat, c.assigned_group, c.orig_doc_no, c.reg].join(' ').toLowerCase();
+  const kwHits = kws.length ? others.filter(c => kws.some(k => hay(c).includes(k))) : [];
+  const seen = new Set(kwHits.map(c => c.id));
+  const rel = [...kwHits.slice(0, 10), ...aiFuzzyCases(others, q, 5).filter(c => !seen.has(c.id))].slice(0, 12).map(brief);
   if (rel.length) out.related_cases = rel;
+  if (kws.length) out.keywords = kws;
   out.visible_total = cs.length;
   aiRememberCases(cs);
   return out;
@@ -558,7 +574,8 @@ function AiChatWidget({ user, pages, currentView, currentCaseId, onNavigate, onO
                 <Icon name="send" style={{width:16,height:16}}/>
               </button>
             </div>
-            <div className="faint" style={{fontSize:10.5,marginTop:5,textAlign:'center'}}>AI อาจให้ข้อมูลคลาดเคลื่อน — โปรดตรวจสอบก่อนนำไปใช้ · ข้อความถูกส่งไปยังผู้ให้บริการ AI ภายนอก</div>
+            <div className="faint" style={{fontSize:10.5,marginTop:5,textAlign:'center',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}
+              title="AI อาจให้ข้อมูลคลาดเคลื่อน โปรดตรวจสอบก่อนนำไปใช้ · ข้อความที่พิมพ์ถูกส่งไปยังผู้ให้บริการ AI ภายนอก">AI อาจคลาดเคลื่อน โปรดตรวจสอบ · ข้อความส่งถึงผู้ให้บริการภายนอก</div>
           </div>
         </div>
       )}

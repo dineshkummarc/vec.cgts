@@ -138,6 +138,59 @@ function ai_list_models(array $p, string $apiKey): array {
  * เรียก chat/completions → ['ok'=>bool, 'message'=>['content'=>, 'tool_calls'=>[]], 'error'=>, 'tools_dropped'=>bool, 'usage'=>]
  * ถ้าโมเดลไม่รองรับ tools (HTTP 4xx) จะลองใหม่โดยไม่ส่ง tools อัตโนมัติ
  */
+/**
+ * โหมดเครื่องมือแบบข้อความ — ใช้เมื่อโมเดล/เซิร์ฟเวอร์ไม่รองรับ tool calling ของ API
+ * (เช่น vLLM ที่ไม่ได้เปิด tool parser): อธิบายเครื่องมือใน system prompt ให้โมเดลตอบเป็น
+ * <tool_call>{"name":..,"arguments":{..}}</tool_call> แล้วแปลงข้อความ tool/tool_calls เดิมเป็นข้อความธรรมดา
+ */
+function ai_text_tool_messages(array $messages, array $tools): array {
+    $lines = [];
+    foreach ($tools as $t) {
+        $f = $t['function'] ?? [];
+        $props = (array)($f['parameters']['properties'] ?? []);
+        $args = [];
+        foreach ($props as $k => $d) {
+            $d = (array)$d;
+            $args[] = $k . (isset($d['enum']) ? '(' . implode('|', array_slice((array)$d['enum'], 0, 12)) . ')' : '') . ': ' . mb_substr((string)($d['description'] ?? ($d['type'] ?? '')), 0, 80);
+        }
+        $lines[] = '- ' . $f['name'] . ' — ' . mb_substr((string)$f['description'], 0, 220) . ($args ? "\n    อาร์กิวเมนต์: " . implode('; ', $args) : '');
+    }
+    $guide = "\n\n## เครื่องมือ (เรียกได้จริง — ใช้ข้อมูลจริงในระบบด้วยสิทธิ์ของผู้ใช้)\n" . implode("\n", $lines)
+           . "\n\nวิธีเรียกเครื่องมือ: ตอบเฉพาะบรรทัดนี้ (ไม่ต้องมีข้อความอื่น) แล้วระบบจะส่งผลลัพธ์กลับมาให้\n"
+           . "<tool_call>{\"name\": \"ชื่อเครื่องมือ\", \"arguments\": {...}}</tool_call>\n"
+           . "เมื่อได้ผลแล้วจึงตอบผู้ใช้ — ห้ามบอกผู้ใช้ว่าไม่มีสิทธิ์หรือเรียกข้อมูลไม่ได้ ถ้ายังไม่ได้ลองเรียกเครื่องมือ";
+    $out = [];
+    foreach ($messages as $m) {
+        if (($m['role'] ?? '') === 'system' && !$out) { $m['content'] .= $guide; $out[] = $m; continue; }
+        if (($m['role'] ?? '') === 'tool') { $out[] = ['role' => 'user', 'content' => "[ผลจากเครื่องมือ]\n" . $m['content']]; continue; }
+        if (($m['role'] ?? '') === 'assistant') {
+            $c = (string)($m['content'] ?? '');
+            foreach ((array)($m['tool_calls'] ?? []) as $tc) {
+                $c .= "\n<tool_call>" . json_encode(['name' => $tc['function']['name'] ?? '', 'arguments' => json_decode($tc['function']['arguments'] ?? '{}', true) ?: (object)[]], JSON_UNESCAPED_UNICODE) . "</tool_call>";
+            }
+            $out[] = ['role' => 'assistant', 'content' => trim($c)]; continue;
+        }
+        $out[] = $m;
+    }
+    if (!$out || ($out[0]['role'] ?? '') !== 'system') array_unshift($out, ['role' => 'system', 'content' => trim($guide)]);
+    return $out;
+}
+
+/** ดึง <tool_call>{...}</tool_call> (รูปแบบ Qwen/Hermes) ที่โมเดลเขียนไว้ในข้อความ → [calls, ข้อความที่เหลือ] */
+function ai_parse_text_tool_calls(string $content, array $tools): array {
+    $names = array_map(fn($t) => $t['function']['name'] ?? '', $tools);
+    $calls = [];
+    $rest = preg_replace_callback('#<tool_call>\s*(.*?)\s*</tool_call>#s', function ($m) use (&$calls, $names) {
+        $j = ai_extract_json($m[1]);
+        if (!$j || !in_array($j['name'] ?? '', $names, true)) return $m[0];
+        $args = $j['arguments'] ?? ($j['parameters'] ?? []);
+        $calls[] = ['id' => 'call_t' . count($calls) . '_' . bin2hex(random_bytes(3)), 'type' => 'function',
+                    'function' => ['name' => $j['name'], 'arguments' => is_string($args) ? $args : json_encode($args ?: (object)[], JSON_UNESCAPED_UNICODE)]];
+        return '';
+    }, $content);
+    return [$calls, trim((string)$rest)];
+}
+
 function ai_chat_call(array $p, string $apiKey, string $model, array $messages, array $tools = [], array $opts = []): array {
     $payload = ['model' => $model, 'messages' => $messages, 'temperature' => $opts['temperature'] ?? 0.3];
     if (!empty($opts['max_tokens'])) $payload['max_tokens'] = (int)$opts['max_tokens'];
@@ -146,6 +199,7 @@ function ai_chat_call(array $p, string $apiKey, string $model, array $messages, 
     for ($attempt = 0; $attempt < 2; $attempt++) {
         $body = $payload;
         if ($useTools) { $body['tools'] = $tools; $body['tool_choice'] = 'auto'; }
+        elseif ($tools) $body['messages'] = ai_text_tool_messages($messages, $tools);   // เครื่องมือแบบข้อความ
         [$code, $res, $e] = ai_http('POST', ai_base_url($p) . '/chat/completions', ai_headers($p, $apiKey),
             json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 120);
         if (!$e && $code >= 200 && $code < 300) {
@@ -165,6 +219,8 @@ function ai_chat_call(array $p, string $apiKey, string $model, array $messages, 
             }
             // ตัด <think>…</think> ของโมเดลแนว reasoning ออกจากคำตอบ
             $content = trim(preg_replace('#<think>.*?</think>#s', '', (string)$content));
+            // โมเดลบางตัว (Qwen ฯลฯ) เขียน <tool_call> ไว้ในข้อความแทนการใช้ tool_calls ของ API
+            if (!$calls && $tools && str_contains($content, '<tool_call>')) [$calls, $content] = ai_parse_text_tool_calls($content, $tools);
             return ['ok' => true, 'message' => ['content' => $content, 'tool_calls' => $calls],
                     'tools_dropped' => $dropped, 'usage' => $j['usage'] ?? null];
         }
