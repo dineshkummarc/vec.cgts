@@ -10,12 +10,22 @@ $db     = getDB();
 $caseId = trim($_GET['case_id'] ?? '');
 if (!$caseId) err('ต้องระบุ case_id');
 
-$cs = $db->prepare("SELECT subject, created_at, created_by FROM cases WHERE id = ?");
+$cs = $db->prepare("SELECT * FROM cases WHERE id = ?");
 $cs->execute([$caseId]);
 $case = $cs->fetch();
 if (!$case) err('ไม่พบสำนวน', 404);
 
 $memos = [];
+
+/* ชื่อผู้รับเรื่องของแต่ละขั้น (แสดง "ถึง …" ต่อท้ายหัวข้อการเกษียน) */
+$q1 = function (string $sql, array $p = []) use ($db) {
+    try { $s = $db->prepare($sql); $s->execute($p); return $s->fetchColumn() ?: null; } catch (Throwable) { return null; }
+};
+$dirAdminName = null;   // ผอ.สำนักที่พิจารณาเรื่องนี้ (จากข้อเสนอด้านล่าง) หรือ ผอ.สำนักคนปัจจุบัน
+$leaderName   = !empty($case['assigned_group'])
+    ? $q1("SELECT u.display_name FROM `groups` g JOIN users u ON u.id = g.leader_id WHERE g.name = ? LIMIT 1", [$case['assigned_group']]) : null;
+$clerkName    = !empty($case['assignee_id']) ? $q1("SELECT name FROM officers WHERE id = ?", [$case['assignee_id']]) : null;
+$anyDirAdmin  = fn() => $q1("SELECT display_name FROM users WHERE role = 'dir_admin' AND active = 1 ORDER BY id LIMIT 1");
 
 /* 1) รับเรื่องเข้าระบบ */
 $creatorName = 'ประชาชน (ช่องทางออนไลน์)';
@@ -52,11 +62,13 @@ try {
         WHERE p.case_id = ? ORDER BY p.created_at");
     $pq->execute([$caseId]);
     foreach ($pq->fetchAll() as $p) {
+        if (!empty($p['r_name'])) $dirAdminName = $p['r_name'];
         if (!empty($p['propose_note'])) {
             $memos[] = [
                 'when' => $p['created_at'], 'kind' => 'เกษียนเสนอ ผอ.สำนัก',
                 'actor_name' => $p['p_name'], 'actor_title' => $p['p_title'], 'actor_role' => $p['p_role'],
                 'text' => $p['propose_note'], 'extra' => null,
+                'to_name' => $p['r_name'] ?: $anyDirAdmin(),
             ];
         }
         if (!empty($p['reviewed_at']) && !empty($p['review_note'])) {
@@ -64,6 +76,8 @@ try {
                 'when' => $p['reviewed_at'], 'kind' => 'ข้อสั่งการ ผอ.สำนัก',
                 'actor_name' => $p['r_name'], 'actor_title' => $p['r_title'], 'actor_role' => $p['r_role'],
                 'text' => $p['review_note'], 'extra' => null,
+                // ส่งตรงถึง ผอ.กลุ่ม (ผู้รับผิดชอบ = ผอ.กลุ่ม/ว่าง) หรือเจ้าหน้าที่ที่ได้รับมอบหมาย (ขั้นตอนเดิม)
+                'to_name' => $clerkName ?: $leaderName,
             ];
         }
     }
@@ -73,8 +87,10 @@ try {
 try {
     $gq = $db->prepare("
         SELECT gr.note, gr.recv_no, gr.created_at,
-               u.display_name AS u_name, u.job_title AS u_title, u.role AS u_role
+               u.display_name AS u_name, u.job_title AS u_title, u.role AS u_role,
+               lu.display_name AS leader_name
         FROM group_receipts gr LEFT JOIN users u ON u.id = gr.created_by
+        LEFT JOIN `groups` g ON g.id = gr.group_id LEFT JOIN users lu ON lu.id = g.leader_id
         WHERE gr.case_id = ? ORDER BY gr.created_at");
     $gq->execute([$caseId]);
     foreach ($gq->fetchAll() as $g) {
@@ -82,6 +98,7 @@ try {
             'when' => $g['created_at'], 'kind' => 'เกษียนเสนอ ผอ.กลุ่ม',
             'actor_name' => $g['u_name'], 'actor_title' => $g['u_title'], 'actor_role' => $g['u_role'],
             'text' => $g['note'] ?: '(ไม่มีข้อความ)', 'extra' => $g['recv_no'],
+            'to_name' => $g['leader_name'] ?: $leaderName,
         ];
     }
 } catch (Throwable) {}
@@ -110,6 +127,7 @@ try {
                 'actor_title' => $l['u_title'], 'actor_role' => $l['u_role'],
                 'text'        => $l['lawyer_note'],
                 'extra'       => $extra,
+                'to_name'     => $l['lawyer_name'] ?: null,
             ];
         }
     }
@@ -119,12 +137,19 @@ try {
 try {
     $eq = $db->prepare("SELECT title, actor, detail, started_at
         FROM case_events
-        WHERE case_id = ? AND title IN ('เกษียนกลับ ผอ.กลุ่ม','รายงานผลการดำเนินการ','รายงานการดำเนินงาน','ผอ.กลุ่มส่งรายงานให้ธุรการ','ธุรการเกษียนรายงานถึง ผอ.สำนัก','หัวหน้าธุรการเสนอรายงานถึง ผอ.สำนัก','เก็บเรื่องเสร็จสิ้น','ดำเนินการเป็นเรื่องใหม่','จัดทำหนังสือส่ง')
+        WHERE case_id = ? AND title IN ('เกษียนกลับ ผอ.กลุ่ม','รายงานผลการดำเนินการ','รายงานการดำเนินงาน','ผอ.กลุ่มส่งรายงานให้ธุรการ','ผอ.กลุ่มเสนอรายงานถึง ผอ.สำนัก','ธุรการเกษียนรายงานถึง ผอ.สำนัก','หัวหน้าธุรการเสนอรายงานถึง ผอ.สำนัก','เก็บเรื่องเสร็จสิ้น','ดำเนินการเป็นเรื่องใหม่','จัดทำหนังสือส่ง')
           AND detail IS NOT NULL AND detail <> ''
         ORDER BY id");
     $eq->execute([$caseId]);
+    $evTo = [
+        'เกษียนกลับ ผอ.กลุ่ม' => $leaderName, 'รายงานผลการดำเนินการ' => $leaderName,
+        'ผอ.กลุ่มส่งรายงานให้ธุรการ' => $clerkName,
+    ];
     foreach ($eq->fetchAll() as $e) {
+        $to = $evTo[$e['title']] ?? ((str_contains($e['title'], 'ผอ.สำนัก') || $e['title'] === 'รายงานการดำเนินงาน')
+            ? ($dirAdminName ?: $anyDirAdmin()) : null);
         $memos[] = [
+            'to_name' => $to,
             'when' => $e['started_at'] ?: $case['created_at'],
             'kind' => $e['title'],
             'actor_name' => $e['actor'] ?: '—', 'actor_title' => null, 'actor_role' => null,

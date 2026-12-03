@@ -1012,6 +1012,7 @@ function CaseMemosTab({ caseId, refresh }) {
               <div style={{flex:1,paddingLeft:14,paddingBottom: last?0:18}}>
                 <div className="vcenter" style={{gap:8,flexWrap:'wrap',marginBottom:3}}>
                   <span style={{fontWeight:700,fontSize:13,color:kindColor(m.kind)}}>{m.kind}</span>
+                  {m.to_name && <span style={{fontSize:13,color:'var(--ink-2)'}}><span className="faint">→ ถึง</span> <b style={{fontWeight:600}}>{m.to_name}</b></span>}
                   {m.extra && <span className="badge badge-maroon code" style={{fontSize:11}}>{m.extra}</span>}
                   <span className="faint tiny">· {fmtDateTime(m.when)}</span>
                 </div>
