@@ -5,7 +5,7 @@
      action = 'return'     → นิติกรเกษียนกลับให้ ผอ.กลุ่ม ทบทวน (ปลดล็อกการเปลี่ยนนิติกร)
      action = 'report'     → นิติกรรายงานผลการดำเนินการ (ข้อความ/แนบไฟล์)
      action = 'forward_up' → ผอ.กลุ่ม เกษียนรายงานผลถึง ผอ.สำนัก ผ่านธุรการ
-     action = 'revise'     → ผอ.กลุ่ม ส่งรายงานกลับให้แก้ไข { note, lawyer_id? } (ค่าเริ่มต้น = นิติกรคนเดิม)
+     action = 'revise'     → ผอ.กลุ่ม ส่งรายงานกลับให้แก้ไข { note, lawyer_id?, file_ids? } (ค่าเริ่มต้น = นิติกรคนเดิม)
      action = 'co_split'   → ผอ.กลุ่มร่วมดำเนินการ แยกเป็นเรื่องย่อยของกลุ่มตน { group? }
    ============================================================ */
 require_once __DIR__ . '/_common.php';
@@ -173,13 +173,22 @@ if ($action === 'revise') {
         . ($changed ? ', lawyer_id = ?' . (in_array('lawyer_sent_at', $caseCols) ? ', lawyer_sent_at = NOW()' : '') : '')
         . " WHERE id = ?")->execute($changed ? [$newLawyer, $caseId] : [$caseId]);
 
-    $detail = $note . "\n— ส่งถึง: {$newName}" . ($changed ? ' (เปลี่ยนผู้ดำเนินการ)' : '');
+    // ไฟล์แนบประกอบการแก้ไข (อัปโหลดเข้าคลังสำนวนแล้ว — รับเฉพาะ id ของไฟล์ในเรื่องนี้)
+    $attNames = [];
+    $fids = array_values(array_filter(array_map('intval', (array)($body['file_ids'] ?? []))));
+    if ($fids) {
+        $fq = $db->prepare("SELECT filename FROM case_files WHERE case_id = ? AND id IN (" . implode(',', array_fill(0, count($fids), '?')) . ") ORDER BY id");
+        $fq->execute(array_merge([$caseId], $fids));
+        $attNames = $fq->fetchAll(PDO::FETCH_COLUMN);
+    }
+    $attLine = $attNames ? chr(10) . '📎 ไฟล์แนบประกอบการแก้ไข: ' . implode(', ', $attNames) : '';
+    $detail = $note . $attLine . "\n— ส่งถึง: {$newName}" . ($changed ? ' (เปลี่ยนผู้ดำเนินการ)' : '');
     addEvent($db, $caseId, 'ผอ.กลุ่มส่งกลับให้แก้ไขรายงาน', $actorName, $moment, $detail, 'flag');
 
     $lu = $db->prepare("SELECT id FROM users WHERE officer_id = ? AND active = 1 LIMIT 1");
     $lu->execute([$newLawyer]);
     notifyUser($db, $lu->fetchColumn() ?: null, $caseId, 'revise',
-        ($changed ? "⚖️ ได้รับมอบหมายให้ดำเนินการต่อและแก้ไขรายงาน: " : "✏️ ผอ.กลุ่มส่งรายงานกลับให้แก้ไข: ") . $subjShort, $note);
+        ($changed ? "⚖️ ได้รับมอบหมายให้ดำเนินการต่อและแก้ไขรายงาน: " : "✏️ ผอ.กลุ่มส่งรายงานกลับให้แก้ไข: ") . $subjShort, $note . $attLine);
     if ($changed && $oldLawyer !== '') {
         $lu->execute([$oldLawyer]);
         notifyUser($db, $lu->fetchColumn() ?: null, $caseId, 'revise',

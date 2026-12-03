@@ -39,4 +39,4 @@ $db->prepare(
 )->execute([$caseId, $origName, $storedName, $sizeLabel, $cls]);
 
 audit('upload_file', $caseId, $origName);
-json_out(['ok' => true, 'filename' => $origName, 'size' => $sizeLabel], 201);
+json_out(['ok' => true, 'id' => (int)$db->lastInsertId(), 'filename' => $origName, 'size' => $sizeLabel], 201);

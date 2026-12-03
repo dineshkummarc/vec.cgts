@@ -2483,13 +2483,39 @@ function ReviseReportModal({ c, officers, close, onDone }) {
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState('');
+  const [files, setFiles] = useState([]);       // ไฟล์แนบประกอบการแก้ไข (หลายไฟล์)
+  const [upMsg, setUpMsg] = useState('');
   const changed = sel && String(sel) !== String(c.lawyer || '');
+  const REVISE_EXT = ['pdf','jpg','jpeg','png','gif','webp','bmp','zip','docx','xlsx'];
+  const addFiles = (list) => {
+    const max = maxUploadBytes(); const bad = [];
+    const add = Array.from(list || []).filter(f => {
+      const ext = (f.name.split('.').pop() || '').toLowerCase();
+      if (!REVISE_EXT.includes(ext)) { bad.push(f.name + ' (ประเภทไฟล์ไม่รองรับ)'); return false; }
+      if (f.size > max) { bad.push(f.name + ' (เกิน ' + Math.round(max/1048576) + ' MB)'); return false; }
+      return true;
+    });
+    setFiles(fs => [...fs, ...add.filter(f => !fs.some(x => x.name === f.name && x.size === f.size))]);
+    setErr(bad.length ? 'แนบไม่ได้: ' + bad.join(', ') : '');
+  };
+  const fmtSize = (n) => n >= 1048576 ? (n/1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n/1024)) + ' KB';
   const submit = async () => {
     if (!sel) { setErr('กรุณาเลือก' + wt + 'ผู้ดำเนินการ'); return; }
     if (note.trim().length < 3) { setErr('กรุณาระบุประเด็นที่ต้องแก้ไขอย่างน้อย 3 ตัวอักษร'); return; }
     setSaving(true); setErr('');
-    try { await api.caseReport({ action:'revise', case_id:c.id, note:note.trim(), lawyer_id:sel }); await onDone(); }
-    catch (e) { setErr(e.message); }
+    try {
+      // อัปโหลดไฟล์เข้าคลังสำนวนก่อน แล้วอ้างถึงในการส่งกลับ
+      const ids = [];
+      for (let i = 0; i < files.length; i++) {
+        setUpMsg(`กำลังอัปโหลดไฟล์ ${i+1}/${files.length}…`);
+        const r = await api.uploadCaseFile(c.id, files[i], c.cls || 'public');
+        if (r && r.id) ids.push(r.id);
+      }
+      setUpMsg('');
+      await api.caseReport({ action:'revise', case_id:c.id, note:note.trim(), lawyer_id:sel, file_ids: ids });
+      await onDone();
+    }
+    catch (e) { setErr(e.message); setUpMsg(''); }
     setSaving(false);
   };
   return (
@@ -2513,6 +2539,27 @@ function ReviseReportModal({ c, officers, close, onDone }) {
               placeholder="ระบุสิ่งที่ต้องปรับแก้ในรายงาน (อย่างน้อย 3 ตัวอักษร)"
               style={{width:'100%',resize:'vertical',fontFamily:'inherit',lineHeight:1.7,fontSize:13}}/>
           </div>
+          <div style={{marginTop:16}}>
+            <label style={{fontSize:13,fontWeight:600,display:'block',marginBottom:6}}>ไฟล์แนบส่งกลับให้{wt} <span className="faint" style={{fontWeight:400}}>(ถ้ามี · เลือกได้หลายไฟล์)</span></label>
+            <label className="vcenter" style={{gap:8,justifyContent:'center',padding:'12px',border:'1.5px dashed var(--line-2, var(--line))',borderRadius:10,cursor:saving?'default':'pointer',fontSize:13,color:'var(--ink-2, inherit)'}}
+              onDragOver={e=>e.preventDefault()} onDrop={e=>{ e.preventDefault(); if (!saving) addFiles(e.dataTransfer.files); }}>
+              <Icon name="upload" style={{width:16,height:16,color:'var(--maroon)'}}/> คลิกหรือลากไฟล์มาวาง — PDF, รูปภาพ, Word, Excel, ZIP
+              <input type="file" multiple hidden disabled={saving} accept={REVISE_EXT.map(x=>'.'+x).join(',')}
+                onChange={e=>{ addFiles(e.target.files); e.target.value=''; }}/>
+            </label>
+            {files.length > 0 && <div style={{display:'flex',flexDirection:'column',gap:4,marginTop:8}}>
+              {files.map((f, i) => (
+                <div key={f.name + i} className="vcenter between" style={{gap:8,padding:'6px 10px',background:'var(--surface-2)',borderRadius:8,fontSize:12.5}}>
+                  <span className="vcenter" style={{gap:6,minWidth:0}}><Icon name="file" style={{width:14,height:14,flexShrink:0}}/>
+                    <span style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{f.name}</span>
+                    <span className="faint tiny" style={{flexShrink:0}}>{fmtSize(f.size)}</span></span>
+                  <button className="icon-btn" style={{width:26,height:26}} disabled={saving} title="นำออก"
+                    onClick={()=>setFiles(fs => fs.filter((_, j) => j !== i))}><Icon name="x" style={{width:14,height:14}}/></button>
+                </div>))}
+              <div className="tiny faint">ไฟล์จะถูกเก็บในคลังสำนวน และ{wt}จะเห็นในรายการแจ้งเตือน/การเกษียน</div>
+            </div>}
+          </div>
+          {upMsg && <div className="tiny muted" style={{marginTop:10}}>{upMsg}</div>}
           {err && <div className="notice notice-danger" style={{marginTop:12}}><Icon name="alert"/><div>{err}</div></div>}
         </div>
         <div className="modal-f">
