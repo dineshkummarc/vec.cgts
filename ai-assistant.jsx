@@ -723,7 +723,7 @@ function AiSettingsPage({ embedded }) {
           <button type="button" className="btn btn-primary btn-sm" onClick={() => setEdit({})}><Icon name="plus" style={{width:15,height:15}}/> เพิ่มการเชื่อมต่อ</button>
         </div>
       ) : (
-        <PageHead title="ตั้งค่า AI" sub="เชื่อมต่อผู้ให้บริการ LLM สำหรับผู้ช่วย AI — เปิด/ปิดได้ทีละการเชื่อมต่อ และเลือกโมเดลที่อนุญาตให้ผู้ใช้เลือก">
+        <PageHead title="ตั้งค่าระบบ — ผู้ช่วย AI" sub="เชื่อมต่อผู้ให้บริการ LLM สำหรับผู้ช่วย AI — เปิด/ปิดได้ทีละการเชื่อมต่อ และเลือกโมเดลที่อนุญาตให้ผู้ใช้เลือก">
           <button type="button" className="btn btn-primary" onClick={() => setEdit({})}><Icon name="plus" style={{width:16,height:16}}/> เพิ่มการเชื่อมต่อ</button>
         </PageHead>
       )}
