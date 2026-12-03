@@ -589,6 +589,7 @@ function UserManagementPage({ currentUser, officers, roleLabels }) {
   ];
   const [users, setUsers]           = useState([]);
   const [loading, setLoading]       = useState(true);
+  const [loadErr, setLoadErr]       = useState('');
   const [modal, setModal]       = useState(null); // null | {type:'edit'|'add'|'reset'|'impersonate'|'deactivate', user?}
   const [search, setSearch]     = useState('');
   const [filterRole, setFilterRole] = useState('');
@@ -596,8 +597,10 @@ function UserManagementPage({ currentUser, officers, roleLabels }) {
 
   const load = () => {
     setLoading(true);
+    setLoadErr('');
     apiFetch('/api/users.php')
-      .then(setUsers).catch(console.error)
+      .then(setUsers)
+      .catch(e => { console.error(e); setLoadErr(e.message || 'โหลดรายชื่อผู้ใช้ไม่สำเร็จ'); })
       .finally(() => setLoading(false));
   };
   useEffect(() => { load(); }, []);
@@ -769,6 +772,15 @@ function UserManagementPage({ currentUser, officers, roleLabels }) {
           <Icon name="plus" style={{width:16,height:16}}/> เพิ่มผู้ใช้
         </button>
       </PageHead>
+
+      {loadErr && (
+        <div className="notice notice-err" style={{marginBottom:16}}>
+          <Icon name="alert"/>
+          <div>โหลดรายชื่อผู้ใช้ไม่สำเร็จ: {loadErr}
+            <button className="btn btn-outline btn-sm" style={{marginLeft:10}} onClick={load}>ลองใหม่</button>
+          </div>
+        </div>
+      )}
 
       {/* filter bar */}
       <div className="vcenter" style={{gap:10,marginBottom:16,flexWrap:'wrap'}}>

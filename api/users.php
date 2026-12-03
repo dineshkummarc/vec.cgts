@@ -14,8 +14,12 @@ if ($method === 'GET') {
     $groupsSel = $hasGM
         ? "(SELECT GROUP_CONCAT(g.name ORDER BY g.name SEPARATOR '||') FROM group_members gm JOIN `groups` g ON g.id = gm.group_id WHERE gm.user_id = u.id)"
         : "u.group_name";
+    // ฐานข้อมูลที่ติดตั้งก่อนมีคอลัมน์ email / must_change_password ยังต้องแสดงรายชื่อได้
+    $ucols = array_column($db->query("SHOW COLUMNS FROM users")->fetchAll(), 'Field');
+    $emailSel = in_array('email', $ucols, true) ? 'u.email' : 'NULL AS email';
+    $mcpSel   = in_array('must_change_password', $ucols, true) ? 'u.must_change_password' : '0 AS must_change_password';
     $rows = $db->query(
-        "SELECT u.id, u.username, u.display_name, u.email, u.role, u.init, u.job_title, u.group_name, u.officer_id,
+        "SELECT u.id, u.username, u.display_name, $emailSel, $mcpSel, u.role, u.init, u.job_title, u.group_name, u.officer_id,
                 u.active, u.can_manage_users, u.avatar_path, u.created_at,
                 $groupsSel AS groups_concat,
                 (SELECT gr.role FROM group_roles gr
