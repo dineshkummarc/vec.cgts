@@ -17,7 +17,7 @@ if ($method === 'GET') {
 }
 
 /* POST/PATCH — เฉพาะ admin และ dir_legal */
-if (!in_array($actor['role'], ['admin', 'dir_legal'])) err('ไม่มีสิทธิ์แก้ไขการตั้งค่า SLA', 403);
+if (!in_array($actor['role'], SLA_EDIT_ROLES, true)) err('ไม่มีสิทธิ์แก้ไขการตั้งค่า SLA', 403);
 
 if ($method === 'POST' || $method === 'PATCH') {
     $body  = json_decode(file_get_contents('php://input'), true) ?? [];

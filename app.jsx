@@ -464,6 +464,7 @@ function navForRole(role, counts, user) {
     {v:"vault",     ic:"layers",   l:"คลังสำนวน & ไฟล์"},
     {v:"calendar",  ic:"calendar", l:"ปฏิทินการดำเนินงาน"},
     {v:"backup",    ic:"download",  l:"สำรองข้อมูล"},
+    {v:"sla",       ic:"settings", l:"ตั้งค่า SLA"},
     ...(user?.leader_of_group ? [{sec:"กลุ่ม"},{v:"my-group",ic:"users",l:"กลุ่มของฉัน"}] : []),
   ];
   if (role === "dir_legal") return [
@@ -1121,7 +1122,7 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
     content = <RoleLabelsPage roleLabels={roleLabels} onUpdate={setRoleLabels}/>;
   } else if (view === "todos") {
     content = <TodoPage/>;
-  } else if (view === "sla" && (role === "admin" || role === "dir_legal")) {
+  } else if (view === "sla" && (role === "admin" || role === "dir_legal" || role === "head_secretary")) {
     content = <SlaSettingsPage currentUser={user}/>;
   } else if (view === "system" && role === "admin") {
     content = <SystemSettingsPage/>;

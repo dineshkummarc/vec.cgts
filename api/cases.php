@@ -109,6 +109,14 @@ function buildCase(array $row, PDO $db): array {
     } catch (Throwable $e) {
         $allSteps = $db->query("SELECT * FROM sla_steps WHERE active = 1 ORDER BY sort_order")->fetchAll();
     }
+    // SLA เฉพาะเรื่อง (ถ้าปรับไว้) ทับค่าเริ่มต้นของระบบ
+    $slaOverride = case_sla_overrides($db, $row['id']);
+    $row['sla_override'] = $slaOverride ?: null;
+    foreach ($allSteps as &$s) {
+        $s['days_default'] = (int)$s['days_allowed'];
+        if (isset($slaOverride[$s['step_key']])) $s['days_allowed'] = $slaOverride[$s['step_key']];
+    }
+    unset($s);
     $stepsMap = [];
     foreach ($allSteps as $s) $stepsMap[$s['step_key']] = $s;
 
@@ -181,6 +189,8 @@ function buildCase(array $row, PDO $db): array {
             'step_key'     => $s['step_key'],
             'label'        => $s['label'],
             'days_allowed' => $allowed,
+            'days_default' => (int)$s['days_default'],
+            'days_custom'  => $allowed !== (int)$s['days_default'],
             'sort_order'   => (int)$s['sort_order'],
             // event data (null ถ้าไม่มี event link)
             'event_id'     => $e ? (int)$e['id']  : null,
@@ -381,7 +391,13 @@ if ($method === 'GET' && $id !== '') {
             'sla'         => $row['sla'],
             'subject'     => $row['subject'],
             'email_ok'    => $emailOk,
-            'steps'       => $pubSteps->fetchAll(),
+            'steps'       => (function () use ($pubSteps, $db, $row) {
+                $ov = case_sla_overrides($db, $row['id']);
+                return array_map(function ($st) use ($ov) {
+                    if (isset($ov[$st['step_key']])) $st['sla_days'] = $ov[$st['step_key']];
+                    return $st;
+                }, $pubSteps->fetchAll());
+            })(),
         ]);
     }
 
@@ -718,6 +734,35 @@ if ($method === 'PATCH') {
     $body = json_decode(file_get_contents('php://input'), true) ?? [];
 
     if (!$id) err('ต้องระบุ id');
+
+    // SLA เฉพาะเรื่อง {step_key: วัน|null} — null/ว่าง/เท่าค่าระบบ = กลับไปใช้ค่าเริ่มต้น
+    if (array_key_exists('sla_override', $body)) {
+        if (!in_array($auth['role'], SLA_EDIT_ROLES, true)) err('ไม่มีสิทธิ์ปรับ SLA ของเรื่อง', 403);
+        $in = is_array($body['sla_override']) ? $body['sla_override'] : [];
+        $defaults = [];
+        foreach ($db->query('SELECT step_key, label, days_allowed FROM sla_steps')->fetchAll() as $r) $defaults[$r['step_key']] = $r;
+        $old = case_sla_overrides($db, $id);
+        $new = [];
+        foreach ($in as $k => $v) {
+            if (!isset($defaults[$k]) || $v === null || $v === '') continue;
+            $d = (int)$v;
+            if ($d < 1 || $d > 3650) err('จำนวนวันต้องอยู่ระหว่าง 1 ถึง 3650');
+            if ($d !== (int)$defaults[$k]['days_allowed']) $new[$k] = $d;
+        }
+        $db->prepare('UPDATE cases SET sla_override = ? WHERE id = ?')->execute([$new ? json_encode($new) : null, $id]);
+        $chg = [];
+        foreach (array_unique(array_merge(array_keys($old), array_keys($new))) as $k) {
+            $from = $old[$k] ?? (int)($defaults[$k]['days_allowed'] ?? 0);
+            $to   = $new[$k] ?? (int)($defaults[$k]['days_allowed'] ?? 0);
+            if ($from !== $to) $chg[] = ($defaults[$k]['label'] ?? $k) . " {$from}→{$to} วัน";
+        }
+        if ($chg) audit('case_sla_override', $id, implode(', ', $chg));
+        if (count($body) === 1) {
+            $st = $db->prepare('SELECT c.*, o.name AS assignee_name FROM cases c LEFT JOIN officers o ON o.id = c.assignee_id WHERE c.id = ?');
+            $st->execute([$id]);
+            json_out(buildCase($st->fetch(), $db));
+        }
+    }
 
     $allowed = ['status','assignee_id','progress','sla','reg_number','due_date','priority','cls'];
     // lawyer_id รองรับเฉพาะถ้ามีคอลัมน์ (graceful ก่อน migrate)

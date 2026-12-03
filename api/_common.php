@@ -196,6 +196,22 @@ function slaKeyForCase(PDO $db, string $caseId, string $key): string {
     } catch (Throwable) { return $key; }
 }
 
+/** บทบาทที่ตั้งค่า SLA ของระบบ และปรับ SLA รายเรื่องได้ */
+const SLA_EDIT_ROLES = ['admin', 'dir_legal', 'head_secretary'];
+
+/** SLA เฉพาะเรื่อง {step_key: วัน} — ว่าง = ใช้ค่าเริ่มต้นของระบบ */
+function case_sla_overrides(PDO $db, string $caseId): array {
+    try {
+        $s = $db->prepare('SELECT sla_override FROM cases WHERE id = ?');
+        $s->execute([$caseId]);
+        $j = json_decode((string)$s->fetchColumn(), true);
+        if (!is_array($j)) return [];
+        $out = [];
+        foreach ($j as $k => $v) if ((int)$v >= 1) $out[(string)$k] = (int)$v;
+        return $out;
+    } catch (Throwable) { return []; }
+}
+
 const ROLE_PRIORITY = ['officer','clerk','head_secretary','dir_legal','dir_admin','secretary','deputy_secretary','admin'];
 
 /**

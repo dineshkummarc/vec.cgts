@@ -11,7 +11,7 @@ function SlaSettingsPage({ currentUser }) {
   const [flash,    setFlash]    = useState('');
   const [errMsg,   setErrMsg]   = useState('');
 
-  const canEdit = currentUser.role === 'admin' || currentUser.role === 'dir_legal';
+  const canEdit = ['admin', 'dir_legal', 'head_secretary'].includes(currentUser.role);
 
   useEffect(() => {
     api.getSlaSettings()

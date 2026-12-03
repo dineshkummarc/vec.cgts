@@ -144,7 +144,8 @@ function syncAllSlaCalEvents(PDO $db, int $userId, ?string $officerFilter = null
     $count = 0;
     foreach ($cases as $c) {
         try {
-            $deadline = date('Y-m-d', strtotime($c['started_at'] . ' +' . (int)$c['days_allowed'] . ' days'));
+            $days     = case_sla_overrides($db, $c['case_id'])[$c['step_key']] ?? (int)$c['days_allowed'];
+            $deadline = date('Y-m-d', strtotime($c['started_at'] . ' +' . (int)$days . ' days'));
             $title    = 'ครบ SLA: ' . mb_substr($c['subject'], 0, 80);
             $delStmt->execute([$c['case_id']]);
             $insStmt->execute([$title, $deadline, $c['case_id'], $c['assignee_id'], $userId]);

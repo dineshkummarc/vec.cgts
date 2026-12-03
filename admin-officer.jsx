@@ -932,6 +932,75 @@ function CaseMemosTab({ caseId, refresh }) {
 }
 
 /* ---------------- CaseTimeline — เส้นเวลาการดำเนินการ ---------------- */
+/* ── ปรับ SLA เฉพาะเรื่อง (ค่าเริ่มต้นมาจากการตั้งค่า SLA ของระบบ) ── */
+function CaseSlaModal({ c, onClose, onSaved }) {
+  const steps = c.steps || [];
+  const [vals, setVals] = useState(() => {
+    const v = {}; steps.forEach(s => { v[s.step_key] = String(s.days_allowed); }); return v;
+  });
+  const [busy, setBusy] = useState(false);
+  const [err, setErr]   = useState("");
+  const num = k => parseInt(vals[k], 10);
+  const bad = steps.some(s => !(num(s.step_key) >= 1 && num(s.step_key) <= 3650));
+  const total = steps.reduce((a, s) => a + (num(s.step_key) || 0), 0);
+  const totalDef = steps.reduce((a, s) => a + (s.days_default ?? s.days_allowed), 0);
+  const changed = steps.some(s => num(s.step_key) !== s.days_allowed);
+
+  const save = async () => {
+    setBusy(true); setErr("");
+    try {
+      const ov = {}; steps.forEach(s => { ov[s.step_key] = num(s.step_key); });
+      const full = await api.updateCase(c.id, { sla_override: ov });
+      onSaved && onSaved(full); onClose();
+    } catch (e) { setErr(e.message || "บันทึกไม่สำเร็จ"); }
+    setBusy(false);
+  };
+
+  return (
+    <div className="overlay">
+      <div className="modal" style={{maxWidth:620}}>
+        <div className="modal-h">
+          <h3 className="vcenter" style={{gap:8,margin:0,fontSize:17}}><Icon name="clock" style={{width:18,height:18,color:'var(--maroon)'}}/> ปรับ SLA ของเรื่อง {c.id}</h3>
+          <button className="icon-btn" disabled={busy} onClick={onClose}><Icon name="x"/></button>
+        </div>
+        <div className="modal-b" style={{display:'flex',flexDirection:'column',gap:12}}>
+          <div className="notice notice-info"><Icon name="info"/><div className="sm">
+            ปกติเรื่องจะใช้ค่า SLA จาก "ตั้งค่า SLA" ของระบบ — ปรับเฉพาะเรื่องนี้ได้ที่นี่ (ไม่กระทบเรื่องอื่น)
+            กด <b>คืนค่าระบบ</b> เพื่อกลับไปใช้ค่าเริ่มต้น · การปรับทุกครั้งบันทึกใน audit log
+          </div></div>
+          {err && <div className="notice notice-err"><Icon name="alert"/><div>{err}</div></div>}
+          <table className="tbl" style={{fontSize:13.5}}>
+            <thead><tr><th>ขั้นตอน</th><th style={{width:90,textAlign:'center'}}>ค่าระบบ</th><th style={{width:130,textAlign:'center'}}>เรื่องนี้ (วัน)</th><th style={{width:40}}></th></tr></thead>
+            <tbody>{steps.map(s => {
+              const def = s.days_default ?? s.days_allowed;
+              const diff = num(s.step_key) !== def;
+              return (
+                <tr key={s.step_key}>
+                  <td>{s.label}{s.ev_status === 'active' && <span className="badge badge-info" style={{marginLeft:6,fontSize:10}}>กำลังดำเนินการ</span>}{s.ev_status === 'done' && <span className="faint tiny" style={{marginLeft:6}}>เสร็จแล้ว</span>}</td>
+                  <td className="tnum faint" style={{textAlign:'center'}}>{def}</td>
+                  <td style={{textAlign:'center'}}>
+                    <input className="input tnum" type="number" min={1} max={3650} value={vals[s.step_key]}
+                      onChange={e => setVals(v => ({ ...v, [s.step_key]: e.target.value }))}
+                      style={{width:90,textAlign:'center',padding:'6px 8px',fontWeight:diff?700:400,borderColor:diff?'var(--maroon)':undefined}}/>
+                  </td>
+                  <td>{diff && <button className="icon-btn" title="คืนค่าระบบ" onClick={() => setVals(v => ({ ...v, [s.step_key]: String(def) }))}><Icon name="refresh" style={{width:14,height:14}}/></button>}</td>
+                </tr>
+              );
+            })}</tbody>
+            <tfoot><tr><td style={{fontWeight:600}}>รวม</td><td className="tnum faint" style={{textAlign:'center'}}>{totalDef}</td><td className="tnum" style={{textAlign:'center',fontWeight:700}}>{total}</td><td/></tr></tfoot>
+          </table>
+        </div>
+        <div className="modal-f">
+          <button className="btn btn-ghost" disabled={busy} onClick={() => { const v = {}; steps.forEach(s => { v[s.step_key] = String(s.days_default ?? s.days_allowed); }); setVals(v); }}>คืนค่าระบบทั้งหมด</button>
+          <span style={{flex:1}}/>
+          <button className="btn btn-outline" disabled={busy} onClick={onClose}>ยกเลิก</button>
+          <button className="btn btn-primary" disabled={busy || bad || !changed} onClick={save}><Icon name="check" style={{width:15,height:15}}/> {busy ? 'กำลังบันทึก…' : 'บันทึก SLA'}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function CaseTimeline({ steps = [], onRefresh, canEdit, canEditStep, role }) {
   // canEditStep(step_key) → bool ต่อขั้น; ถ้าไม่ส่งมา ใช้ canEdit รวม
   const canDo = (stepKey) => canEditStep ? canEditStep(stepKey) : !!canEdit;
@@ -1111,8 +1180,9 @@ function CaseTimeline({ steps = [], onRefresh, canEdit, canEditStep, role }) {
 
                 <div className="vcenter" style={{gap:6}}>
                   {/* กรอบเวลา */}
-                  <span style={{fontSize:11,color:'var(--ink-3)'}}>
-                    {s.days_allowed} วัน
+                  <span style={{fontSize:11,color:s.days_custom?'var(--maroon)':'var(--ink-3)',fontWeight:s.days_custom?700:400}}
+                    title={s.days_custom ? `ปรับเฉพาะเรื่อง (ค่าระบบ ${s.days_default} วัน)` : 'ค่าเริ่มต้นของระบบ'}>
+                    {s.days_allowed} วัน{s.days_custom ? ' *' : ''}
                   </span>
 
                   {/* badge สถานะ SLA */}
@@ -1423,6 +1493,8 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
   const [forwardGroup, setForwardGroup] = useState(false);
   const [showDelete, setShowDelete] = useState(false);
   const [showCirculate, setShowCirculate] = useState(false);
+  const [showSla, setShowSla] = useState(false);
+  const canEditSla = ['admin', 'dir_legal', 'head_secretary'].includes(role);
   const [showPropose, setShowPropose] = useState(false);
   const [markingAssign, setMarkingAssign] = useState(false);
   const [showAssignDone, setShowAssignDone] = useState(false);
@@ -1625,6 +1697,12 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
               {(!c.files||c.files.length===0) && <div className="muted sm" style={{padding:'12px 0'}}>ยังไม่มีไฟล์แนบ</div>}
             </div>}
             {pdfModal && <PdfModal url={pdfModal.url} filename={pdfModal.filename} onClose={()=>setPdfModal(null)}/>}
+            {tab==="timeline" && (canEditSla || c.sla_override) && (c.steps||[]).length > 0 && (
+              <div className="vcenter between" style={{gap:8,marginBottom:10,flexWrap:'wrap'}}>
+                <span className="sm muted">{c.sla_override ? <><Icon name="clock" style={{width:13,height:13,verticalAlign:-2}}/> เรื่องนี้ใช้ SLA ที่ปรับเฉพาะเรื่อง</> : 'ใช้ SLA ตามค่าเริ่มต้นของระบบ'}</span>
+                {canEditSla && <button className="btn btn-outline btn-sm" onClick={()=>setShowSla(true)}><Icon name="clock" style={{width:14,height:14}}/> ปรับ SLA เรื่องนี้</button>}
+              </div>
+            )}
             {tab==="timeline" && <CaseTimeline
               steps={(c.steps||[]).map(s=>({...s, _case_id: c.id}))}
               onRefresh={()=>{ api.getCase(c.id).then(full=>setC(full)); }}
@@ -1931,6 +2009,7 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
           const fresh = await api.getCase(c.id); setC(fresh); bumpMemos();
           if (onRefresh) onRefresh();
         }}/>}
+      {showSla && <CaseSlaModal c={c} onClose={()=>setShowSla(false)} onSaved={full => full && full.id && setC(full)}/>}
       {showCirculate && <CirculateCaseModal c={c} onClose={()=>setShowCirculate(false)}
         onDone={(res)=>{ setShowCirculate(false); setC(x=>({...x, circular_id:res.id})); }}/>}
       {showDelete && <DeleteCaseModal c={c} onClose={()=>setShowDelete(false)} onDeleted={(id)=>{

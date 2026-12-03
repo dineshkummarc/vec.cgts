@@ -84,6 +84,7 @@ CREATE TABLE IF NOT EXISTS cases (
   track_token   CHAR(10)     DEFAULT NULL UNIQUE,
   reg_number    VARCHAR(50)  DEFAULT '—',
   orig_doc_no   VARCHAR(100) DEFAULT NULL,   -- เลขหนังสือเดิม (เลขทะเบียนของเอกสารต้นทาง) — ช่วยสืบค้น
+  sla_override  TEXT         DEFAULT NULL,   -- SLA เฉพาะเรื่อง: JSON {step_key: วัน} (ว่าง = ใช้ค่าเริ่มต้นของระบบ)
   subject       TEXT         NOT NULL,
   track         ENUM('discipline','legal','general') DEFAULT NULL,
   cat           VARCHAR(100) DEFAULT NULL,
