@@ -649,6 +649,11 @@ function CaseListPage({ cases, officers, openCase, title="จัดการเ�
   const [scope, setScope]   = useState("all");
   const [track, setTrack]   = useState(lockTrack||"all");
   const [status, setStatus] = useState(defaultStatus);
+  const [grp, setGrp]       = useState("all");   // กลุ่มงานที่ได้รับมอบหมาย: all | __none__ | ชื่อกลุ่ม
+  const [sysGroups, setSysGroups] = useState([]);
+  useEffect(() => { api.getGroups().then(gs => setSysGroups((gs || []).map(g => g.name))).catch(() => {}); }, []);
+  const grpOpts = [...new Set([...sysGroups, ...cases.map(c => c.assigned_group).filter(Boolean)])].sort((a, b) => a.localeCompare(b, 'th'));
+  const grpCount = (g) => cases.filter(c => g === "__none__" ? !c.assigned_group : c.assigned_group === g).length;
 
   const keywords = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
 
@@ -666,6 +671,7 @@ function CaseListPage({ cases, officers, openCase, title="จัดการเ�
   const list = cases.filter(c=>{
     if(track!=="all" && c.track!==track) return false;
     if(status!=="all" && c.status!==status) return false;
+    if(grp==="__none__" ? !!c.assigned_group : (grp!=="all" && c.assigned_group!==grp)) return false;
     if(keywords.length > 0) {
       const text = caseText(c, scope);
       const match = matchMode === "all"
@@ -698,6 +704,11 @@ function CaseListPage({ cases, officers, openCase, title="จัดการเ�
             </div>
             <select className="input" style={{width:"auto",minWidth:150}} value={scope} onChange={e=>setScope(e.target.value)}>
               {scopeOpts.map(([v,l])=><option key={v} value={v}>{l}</option>)}
+            </select>
+            <select className="input" style={{width:"auto",minWidth:190,maxWidth:280}} value={grp} onChange={e=>setGrp(e.target.value)} title="กรองตามกลุ่มงานที่ได้รับมอบหมาย">
+              <option value="all">ทุกกลุ่มงาน</option>
+              {grpOpts.map(g => <option key={g} value={g}>{g} ({grpCount(g)})</option>)}
+              <option value="__none__">ยังไม่ได้มอบหมายกลุ่ม ({grpCount("__none__")})</option>
             </select>
             {!lockTrack &&
               <div className="seg">
