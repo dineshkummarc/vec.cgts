@@ -1,0 +1,270 @@
+<?php
+/* ============================================================
+   api/_ai.php — ฟังก์ชันร่วมของผู้ช่วย AI
+   - เข้ารหัส/ถอดรหัส API key (คีย์อยู่ใน config/ai_secret.key — ไม่อยู่ในฐานข้อมูล)
+   - เรียก LLM แบบ OpenAI-compatible (OpenRouter, ThaiLLM, Gemini ผ่าน /v1beta/openai, vLLM, Ollama ฯลฯ)
+   - นิยามเครื่องมือ (tool) ที่ผู้ช่วยเรียกได้ — ตัวเครื่องมือรันในเบราว์เซอร์ผ่าน API เดิมของระบบ
+     จึงผ่าน require_auth และสิทธิ์ของผู้ใช้ที่ล็อกอินอยู่ทุกครั้ง (เซิร์ฟเวอร์ไม่อ่านข้อมูลแทนผู้ใช้)
+   ============================================================ */
+
+const AI_GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta/openai';
+
+/* ---------- เข้ารหัส API key ---------- */
+function ai_secret(): ?string {
+    static $k = false;
+    if ($k !== false) return $k;
+    $f = __DIR__ . '/../config/ai_secret.key';
+    if (is_file($f)) {
+        $raw = trim((string)@file_get_contents($f));
+        if (strlen($raw) >= 32) return $k = hash('sha256', $raw, true);
+    }
+    $raw = bin2hex(random_bytes(32));
+    if (@file_put_contents($f, $raw) !== false) { @chmod($f, 0600); return $k = hash('sha256', $raw, true); }
+    return $k = null; // เขียนไฟล์ไม่ได้ → เก็บแบบไม่เข้ารหัส
+}
+
+function ai_encrypt(string $plain): string {
+    if ($plain === '') return '';
+    $key = ai_secret();
+    if (!$key || !function_exists('openssl_encrypt')) return 'plain:' . $plain;
+    $iv = random_bytes(12); $tag = '';
+    $ct = openssl_encrypt($plain, 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $iv, $tag);
+    return 'enc1:' . base64_encode($iv . $tag . $ct);
+}
+
+function ai_decrypt(?string $stored): string {
+    if (!$stored) return '';
+    if (str_starts_with($stored, 'plain:')) return substr($stored, 6);
+    if (!str_starts_with($stored, 'enc1:')) return $stored;
+    $key = ai_secret();
+    $bin = base64_decode(substr($stored, 5), true);
+    if (!$key || $bin === false || strlen($bin) < 29) return '';
+    $out = openssl_decrypt(substr($bin, 28), 'aes-256-gcm', $key, OPENSSL_RAW_DATA, substr($bin, 0, 12), substr($bin, 12, 16));
+    return $out === false ? '' : $out;
+}
+
+/* ---------- ผู้ให้บริการ ---------- */
+function ai_base_url(array $p): string {
+    $b = trim((string)($p['base_url'] ?? ''));
+    if ($b === '' && ($p['type'] ?? '') === 'gemini') $b = AI_GEMINI_BASE;
+    return rtrim($b, '/');
+}
+
+function ai_headers(array $p, string $apiKey): array {
+    $h = ['Content-Type: application/json', 'Accept: application/json'];
+    if ($apiKey !== '') $h[] = 'Authorization: Bearer ' . $apiKey;
+    if (str_contains(ai_base_url($p), 'openrouter.ai')) {
+        $h[] = 'X-Title: CGTS';
+    }
+    foreach (preg_split('/\r?\n/', (string)($p['extra_headers'] ?? '')) as $line) {
+        $line = trim($line);
+        if ($line === '' || !str_contains($line, ':')) continue;
+        [$n, $v] = array_map('trim', explode(':', $line, 2));
+        if (!preg_match('/^[A-Za-z0-9-]+$/', $n)) continue;
+        $h[] = $n . ': ' . str_replace('{API_KEY}', $apiKey, $v);
+    }
+    return $h;
+}
+
+/** HTTP request → [status, body, curlError] */
+function ai_http(string $method, string $url, array $headers, ?string $body = null, int $timeout = 60): array {
+    if (!preg_match('#^https?://#i', $url)) return [0, '', 'URL ต้องขึ้นต้นด้วย http:// หรือ https://'];
+    if (function_exists('curl_init')) {
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_CUSTOMREQUEST  => $method,
+            CURLOPT_HTTPHEADER     => $headers,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 10,
+            CURLOPT_TIMEOUT        => $timeout,
+            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_MAXREDIRS      => 3,
+            CURLOPT_PROTOCOLS      => CURLPROTO_HTTP | CURLPROTO_HTTPS,
+        ]);
+        if ($body !== null) curl_setopt($ch, CURLOPT_POSTFIELDS, $body);
+        $res = curl_exec($ch);
+        $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $e = $res === false ? curl_error($ch) : '';
+        curl_close($ch);
+        return [$code, $res === false ? '' : (string)$res, $e];
+    }
+    $ctx = stream_context_create(['http' => [
+        'method' => $method, 'header' => implode("\r\n", $headers), 'content' => $body ?? '',
+        'timeout' => $timeout, 'ignore_errors' => true,
+    ]]);
+    $res = @file_get_contents($url, false, $ctx);
+    $code = 0;
+    foreach ($http_response_header ?? [] as $h) if (preg_match('#^HTTP/\S+\s+(\d+)#', $h, $m)) $code = (int)$m[1];
+    return [$code, $res === false ? '' : $res, $res === false ? 'เชื่อมต่อไม่ได้' : ''];
+}
+
+/** ข้อความ error ที่อ่านได้จาก response ของผู้ให้บริการ */
+function ai_err_text(int $code, string $body, string $curlErr): string {
+    if ($curlErr) return 'เชื่อมต่อไม่ได้: ' . $curlErr;
+    $j = json_decode($body, true);
+    $m = '';
+    if (is_array($j)) {
+        $e = $j['error'] ?? $j['detail'] ?? $j['message'] ?? null;
+        if (is_array($e)) $e = $e['message'] ?? json_encode($e, JSON_UNESCAPED_UNICODE);
+        if (is_array($j) && isset($j[0]['error']['message'])) $e = $j[0]['error']['message'];
+        $m = (string)$e;
+    }
+    if ($m === '') $m = mb_substr(trim(strip_tags($body)), 0, 200);
+    return "HTTP {$code}" . ($m !== '' ? " — {$m}" : '');
+}
+
+/** รายชื่อโมเดลจาก {base}/models → [ok, models[{id,name}], msg] */
+function ai_list_models(array $p, string $apiKey): array {
+    [$code, $body, $e] = ai_http('GET', ai_base_url($p) . '/models', ai_headers($p, $apiKey), null, 25);
+    if ($e || $code < 200 || $code >= 300) return [false, [], ai_err_text($code, $body, $e)];
+    $j = json_decode($body, true);
+    $rows = $j['data'] ?? $j['models'] ?? (array_is_list((array)$j) ? $j : []);
+    $out = [];
+    foreach ((array)$rows as $r) {
+        $id = is_array($r) ? ($r['id'] ?? $r['name'] ?? $r['model'] ?? '') : (string)$r;
+        if ($id === '') continue;
+        if (($p['type'] ?? '') === 'gemini') $id = preg_replace('#^models/#', '', $id);
+        $name = is_array($r) ? ($r['name'] ?? $r['display_name'] ?? $r['displayName'] ?? '') : '';
+        if ($name === $id || str_starts_with((string)$name, 'models/')) $name = '';
+        $out[$id] = ['id' => $id, 'name' => (string)$name];
+    }
+    ksort($out, SORT_NATURAL | SORT_FLAG_CASE);
+    $out = array_values($out);
+    if (!$out) return [false, [], 'เชื่อมต่อได้ แต่ไม่พบรายชื่อโมเดล'];
+    return [true, $out, 'เชื่อมต่อสำเร็จ — พบ ' . count($out) . ' โมเดล'];
+}
+
+/**
+ * เรียก chat/completions → ['ok'=>bool, 'message'=>['content'=>, 'tool_calls'=>[]], 'error'=>, 'tools_dropped'=>bool, 'usage'=>]
+ * ถ้าโมเดลไม่รองรับ tools (HTTP 4xx) จะลองใหม่โดยไม่ส่ง tools อัตโนมัติ
+ */
+function ai_chat_call(array $p, string $apiKey, string $model, array $messages, array $tools = [], array $opts = []): array {
+    $payload = ['model' => $model, 'messages' => $messages, 'temperature' => $opts['temperature'] ?? 0.3];
+    if (!empty($opts['max_tokens'])) $payload['max_tokens'] = (int)$opts['max_tokens'];
+    $useTools = $tools && (int)($p['supports_tools'] ?? 1) === 1;
+    $dropped = false;
+    for ($attempt = 0; $attempt < 2; $attempt++) {
+        $body = $payload;
+        if ($useTools) { $body['tools'] = $tools; $body['tool_choice'] = 'auto'; }
+        [$code, $res, $e] = ai_http('POST', ai_base_url($p) . '/chat/completions', ai_headers($p, $apiKey),
+            json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 120);
+        if (!$e && $code >= 200 && $code < 300) {
+            $j = json_decode($res, true);
+            $msg = $j['choices'][0]['message'] ?? null;
+            if (!is_array($msg)) return ['ok' => false, 'error' => 'รูปแบบคำตอบจากผู้ให้บริการไม่ถูกต้อง'];
+            $content = $msg['content'] ?? '';
+            if (is_array($content)) $content = implode('', array_map(fn($c) => is_array($c) ? ($c['text'] ?? '') : (string)$c, $content));
+            $calls = [];
+            foreach ((array)($msg['tool_calls'] ?? []) as $i => $tc) {
+                $fn = $tc['function'] ?? [];
+                if (empty($fn['name'])) continue;
+                $args = $fn['arguments'] ?? '{}';
+                if (!is_string($args)) $args = json_encode($args, JSON_UNESCAPED_UNICODE);
+                $calls[] = ['id' => (string)($tc['id'] ?? ('call_' . $i . '_' . bin2hex(random_bytes(3)))), 'type' => 'function',
+                            'function' => ['name' => (string)$fn['name'], 'arguments' => $args]];
+            }
+            // ตัด <think>…</think> ของโมเดลแนว reasoning ออกจากคำตอบ
+            $content = trim(preg_replace('#<think>.*?</think>#s', '', (string)$content));
+            return ['ok' => true, 'message' => ['content' => $content, 'tool_calls' => $calls],
+                    'tools_dropped' => $dropped, 'usage' => $j['usage'] ?? null];
+        }
+        if ($useTools && !$e && $code >= 400 && $code < 500 && $code !== 401 && $code !== 403 && $code !== 429) {
+            $useTools = false; $dropped = true; continue;
+        }
+        return ['ok' => false, 'error' => ai_err_text($code, $res, $e)];
+    }
+    return ['ok' => false, 'error' => 'เรียกโมเดลไม่สำเร็จ'];
+}
+
+/** ดึง JSON object ก้อนแรกจากข้อความ (รองรับ ```json fences) */
+function ai_extract_json(string $text): ?array {
+    $t = trim($text);
+    if (preg_match('/```(?:json)?\s*(.*?)```/s', $t, $m)) $t = trim($m[1]);
+    $j = json_decode($t, true);
+    if (is_array($j)) return $j;
+    $a = strpos($t, '{'); $b = strrpos($t, '}');
+    if ($a !== false && $b > $a) { $j = json_decode(substr($t, $a, $b - $a + 1), true); if (is_array($j)) return $j; }
+    return null;
+}
+
+/** แปลงแถว ai_providers → ข้อมูลที่ส่งให้เบราว์เซอร์ได้ (ไม่มี api_key) */
+function ai_provider_public(array $r, bool $admin = false): array {
+    $enabled = json_decode((string)($r['enabled_models'] ?? ''), true) ?: [];
+    $out = [
+        'id' => (int)$r['id'], 'name' => $r['name'], 'type' => $r['type'],
+        'supports_tools' => (int)$r['supports_tools'] === 1,
+        'enabled_models' => array_values(array_filter($enabled, 'is_string')),
+        'default_model'  => $r['default_model'] ?: null,
+    ];
+    if ($admin) {
+        $key = ai_decrypt($r['api_key'] ?? '');
+        $out += [
+            'base_url' => $r['base_url'], 'extra_headers' => (string)($r['extra_headers'] ?? ''),
+            'active' => (int)$r['active'] === 1, 'sort_order' => (int)$r['sort_order'],
+            'has_key' => $key !== '', 'key_hint' => $key !== '' ? '••••' . mb_substr($key, -4) : '',
+            'key_unreadable' => !empty($r['api_key']) && $key === '',
+            'available_models' => json_decode((string)($r['available_models'] ?? ''), true) ?: [],
+            'last_test_at' => $r['last_test_at'], 'last_test_ok' => $r['last_test_ok'] === null ? null : (int)$r['last_test_ok'] === 1,
+            'last_test_msg' => $r['last_test_msg'],
+        ];
+    }
+    return $out;
+}
+
+/* ---------- นิยามเครื่องมือ (รันฝั่งเบราว์เซอร์ผ่าน api{} เดิม) ---------- */
+function ai_tool(string $name, string $desc, array $props = [], array $required = []): array {
+    return ['type' => 'function', 'function' => [
+        'name' => $name, 'description' => $desc,
+        'parameters' => ['type' => 'object', 'properties' => (object)$props, 'required' => $required],
+    ]];
+}
+
+/**
+ * เครื่องมือที่ผู้ช่วยเรียกได้ตามบทบาท
+ * $ctx: ['pages'=>[{v,l}], 'form'=>{id,title,fields[]}|null]
+ */
+function ai_tool_defs(string $role, array $ctx): array {
+    $s = fn($d, $extra = []) => ['type' => 'string', 'description' => $d] + $extra;
+    $tools = [
+        ai_tool('search_cases', 'ค้นหาเรื่อง/สำนวนที่ผู้ใช้มีสิทธิ์เห็น (ตามบทบาท) ด้วยคำค้น สถานะ หรือเลขหนังสือเดิม คืนรายการย่อ',
+            ['query' => $s('คำค้น เช่น หัวข้อ ชื่อหน่วยงาน รหัสเรื่อง เลขหนังสือเดิม'),
+             'status' => $s('สถานะ', ['enum' => ['received','screening','rejected','case','assigned','investigating','reporting','closed']]),
+             'overdue_only' => ['type' => 'boolean', 'description' => 'เฉพาะเรื่องที่เกินกำหนด SLA'],
+             'limit' => ['type' => 'integer', 'description' => 'จำนวนสูงสุด (ค่าเริ่มต้น 15)']]),
+        ai_tool('get_case', 'อ่านรายละเอียดเรื่อง/สำนวนหนึ่งเรื่อง (ขั้นตอน SLA ผู้รับผิดชอบ ไฟล์แนบ)', ['case_id' => $s('รหัสเรื่อง เช่น CMP-2569-0001')], ['case_id']),
+        ai_tool('get_case_memos', 'อ่านข้อความเกษียน/บันทึกสั่งการทุกขั้นตอนของสำนวน', ['case_id' => $s('รหัสเรื่อง')], ['case_id']),
+        ai_tool('case_statistics', 'สรุปจำนวนเรื่องที่ผู้ใช้เห็น แยกตามสถานะ กลุ่มงาน ความเร่งด่วน และจำนวนที่เกิน SLA'),
+        ai_tool('list_officers', 'รายชื่อบุคลากร/เจ้าหน้าที่ที่ปฏิบัติงานอยู่ พร้อมกลุ่มงานและภาระงาน (จำนวนเรื่องในมือ)', ['group' => $s('กรองตามชื่อกลุ่มงาน (ไม่บังคับ)')]),
+        ai_tool('list_groups', 'รายชื่อกลุ่มงานในระบบ'),
+        ai_tool('list_circulars', 'รายการหนังสือเวียน (ค้นหาได้)', ['query' => $s('คำค้น (ไม่บังคับ)')]),
+        ai_tool('list_notifications', 'การแจ้งเตือนล่าสุดของผู้ใช้', ['unread_only' => ['type' => 'boolean']]),
+        ai_tool('get_sla_steps', 'ขั้นตอนและระยะเวลา SLA มาตรฐานของระบบ'),
+        ai_tool('list_todos', 'รายการที่ต้องทำ (to-do) ของผู้ใช้'),
+        ai_tool('create_todo', 'เพิ่มรายการที่ต้องทำให้ผู้ใช้ (ระบบจะถามยืนยันจากผู้ใช้ก่อนบันทึก)', ['title' => $s('ชื่องาน'), 'detail' => $s('รายละเอียด (ไม่บังคับ)')], ['title']),
+        ai_tool('open_case', 'เปิดหน้ารายละเอียดเรื่องให้ผู้ใช้ดู', ['case_id' => $s('รหัสเรื่อง')], ['case_id']),
+    ];
+    if (in_array($role, ['dir_legal', 'dir_admin', 'admin'], true)) {
+        $tools[] = ai_tool('list_pending_proposals', 'ข้อเสนอมอบหมายเรื่องที่รอผู้อำนวยการพิจารณา');
+    }
+    $pages = array_values(array_filter(array_map(fn($p) => is_array($p) ? (string)($p['v'] ?? '') : '', (array)($ctx['pages'] ?? []))));
+    if ($pages) {
+        $labels = implode(', ', array_map(fn($p) => ($p['v'] ?? '') . '=' . ($p['l'] ?? ''), array_filter((array)$ctx['pages'], 'is_array')));
+        $tools[] = ai_tool('open_page', 'เปิดเมนู/หน้าของระบบที่ผู้ใช้มีสิทธิ์ (' . mb_substr($labels, 0, 800) . ')',
+            ['page' => $s('รหัสหน้า', ['enum' => array_slice($pages, 0, 40)])], ['page']);
+    }
+    if (!empty($ctx['form']['fields'])) {
+        $props = [];
+        foreach (array_slice((array)$ctx['form']['fields'], 0, 30) as $f) {
+            if (!is_array($f) || empty($f['key'])) continue;
+            $d = ['type' => 'string', 'description' => mb_substr((string)($f['label'] ?? $f['key']), 0, 120)];
+            $opts = array_values(array_filter(array_map(fn($o) => is_array($o) ? (string)($o['value'] ?? '') : (string)$o, (array)($f['options'] ?? [])), fn($v) => $v !== ''));
+            if (!empty($f['multi'])) {
+                $d = ['type' => 'array', 'items' => ['type' => 'string'] + ($opts && count($opts) <= 80 ? ['enum' => $opts] : []), 'description' => $d['description'] . ' (เลือกได้หลายค่า)'];
+            } elseif ($opts && count($opts) <= 80) $d['enum'] = $opts;
+            $props[preg_replace('/[^A-Za-z0-9_]/', '', (string)$f['key'])] = $d;
+        }
+        if ($props) $tools[] = ai_tool('fill_form', 'กรอกค่าลงในแบบฟอร์ม "' . mb_substr((string)($ctx['form']['title'] ?? ''), 0, 80) . '" ที่ผู้ใช้เปิดอยู่ (ผู้ใช้ตรวจและกดบันทึกเอง) — ส่งเฉพาะช่องที่ต้องการกรอก',
+            ['values' => ['type' => 'object', 'properties' => (object)$props, 'description' => 'ค่าที่จะกรอก {ชื่อช่อง: ค่า}']], ['values']);
+    }
+    return $tools;
+}

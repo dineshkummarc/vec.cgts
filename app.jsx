@@ -433,6 +433,7 @@ function navForRole(role, counts, user) {
     {v:"todos",        ic:"checkCircle",l:"รายการที่ต้องทำ"},
     {v:"sla",          ic:"settings",   l:"ตั้งค่า SLA"},
     {v:"system",       ic:"settings",   l:"ตั้งค่าระบบ"},
+    {v:"ai-settings",  ic:"sparkle",    l:"ตั้งค่า AI"},
     {v:"backup",       ic:"download",    l:"สำรองข้อมูล"},
     {v:"testdata",     ic:"alert",      l:"จัดการข้อมูลทดสอบ"},
   ];
@@ -1048,6 +1049,7 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
     backup:"สำรองข้อมูล",
     calendar:"ปฏิทินการดำเนินงาน",
     circulars:"หนังสือเวียน",
+    "ai-settings":"ตั้งค่า AI",
   }[view] || "";
 
   let content;
@@ -1126,6 +1128,8 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
     content = <SlaSettingsPage currentUser={user}/>;
   } else if (view === "system" && role === "admin") {
     content = <SystemSettingsPage/>;
+  } else if (view === "ai-settings" && role === "admin") {
+    content = <AiSettingsPage/>;
   } else if (view === "testdata" && role === "admin") {
     content = <TestDataPage cases={cases} onChanged={refreshCases}/>;
   } else if (view === "backup" && (role === "admin" || role === "dir_admin" || role === "head_secretary")) {
@@ -1245,6 +1249,7 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
         <div className="content">{content}</div>
       </main>
 
+      <AiChatWidget user={user} pages={nav.filter(n => n.v)} currentView={sectionTitle} onNavigate={setView} onOpenCase={openCase}/>
       {showSecurity && <AccountSecurityModal user={user} onClose={()=>setShowSecurity(false)}/>}
       {showDelegate && <DelegateModal roleLabels={roleLabels} onClose={()=>setShowDelegate(false)}/>}
       {showProfile && (

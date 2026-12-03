@@ -501,3 +501,29 @@ CREATE TABLE IF NOT EXISTS circular_reads (
   CONSTRAINT fk_cread_circ FOREIGN KEY (circular_id) REFERENCES circulars (id) ON DELETE CASCADE,
   CONSTRAINT fk_cread_user FOREIGN KEY (user_id)     REFERENCES users (id)     ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ----------------------------------------------------------------
+-- ai_providers: การเชื่อมต่อ LLM ภายนอก (ผู้ช่วย AI)
+--   type: openai = OpenAI-compatible (OpenRouter, ThaiLLM, vLLM, Ollama ฯลฯ) · gemini = Google AI Studio
+--   api_key เก็บฝั่งเซิร์ฟเวอร์เท่านั้น (เข้ารหัสด้วย config/ai_secret.key) — ไม่ส่งไปเบราว์เซอร์
+-- ----------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS ai_providers (
+  id               INT          NOT NULL AUTO_INCREMENT,
+  name             VARCHAR(100) NOT NULL,
+  type             VARCHAR(20)  NOT NULL DEFAULT 'openai',
+  base_url         VARCHAR(300) NOT NULL,
+  api_key          TEXT         DEFAULT NULL,
+  extra_headers    TEXT         DEFAULT NULL,   -- "Header: value" ทีละบรรทัด ({API_KEY} = แทนด้วยคีย์)
+  active           TINYINT(1)   NOT NULL DEFAULT 0,
+  supports_tools   TINYINT(1)   NOT NULL DEFAULT 1,
+  enabled_models   TEXT         DEFAULT NULL,   -- JSON array ของ model id ที่เปิดให้ผู้ใช้เลือก
+  available_models MEDIUMTEXT   DEFAULT NULL,   -- JSON array ที่ได้จากการทดสอบการเชื่อมต่อครั้งล่าสุด
+  default_model    VARCHAR(200) DEFAULT NULL,
+  sort_order       INT          NOT NULL DEFAULT 0,
+  last_test_at     DATETIME     DEFAULT NULL,
+  last_test_ok     TINYINT(1)   DEFAULT NULL,
+  last_test_msg    VARCHAR(500) DEFAULT NULL,
+  created_at       TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at       TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

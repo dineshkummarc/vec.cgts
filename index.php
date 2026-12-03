@@ -243,7 +243,7 @@ window.__APP_VERSION__   = <?= json_encode(appVersion(), JSON_UNESCAPED_UNICODE)
         integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm"
         crossorigin="anonymous"></script>
 <?php
-$jsxFiles = ['data','public','admin-officer','admin-directors','admin-users','admin-sla','admin-roles','admin-officers','admin-lookup','admin-exec','admin-case-tasks','admin-calendar','admin-groups','app'];
+$jsxFiles = ['data','ai-assistant','public','admin-officer','admin-directors','admin-users','admin-sla','admin-roles','admin-officers','admin-lookup','admin-exec','admin-case-tasks','admin-calendar','admin-groups','app'];
 $jsxList  = array_map(fn($f) => ['n' => $f, 'v' => (string)@filemtime(__DIR__ . "/{$f}.jsx")], $jsxFiles);
 ?>
 <!--

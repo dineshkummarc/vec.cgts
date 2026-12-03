@@ -16,3 +16,6 @@ Thumbs.db
 
 # ไฟล์นำเข้าผู้ใช้ (มีรหัสผ่านเริ่มต้น)
 data/*.csv
+
+# คีย์เข้ารหัส API key ของผู้ช่วย AI
+config/ai_secret.key

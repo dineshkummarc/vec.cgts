@@ -254,7 +254,27 @@ function ProposeModal({ case_, officers, onClose, onSaved }) {
       <div style={{background:'var(--surface)',borderRadius:12,boxShadow:'0 8px 40px rgba(0,0,0,.35)',width:'100%',maxWidth:680,maxHeight:'90vh',display:'flex',flexDirection:'column'}} onClick={e=>e.stopPropagation()}>
         <div style={{padding:'18px 24px',borderBottom:'1px solid var(--line)',display:'flex',alignItems:'center',justifyContent:'space-between',flexShrink:0}}>
           <h3 style={{margin:0,fontSize:16}}>เกษียนเรื่อง</h3>
-          <button className="icon-btn" onClick={onClose}><Icon name="x"/></button>
+          <div className="vcenter" style={{gap:6}}>
+            {!result && <AiAssistButton id="propose_assign" title="เกษียนเรื่องเสนอผู้อำนวยการ" label="AI ช่วยเกษียน"
+              fields={[
+                { key:'groups', label:'กลุ่มงานที่เสนอมอบหมาย', multi:true, options: groups.map(g => g.name) },
+                { key:'personnel', label:'เจ้าหน้าที่ธุรการที่เกี่ยวข้อง', multi:true, hint:'ไม่บังคับ — เลือกเฉพาะเมื่อเกี่ยวข้องชัดเจน',
+                  options: clerkUsers.map(u => ({ value: u.display_name, label: u.display_name + (u.group_name ? ' (' + u.group_name + ')' : '') })) },
+                { key:'note', label:'หมายเหตุถึงผู้อำนวยการ (ข้อความเกษียน)', hint:'ขึ้นต้น "เรียน ผู้อำนวยการสำนักนิติการ" สรุปเรื่องและเสนอมอบหมาย' },
+              ]}
+              values={{ groups: selGroups.join('|'), personnel: selPersonnel.join('|'), note }}
+              context={async () => {
+                let c = null; try { c = await api.getCase(case_.id); } catch (e) {}
+                return [`เรื่อง ${case_.id}: ${case_.subject || ''}`, c && c.channel && `ช่องทาง/หน่วยงานที่ส่ง: ${c.channel}`, c && c.agency && `หน่วยงานที่เกี่ยวข้อง: ${c.agency}`,
+                  c && c.priority && `ความเร่งด่วน: ${c.priority}`, c && c.detail && `รายละเอียด: ${String(c.detail).slice(0, 3000)}`].filter(Boolean).join('\n');
+              }}
+              apply={p => {
+                if (p.groups !== undefined) setSelGroups(p.groups.split('|').filter(Boolean));
+                if (p.personnel !== undefined) setSelPersonnel(p.personnel.split('|').filter(Boolean));
+                if (p.note !== undefined) setNote(p.note);
+              }}/>}
+            <button className="icon-btn" onClick={onClose}><Icon name="x"/></button>
+          </div>
         </div>
 
         {/* ── ผลลัพธ์หลังกด submit ── */}
@@ -467,6 +487,25 @@ function ApproveProposalModal({ proposal, officers, onClose, onApproved }) {
   const grps = proposedGroups;
   const pers = (() => { try { return proposal.proposed_personnel ? JSON.parse(proposal.proposed_personnel) : []; } catch { return []; } })();
 
+  // ผู้ช่วย AI — เสนอผู้รับผิดชอบ/ข้อสั่งการ พร้อมเหตุผลประกอบการตัดสินใจ
+  const aiFields = [
+    { key:'group', label:'กลุ่มงานที่มอบหมาย', options: sysGroups.map(g => g.name) },
+    { key:'staff', label:'เจ้าหน้าที่ผู้รับผิดชอบ', hint:'พิจารณาความเกี่ยวข้องของกลุ่มงานและภาระงาน (จำนวนเรื่องในมือ)',
+      options: activeOfficers.map(o => ({ value: String(o.id), label: `${o.name} — ${o.group || o.group_name || 'ไม่ระบุกลุ่ม'}, ${o.load || 0} เรื่องในมือ${isProposedOff(o) ? ', หัวหน้าธุรการเสนอ' : ''}` })) },
+    { key:'note', label:'ข้อสั่งการของผู้อำนวยการ', hint:'ภาษาราชการ กระชับ เช่น "มอบ ... ดำเนินการตรวจสอบข้อเท็จจริงและรายงานภายใน ... วัน"' },
+  ];
+  const aiContext = async () => {
+    let c = null; try { c = await api.getCase(proposal.case_id); } catch (e) {}
+    return [
+      `สำนวน ${proposal.case_id}: ${proposal.case_subject || ''}`,
+      c && `ประเภท: ${c.cat || '-'} · ความเร่งด่วน: ${c.priority || '-'} · หน่วยงาน: ${c.agency || '-'} · ช่องทาง: ${c.channel || '-'}`,
+      c && c.detail && `รายละเอียดเรื่อง: ${String(c.detail).slice(0, 3000)}`,
+      grps.length && `กลุ่มงานที่หัวหน้าธุรการเสนอ: ${grps.join(', ')}`,
+      pers.length && `บุคลากรที่หัวหน้าธุรการเสนอ: ${pers.join(', ')}`,
+      proposal.propose_note && `หมายเหตุจากหัวหน้าธุรการ: ${proposal.propose_note}`,
+    ].filter(Boolean).join('\n');
+  };
+
   return (
     <div style={{position:'fixed',inset:0,background:'rgba(20,10,12,.55)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:200,padding:'20px 16px'}}>
       <div style={{background:'var(--surface)',borderRadius:14,boxShadow:'0 12px 48px rgba(0,0,0,.38)',width:'100%',maxWidth:680,maxHeight:'92vh',display:'flex',flexDirection:'column'}} onClick={e=>e.stopPropagation()}>
@@ -480,6 +519,19 @@ function ApproveProposalModal({ proposal, officers, onClose, onApproved }) {
             <div style={{fontWeight:700,fontSize:15}}>พิจารณาข้อเสนอมอบหมาย</div>
             <div className="faint tiny">เสนอโดย {proposal.proposed_by_name}</div>
           </div>
+          <AiAssistButton id="approve_proposal" title="พิจารณาข้อเสนอมอบหมาย (สั่งการ)" label="AI ช่วยพิจารณา" fields={aiFields}
+            values={{ group: filterGroup, staff: staffId, note }} context={aiContext}
+            inputHint="เช่น &quot;แนะนำผู้รับผิดชอบที่เหมาะสมและร่างข้อสั่งการ&quot; หรือพูดแนวทางที่ต้องการสั่งการ — เว้นว่างได้"
+            apply={p => {
+              let g = p.group !== undefined ? p.group : filterGroup;
+              if (p.staff !== undefined) {
+                setStaffId(p.staff);
+                const o = activeOfficers.find(x => String(x.id) === String(p.staff));
+                if (o && g && offGroupOf(o) !== g) g = offGroupOf(o);   // รายชื่อแสดงตามกลุ่ม — ให้กลุ่มตรงกับผู้ที่เลือก
+              }
+              if (g !== filterGroup) setFilterGroup(g);
+              if (p.note !== undefined) setNote(p.note);
+            }}/>
           <button className="icon-btn" onClick={onClose}><Icon name="x"/></button>
         </div>
 
@@ -2053,7 +2105,19 @@ function AssignLawyerModal({ c, officers, close, onAssign }) {
       <div className="modal" onClick={e=>e.stopPropagation()}>
         <div className="modal-h">
           <div className="vcenter"><Icon name="gavel" style={{width:20,height:20,color:"var(--maroon)"}}/><h3 style={{fontSize:17}}>มอบหมาย{wt}ผู้ดำเนินการ</h3></div>
-          <button className="icon-btn" onClick={close}><Icon name="x"/></button>
+          <div className="vcenter" style={{gap:6}}>
+            <AiAssistButton id="assign_lawyer" title={'มอบหมาย' + wt + 'ผู้ดำเนินการ'} label="AI ช่วยพิจารณา"
+              fields={[
+                { key:'officer', label: wt + 'ผู้ดำเนินการ', hint:'พิจารณาภาระงาน (เรื่องในมือ) และหน้าที่',
+                  options: pool.map(o => ({ value: String(o.id), label: `${o.name} — ${o.load || 0} เรื่องในมือ${o.duty ? ', ' + o.duty : ''}` })) },
+                { key:'note', label:'ข้อสั่งการ', hint:'ภาษาราชการ กระชับ ระบุสิ่งที่ต้องดำเนินการและกำหนดเวลา' },
+              ]}
+              values={{ officer: sel ? String(sel) : '', note }}
+              context={[`เรื่อง ${c.id}: ${c.subject || ''}`, c.cat && `ประเภท: ${c.cat}`, c.priority && `ความเร่งด่วน: ${c.priority}`, grp && `กลุ่มที่ได้รับมอบหมาย: ${grp}`,
+                c.detail && `รายละเอียด: ${String(c.detail).slice(0, 3000)}`].filter(Boolean).join('\n')}
+              apply={p => { if (p.officer !== undefined) { const o = pool.find(x => String(x.id) === String(p.officer)); if (o) setSel(o.id); } if (p.note !== undefined) setNote(p.note); }}/>
+            <button className="icon-btn" onClick={close}><Icon name="x"/></button>
+          </div>
         </div>
         <div className="modal-b">
           <div className="notice notice-info" style={{marginBottom:16}}><Icon name="info"/><div>
@@ -2234,7 +2298,20 @@ function ReportResultModal({ c, close, onDone, action='report', title='ราย
         <div className="modal-b">
           <div className="notice notice-info" style={{marginBottom:14}}><Icon name="info"/><div>{infoText || <>บันทึกร่างรายงานผล (พิมพ์ข้อความ และ/หรือ แนบไฟล์หลายไฟล์) — แก้ไขได้จนกว่าจะกด “ส่งรายงานให้ {lt}”</>}</div></div>
           <div style={{marginBottom:14}}>
-            <label style={{fontSize:13,fontWeight:600,display:'block',marginBottom:6}}>ผลการดำเนินการ</label>
+            <div className="vcenter between" style={{fontSize:13,fontWeight:600,marginBottom:6}}>
+              <span>ผลการดำเนินการ</span>
+              <AiAssistButton id={'case_report_' + action} title={title + ' — ' + c.id} label="AI ช่วยร่าง"
+                fields={[{ key:'note', label:'ผลการดำเนินการ (บันทึกเสนอ)', hint:'ร่างบันทึกภาษาราชการ ขึ้นต้นด้วยคำขึ้นต้นเดิม สรุปข้อเท็จจริง ผลการดำเนินการ และข้อเสนอ — ห้ามแต่งข้อเท็จจริงที่ไม่มีในข้อมูล' }]}
+                values={{ note }}
+                inputHint="พิมพ์หรือพูดสาระสำคัญของผลการดำเนินการ เช่น ข้อเท็จจริงที่พบ สิ่งที่ได้ดำเนินการ ข้อเสนอ — AI จะเรียบเรียงเป็นบันทึกภาษาราชการ"
+                context={async () => {
+                  let memos = null; try { memos = await api.getCaseMemos(c.id); } catch (e) {}
+                  return [`เรื่อง ${c.id}: ${c.subject || ''}`, c.agency && `หน่วยงานที่เกี่ยวข้อง: ${c.agency}`,
+                    c.detail && `รายละเอียดเรื่อง: ${String(c.detail).slice(0, 3000)}`,
+                    memos && `ข้อความเกษียน/ข้อสั่งการ: ${JSON.stringify(memos).slice(0, 4000)}`].filter(Boolean).join('\n');
+                }}
+                apply={p => { if (p.note !== undefined) setNote(p.note); }}/>
+            </div>
             <textarea className="input" rows={5} value={note} onChange={e=>setNote(e.target.value)}
               placeholder="สรุปผลการดำเนินการตามข้อสั่งการ…"
               style={{width:'100%',resize:'vertical',fontFamily:'inherit',lineHeight:1.7,fontSize:13}}/>
@@ -2823,10 +2900,40 @@ function ImportDocument({ back }) {
     api.getNextCaseId().then(r=>setNextId(r.next_case_id||'')).catch(()=>{});
   }, []);
 
+  const aiItemRef = React.useRef(null);   // หน่วยงานที่ส่งเรื่องที่ AI เสนอ — เลือกให้หลังโหลดรายการของประเภทนั้นเสร็จ
   React.useEffect(() => {
     if (!d.channelType || d.channelType==='__other__') { setChannelItems([]); set("channelItem",""); return; }
-    api.getChannelItems(d.channelType).then(rows=>{ setChannelItems(rows.filter(r=>r.name!=='อื่น ๆ')); set("channelItem",""); }).catch(()=>{});
+    api.getChannelItems(d.channelType).then(rows=>{
+      const list = rows.filter(r=>r.name!=='อื่น ๆ');
+      const want = aiItemRef.current; aiItemRef.current = null;
+      setChannelItems(list); set("channelItem", want && list.some(r=>r.name===want) ? want : "");
+    }).catch(()=>{});
   }, [d.channelType]);
+
+  // ผู้ช่วย AI — ช่องของแบบฟอร์มนำเข้า
+  const aiFields = [
+    { key:"origNo",      label:"เลขหนังสือเดิม", hint:"เลขที่หนังสือบนเอกสารต้นทาง เช่น ศธ 0601/1234" },
+    { key:"channelType", label:"ประเภทหน่วยงานที่ส่ง", options: channelTypes.map(t=>t.name) },
+    { key:"channelItem", label:"หน่วยงานที่ส่งเรื่อง", hint:"ชื่อหน่วยงานผู้ส่งตามรายการของประเภทที่เลือก", options: channelItems.length && d.channelType && d.channelType!=='__other__' ? channelItems.map(i=>i.name) : undefined },
+    { key:"priority",    label:"ระดับความเร่งด่วน", options:["ปกติ","ด่วน","ด่วนมาก","ด่วนที่สุด"] },
+    { key:"cls",         label:"ชั้นความลับ", options: Object.entries(CLASS).map(([k,v])=>({value:k,label:v.l})) },
+    { key:"subject",     label:"หัวข้อเรื่อง", hint:"สรุปเรื่องสั้น กระชับ แบบภาษาราชการ" },
+    { key:"group",       label:"กลุ่มงานที่รับผิดชอบ", options: groups.map(g=>g.name) },
+    { key:"agency",      label:"หน่วยงาน/สถานศึกษาที่เกี่ยวข้อง" },
+    { key:"detail",      label:"รายละเอียด", hint:"เนื้อหาโดยสรุปจากเอกสาร" },
+    { key:"complainant", label:"ชื่อผู้ร้อง/ต้นเรื่อง", hint:"เว้นว่างถ้าไม่ปรากฏหรือนิรนาม" },
+    { key:"address",     label:"ที่อยู่ผู้ร้อง" },
+    { key:"contact",     label:"เบอร์โทร / อีเมลผู้ร้อง" },
+  ];
+  const aiApply = (patch) => {
+    const { channelItem, ...rest } = patch;
+    const typeChanging = rest.channelType && rest.channelType !== d.channelType;
+    if (channelItem !== undefined) {
+      if (typeChanging) aiItemRef.current = channelItem;
+      else if (channelItems.some(i=>i.name===channelItem)) rest.channelItem = channelItem;
+    }
+    setD(s => ({ ...s, ...rest }));
+  };
 
   const handleFiles = async (e) => {
     const files = Array.from(e.target.files);
@@ -2949,7 +3056,12 @@ function ImportDocument({ back }) {
       <div className="card card-pad fade-in" key={step} style={{display:"grid",gap:16}}>
         <div className="vcenter between" style={{gap:10,flexWrap:"wrap"}}>
           <h3 style={{fontSize:16}} className="vcenter"><Icon name={STEPS[step].ic} style={{width:18,height:18,color:"var(--maroon)",marginRight:8}}/>ขั้นที่ {step + 1} · {STEPS[step].l}</h3>
-          {nextId && <span className="badge" title="รหัสเรื่องที่จะได้รับเมื่อลงทะเบียน"><Icon name="hash" style={{width:12,height:12}}/> <span style={{fontFamily:"monospace",fontWeight:700,letterSpacing:".04em"}}>{nextId}</span></span>}
+          <div className="vcenter" style={{gap:8,flexWrap:"wrap"}}>
+            <AiAssistButton id="import_document" title="นำเข้าเรื่องจากเอกสาร (ลงทะเบียนหนังสือ / เวียนหนังสือ)" fields={aiFields} values={{...d, files:undefined}} apply={aiApply}
+              inputHint="วางข้อความจากหนังสือราชการ (เช่น คัดลอกจาก PDF) หรือพูดสรุปเนื้อหา — AI จะเสนอหัวข้อ กลุ่มงาน ความเร่งด่วน ชั้นความลับ และรายละเอียด"
+              context={d.files.length ? "ไฟล์แนบ: " + d.files.map(f=>f.n).join(", ") : ""}/>
+            {nextId && <span className="badge" title="รหัสเรื่องที่จะได้รับเมื่อลงทะเบียน"><Icon name="hash" style={{width:12,height:12}}/> <span style={{fontFamily:"monospace",fontWeight:700,letterSpacing:".04em"}}>{nextId}</span></span>}
+          </div>
         </div>
 
         {/* ── ขั้น 1: ข้อมูลหนังสือ ── */}

@@ -55,9 +55,9 @@ Test accounts (password: `password`): `officer`, `dir_legal`, `dir_admin`
 `index.php` loads JSX files in this fixed order via `<script type="text/babel">`:
 
 ```
-data → public → admin-officer → admin-directors → admin-users →
+data → ai-assistant → public → admin-officer → admin-directors → admin-users →
 admin-sla → admin-roles → admin-officers → admin-lookup →
-admin-exec → admin-case-tasks → admin-calendar → app
+admin-exec → admin-case-tasks → admin-calendar → admin-groups → app
 ```
 
 Each file exposes its components via `Object.assign(window, { ... })` at the bottom. A component used in `app.jsx` must be defined in a file that loads **before** `app.jsx`. If you create a component that belongs conceptually to an existing file, add it there rather than creating a new file (which would also require editing `index.php`).
@@ -115,6 +115,11 @@ The API enforces this: `GET /api/cases.php` filters rows server-side based on `$
 - `case_task_proposals` — pending assignment proposals; `from_task_no=0` means initial-assignment proposal (head_secretary flow); higher values are step-transition proposals
 - `notifications` — in-app notifications; created on case assignment
 - `audit_log` — every view/create/update/delete action with user_id + IP
+
+### AI assistant (`ai-assistant.jsx`, `api/ai_chat.php`, `api/ai_providers.php`, `api/_ai.php`)
+- Admin configures LLM connections on the "ตั้งค่า AI" page (table `ai_providers`; OpenAI-compatible or Gemini via its `/v1beta/openai` endpoint). API keys are encrypted with `config/ai_secret.key` (auto-generated, gitignored) and never sent to the browser.
+- `api/ai_chat.php` only proxies to the LLM. **Tool calls run in the browser** (`aiRunTool` in `ai-assistant.jsx`) through the normal `api{}` wrappers, so every data access goes through `require_auth` and the user's role. Add new tools in both `ai_tool_defs()` (PHP schema) and `aiRunTool()` (JS executor).
+- Forms get an "AI ช่วยกรอก" button with `<AiAssistButton id title fields values apply context/>`; the same spec registers the form so the chat's `fill_form` tool can fill it.
 
 ### Impersonation
 Admin can impersonate any non-admin user via `POST /api/impersonate.php`. The session stores `impersonator_id` and `impersonator_name`; `index.php` injects `is_impersonating: true` into `__INITIAL_USER__`. A banner is shown in `AdminApp`.
