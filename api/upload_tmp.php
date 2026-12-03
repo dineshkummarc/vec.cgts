@@ -3,14 +3,10 @@ require_once __DIR__ . '/_common.php';
 require_auth();
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') err('Method not allowed', 405);
-if (empty($_FILES['file'])) err('ไม่พบไฟล์');
 
-$file     = $_FILES['file'];
+$file     = upload_take('file');
 $origName = basename($file['name']);
-$maxSize  = 20 * 1024 * 1024;
 
-if ($file['error'] !== UPLOAD_ERR_OK) err('อัปโหลดไฟล์ล้มเหลว (error code: ' . $file['error'] . ')');
-if ($file['size'] > $maxSize)         err('ไฟล์ขนาดใหญ่เกิน 20 MB');
 
 $ext = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
 if (!in_array($ext, ['pdf','jpg','jpeg','png','zip','docx','xlsx'], true)) {

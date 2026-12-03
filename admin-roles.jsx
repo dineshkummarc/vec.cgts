@@ -254,6 +254,7 @@ function SystemSettingsPage() {
   const [nextSeq,  setNextSeq]  = React.useState('');
   const [office,   setOffice]   = React.useState('');
   const [maxSess,  setMaxSess]  = React.useState('3');
+  const [maxUp,    setMaxUp]    = React.useState('20');
   const [preview,  setPreview]  = React.useState('');
   const [saving,   setSaving]   = React.useState(false);
   const [msg,      setMsg]      = React.useState('');
@@ -267,6 +268,7 @@ function SystemSettingsPage() {
       setNextSeq(s.case_id_next_seq || '');
       setOffice(s.office_name || officeName());
       setMaxSess(s.max_sessions || '3');
+      setMaxUp(s.max_upload_mb || '20');
     }).catch(() => {});
     loadPreview();
   }, []);
@@ -277,6 +279,7 @@ function SystemSettingsPage() {
       const payload = { case_id_prefix: prefix.trim() || 'CMP' };
       if (nextSeq.trim()) payload.case_id_next_seq = nextSeq.trim();
       if (String(maxSess) !== String(settings.max_sessions || '3')) payload.max_sessions = Number(maxSess) || 3;
+      if (String(maxUp) !== String(settings.max_upload_mb || '20')) payload.max_upload_mb = Number(maxUp) || 20;
       const officeChanged = office.trim() && office.trim() !== officeName();
       if (officeChanged) payload.office_name = office.trim();
       const s = await api.saveSettings(payload);
@@ -285,6 +288,8 @@ function SystemSettingsPage() {
       setPrefix(s.case_id_prefix || 'CMP');
       setNextSeq(s.case_id_next_seq || '');
       setMaxSess(s.max_sessions || '3');
+      setMaxUp(s.max_upload_mb || '20');
+      if (s.upload_limits && window.__APP_SETTINGS__) window.__APP_SETTINGS__.max_upload_bytes = s.upload_limits.effective_bytes;
       await loadPreview();
       setMsg('บันทึกแล้ว');
     } catch(e) { setMsg('เกิดข้อผิดพลาด: ' + e.message); }
@@ -317,6 +322,23 @@ function SystemSettingsPage() {
           <div className="faint tiny" style={{marginTop:4}}>
             ผู้ใช้กำหนดจำนวนของตัวเองให้น้อยกว่านี้ได้ที่เมนู "ความปลอดภัยบัญชี" · เมื่อเข้าสู่ระบบเกินจำนวน อุปกรณ์ที่ไม่ได้ใช้งานนานที่สุดจะถูกออกจากระบบ · การลดค่านี้มีผลกับเซสชันที่ใช้งานอยู่ทันที
           </div>
+        </div>
+        <div className="field">
+          <label>ขนาดไฟล์อัปโหลดสูงสุด (ต่อไฟล์)</label>
+          <div className="vcenter" style={{gap:8}}>
+            <input className="input" style={{width:90,fontWeight:600}} type="number" min="1" max="500"
+              value={maxUp} onChange={e=>setMaxUp(e.target.value.replace(/\D/g,'').slice(0,3))}/>
+            <span className="faint sm">MB (1–500, ค่าเริ่มต้น 20)</span>
+          </div>
+          <div className="faint tiny" style={{marginTop:4}}>
+            ใช้กับไฟล์แนบเรื่องร้องเรียน เอกสารในสำนวน และไฟล์ที่ประชาชนแนบผ่านหน้ายื่นเรื่อง
+            {settings.upload_limits && <> · เซิร์ฟเวอร์ (PHP) รับได้สูงสุด <b>{settings.upload_limits.server_cap_label}</b> — มีผลจริง <b>{settings.upload_limits.effective_label}</b></>}
+          </div>
+          {settings.upload_limits && settings.upload_limits.server_cap_bytes > 0 && Number(maxUp) * 1048576 > settings.upload_limits.server_cap_bytes && (
+            <div className="notice notice-warn" style={{marginTop:8}}>
+              <Icon name="alert"/><div>ค่าที่ตั้งเกินที่เซิร์ฟเวอร์รับได้ ({settings.upload_limits.server_cap_label}) — ต้องเพิ่ม <code>upload_max_filesize</code> และ <code>post_max_size</code> ใน php.ini ด้วย</div>
+            </div>
+          )}
         </div>
         <h3 style={{fontSize:15,margin:'22px 0 16px'}}>รหัสสำนวน / เลขรับ</h3>
         <div className="field">

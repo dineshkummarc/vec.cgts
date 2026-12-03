@@ -31,12 +31,19 @@ if ($method === 'GET') {
     $rows = $db->query("SELECT `key`, `value` FROM app_settings ORDER BY `key`")->fetchAll();
     $out = [];
     foreach ($rows as $r) $out[$r['key']] = $r['value'];
+    $out['upload_limits'] = upload_limits_info($db);
     json_out($out);
 }
 
 if ($method === 'PATCH') {
     $b = json_decode(file_get_contents('php://input'), true) ?? [];
-    $allowed = ['case_id_prefix', 'case_id_next_seq', 'office_name', 'max_sessions'];
+    $allowed = ['case_id_prefix', 'case_id_next_seq', 'office_name', 'max_sessions', 'max_upload_mb'];
+
+    if (array_key_exists('max_upload_mb', $b)) {
+        $n = (int)$b['max_upload_mb'];
+        if ($n < 1 || $n > UPLOAD_MAX_MB) err('ขนาดไฟล์สูงสุดต้องอยู่ระหว่าง 1–' . UPLOAD_MAX_MB . ' MB');
+        $b['max_upload_mb'] = (string)$n;
+    }
 
     if (array_key_exists('max_sessions', $b)) {
         $n = (int)$b['max_sessions'];
@@ -78,6 +85,7 @@ if ($method === 'PATCH') {
     $rows = $db->query("SELECT `key`, `value` FROM app_settings ORDER BY `key`")->fetchAll();
     $out = [];
     foreach ($rows as $r) $out[$r['key']] = $r['value'];
+    $out['upload_limits'] = upload_limits_info($db);
     json_out($out);
 }
 

@@ -831,7 +831,7 @@ function StepDoneModal({ step, onConfirm, onClose }) {
           </div>
           <div>
             <label style={{fontSize:13,fontWeight:600,display:'block',marginBottom:6}}>
-              แนบไฟล์ PDF <span style={{color:'var(--ink-3)',fontWeight:400}}>(ไม่เกิน 20 MB)</span>
+              แนบไฟล์ PDF <span style={{color:'var(--ink-3)',fontWeight:400}}>(ไม่เกิน {maxUploadLabel()})</span>
             </label>
             {file ? (
               <div className="vcenter" style={{gap:8,padding:'8px 12px',background:'var(--surface-2)',borderRadius:8,fontSize:13}}>
@@ -2636,7 +2636,7 @@ function ImportDocument({ back }) {
             <div className="dropzone" onClick={()=>fileRef.current.click()} style={{cursor:"pointer"}}>
               <Icon name="paperclip" style={{width:22,height:22,color:"var(--maroon)",margin:"0 auto 6px"}}/>
               <div style={{fontWeight:600,fontSize:14}}>{uploading ? "กำลังอัปโหลด…" : "คลิกหรือลากไฟล์มาวาง"}</div>
-              <div className="tiny muted" style={{marginTop:4}}>PDF, JPG, PNG, DOCX, XLSX — ไม่เกิน 20 MB ต่อไฟล์</div>
+              <div className="tiny muted" style={{marginTop:4}}>PDF, JPG, PNG, DOCX, XLSX — ไม่เกิน {maxUploadLabel()} ต่อไฟล์</div>
             </div>
             {uploadErr && <div className="notice notice-warn" style={{margin:0}}><Icon name="alert"/><div>{uploadErr}</div></div>}
             {d.files.map((f,i)=>(

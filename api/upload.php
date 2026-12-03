@@ -13,14 +13,10 @@ $stmt = $db->prepare('SELECT id FROM cases WHERE id = ?');
 $stmt->execute([$caseId]);
 if (!$stmt->fetch()) err('ไม่พบสำนวน', 404);
 
-if (empty($_FILES['file'])) err('ไม่พบไฟล์');
 
-$file    = $_FILES['file'];
+$file     = upload_take('file');
 $origName = basename($file['name']);
-$maxSize  = 20 * 1024 * 1024; // 20 MB
 
-if ($file['error'] !== UPLOAD_ERR_OK)  err('อัปโหลดไฟล์ล้มเหลว');
-if ($file['size'] > $maxSize)          err('ไฟล์ขนาดใหญ่เกิน 20 MB');
 
 // whitelist extensions
 $ext = strtolower(pathinfo($origName, PATHINFO_EXTENSION));

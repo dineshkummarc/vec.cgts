@@ -306,6 +306,12 @@ function LoadingSpinner() {
 
 /* ---------------- Role label helpers ---------------- */
 /* ชื่อหน่วยงาน (Admin ตั้งได้ที่ "ตั้งค่าระบบ") */
+/** ขนาดไฟล์อัปโหลดสูงสุด (ไบต์) ตามที่ Admin ตั้ง — ค่าเริ่มต้น 20 MB */
+function maxUploadBytes() { return (window.__APP_SETTINGS__ && window.__APP_SETTINGS__.max_upload_bytes) || 20 * 1048576; }
+function maxUploadLabel() {
+  const b = maxUploadBytes();
+  return b >= 1048576 ? (Math.round(b / 104857.6) / 10) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+}
 function officeName() { return (window.__APP_SETTINGS__ && window.__APP_SETTINGS__.office_name) || 'สำนักนิติการ'; }
 
 const DEFAULT_ROLE_LABELS = {

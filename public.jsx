@@ -543,7 +543,7 @@ function Step2({ data, set, addFiles }) {
             : <>
                 <Icon name="paperclip" style={{width:24,height:24,color:"var(--maroon)",margin:"0 auto 8px"}}/>
                 <div style={{fontWeight:600,fontSize:14}}>คลิกเพื่อแนบไฟล์</div>
-                <div className="help" style={{marginTop:4}}>รองรับ PDF, JPG, PNG, ZIP, DOCX, XLSX · ไม่เกิน 20 MB ต่อไฟล์</div>
+                <div className="help" style={{marginTop:4}}>รองรับ PDF, JPG, PNG, ZIP, DOCX, XLSX · ไม่เกิน {maxUploadLabel()} ต่อไฟล์</div>
               </>}
         </div>
         {uploadErr && <div className="notice notice-warn" style={{marginTop:8}}><Icon name="alert"/><div>{uploadErr}</div></div>}

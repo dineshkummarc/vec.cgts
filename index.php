@@ -38,6 +38,7 @@ function appVersion(): ?string {
 
 // ส่งข้อมูลผู้ใช้ปัจจุบันมาพร้อม HTML เพื่อลด round-trip
 require_once __DIR__ . '/api/_security.php';
+require_once __DIR__ . '/api/_upload.php';
 $initialUser = null;
 if (!empty($_SESSION['user_id'])) {
     // เซสชันที่ถูกระงับระยะไกล / บัญชีถูกปิด → ล้างทิ้ง แสดงหน้าสาธารณะ
@@ -140,6 +141,7 @@ try {
     $on = getDB()->query("SELECT `value` FROM app_settings WHERE `key`='office_name'")->fetchColumn();
     if ($on) $initialAppSettings['office_name'] = $on;
 } catch (Throwable) {}
+try { $initialAppSettings['max_upload_bytes'] = upload_limit_bytes(); } catch (Throwable) {}
 
 // ── Daily notification check (รันหลัง response ส่งไปแล้ว ไม่ทำให้หน้าช้า) ──
 if ($initialUser) {

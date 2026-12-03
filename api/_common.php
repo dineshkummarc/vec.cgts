@@ -9,6 +9,7 @@ if (!is_file(__DIR__ . '/../config/db.php')) {
 }
 require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/_security.php';
+require_once __DIR__ . '/_upload.php';
 
 if (session_status() === PHP_SESSION_NONE) {
     session_name('vec_cgts_sess');
