@@ -420,38 +420,35 @@ function ApproveProposalModal({ proposal, officers, onClose, onApproved }) {
   const [saving, setSaving]           = useState(false);
   const [err, setErr]                 = useState('');
 
-  // fetch groups + users จาก API
+  // fetch groups จาก API — รายชื่อผู้รับมอบหมายใช้ทะเบียนบุคลากร (officers) ที่ active
   const [sysGroups, setSysGroups] = useState([]);   // [{id,name}]
-  const [allUsers,  setAllUsers]  = useState([]);   // users ทุกคน (ใช้กรองเอง)
-  useEffect(() => {
-    api.getGroups().then(setSysGroups).catch(() => {});
-    apiFetch('/api/users.php').then(setAllUsers).catch(() => {});
-  }, []);
+  useEffect(() => { api.getGroups().then(setSysGroups).catch(() => {}); }, []);
 
-  // เจ้าหน้าที่ = role clerk (บทบาทส่วนตัว) หรือ group_role clerk (บทบาทจากกลุ่ม)
-  const STAFF_ROLES = ['clerk'];
-  const staffUsers = allUsers.filter(u =>
-    u.active &&
-    (STAFF_ROLES.includes(u.role) || STAFF_ROLES.includes(u.group_role))
-  ).sort((a, b) => (a.group_name || '').localeCompare(b.group_name || '', 'th') || a.display_name.localeCompare(b.display_name, 'th'));
+  const pers0 = (() => { try { return proposal.proposed_personnel ? JSON.parse(proposal.proposed_personnel) : []; } catch { return []; } })();
+  const isProposedOff = o => pers0.includes(o.name) || pers0.includes(String(o.id)) ||
+    (proposal.proposed_officer && String(o.id) === String(proposal.proposed_officer));
+  const activeOfficers = (officers || []).filter(o => o.active === undefined || Number(o.active) === 1);
 
-  // ตั้งค่าเริ่มต้น = เจ้าหน้าที่ที่หัวหน้าธุรการเสนอ (จาก proposed_personnel/proposed_officer)
+  // ตั้งค่าเริ่มต้น = บุคลากรที่หัวหน้าธุรการเสนอ
   useEffect(() => {
-    if (staffId || !staffUsers.length) return;
-    const proposed = (() => { try { return proposal.proposed_personnel ? JSON.parse(proposal.proposed_personnel) : []; } catch { return []; } })();
-    const match = staffUsers.find(u =>
-      proposed.includes(u.display_name) || proposed.includes(String(u.officer_id)) ||
-      (proposal.proposed_officer && String(u.officer_id) === String(proposal.proposed_officer))
-    );
+    if (staffId) return;
+    const match = activeOfficers.find(isProposedOff);
     if (match) setStaffId(String(match.id));
-  }, [allUsers]);
-  // แสดงทุกคนที่มีบทบาทธุรการ — ช่องกลุ่มงานเป็นเพียงการระบุกลุ่มที่มอบหมาย ไม่กรองรายชื่อ
+  }, [officers]);
+
+  // จัดกลุ่มรายชื่อตามกลุ่มงาน — กลุ่มที่เลือก/เสนอขึ้นก่อน (แสดงทุกคน ไม่ซ่อน)
+  const offGroups = (() => {
+    const m = {};
+    activeOfficers.forEach(o => { const g = o.group || o.group_name || 'ไม่ระบุกลุ่ม'; (m[g] = m[g] || []).push(o); });
+    Object.values(m).forEach(arr => arr.sort((x, y) => (x.name || '').localeCompare(y.name || '', 'th')));
+    const rank = g => g === filterGroup ? 0 : proposedGroups.includes(g) ? 1 : g === 'ไม่ระบุกลุ่ม' ? 3 : 2;
+    return Object.keys(m).sort((x, y) => rank(x) - rank(y) || x.localeCompare(y, 'th')).map(g => [g, m[g]]);
+  })();
 
   const noteOk = note.trim().length >= 3;
 
   const submit = async (action) => {
-    const user = allUsers.find(u => String(u.id) === String(staffId));
-    const finalOfficer = user?.officer_id || proposal.proposed_officer || null;
+    const finalOfficer = staffId || proposal.proposed_officer || null;
     const miss = [];
     if (!finalOfficer) miss.push('เลือกเจ้าหน้าที่ผู้รับผิดชอบ');
     if (!noteOk)       miss.push('ระบุข้อสั่งการอย่างน้อย 3 ตัวอักษร');
@@ -541,7 +538,7 @@ function ApproveProposalModal({ proposal, officers, onClose, onApproved }) {
           <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:14}}>
             <div className="field" style={{margin:0}}>
               <label style={{fontSize:13}}>กลุ่มงาน</label>
-              <select className="input" value={filterGroup} onChange={e=>{setFilterGroup(e.target.value);setStaffId('');}}>
+              <select className="input" value={filterGroup} onChange={e=>setFilterGroup(e.target.value)}>
                 <option value="">— ทุกกลุ่ม —</option>
                 {sysGroups.map(g=>(
                   <option key={g.id} value={g.name}>{g.name}{proposedGroups.includes(g.name) ? ' ✓' : ''}</option>
@@ -552,14 +549,15 @@ function ApproveProposalModal({ proposal, officers, onClose, onApproved }) {
               <label style={{fontSize:13}}>มอบหมายเจ้าหน้าที่ <span className="req">*</span></label>
               <select className="input" value={staffId} onChange={e=>setStaffId(e.target.value)}>
                 <option value="">— เลือกเจ้าหน้าที่ —</option>
-                {[...staffUsers].sort((a,b)=>(a.display_name||'').localeCompare(b.display_name||'','th')).map(u => {
-                  const isProposed = pers.includes(u.display_name) || pers.includes(String(u.officer_id));
-                  return (
-                    <option key={u.id} value={u.id}>
-                      {u.display_name}{isProposed ? '  ✓' : ''}
-                    </option>
-                  );
-                })}
+                {offGroups.map(([g, list]) => (
+                  <optgroup key={g} label={g}>
+                    {list.map(o => (
+                      <option key={o.id} value={o.id}>
+                        {o.name}{o.load ? ` (${o.load} เรื่อง)` : ''}{isProposedOff(o) ? '  ✓' : ''}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
               </select>
             </div>
           </div>
@@ -2603,14 +2601,14 @@ function ForwardToGroupModal({ c, close, onDone }) {
 }
 
 function AssignModal({ c, officers, close, onAssign }) {
-  const [allUsers, setAllUsers] = useState([]);
-  useEffect(() => {
-    apiFetch('/api/users.php').then(us => {
-      setAllUsers(us.filter(u => u.active && (u.role === 'clerk' || u.group_role === 'clerk')));
-    }).catch(() => {});
-  }, []);
+  // รายชื่อจากทะเบียนบุคลากร (officers ที่ active) — กลุ่มเดียวกับเรื่องขึ้นก่อน
+  const caseGroup = c?.group || c?.group_name || '';
+  const allUsers = (officers || [])
+    .filter(o => o.active === undefined || Number(o.active) === 1)
+    .map(o => ({ id: o.id, officer_id: o.id, display_name: o.name, init: o.init, group_name: o.group || o.group_name, job_title: o.role || o.job_title, load: o.load }))
+    .sort((a, b) => ((b.group_name === caseGroup) - (a.group_name === caseGroup)) || (a.group_name || '').localeCompare(b.group_name || '', 'th') || (a.display_name || '').localeCompare(b.display_name || '', 'th'));
 
-  const [sel, setSel] = useState('');
+  const [sel, setSel] = useState(c?.assignee_id ? String(c.assignee_id) : '');
 
   return (
     <div className="overlay">
@@ -2621,7 +2619,7 @@ function AssignModal({ c, officers, close, onAssign }) {
         </div>
         <div className="modal-b">
           {allUsers.length === 0
-            ? <div className="faint sm" style={{padding:'16px 0',textAlign:'center'}}>ไม่พบผู้ใช้ที่มีบทบาทธุรการ</div>
+            ? <div className="faint sm" style={{padding:'16px 0',textAlign:'center'}}>ไม่พบบุคลากรในระบบ</div>
             : <div className="choices">
                 {allUsers.map(u=>(
                   <div key={u.id} className={"choice "+(sel===String(u.id)?"active":"")} onClick={()=>setSel(String(u.id))}>
@@ -2632,7 +2630,7 @@ function AssignModal({ c, officers, close, onAssign }) {
                         <div className="ct">{u.display_name}</div>
                         {u.group_name && <span className="badge" style={{fontSize:11}}>{u.group_name}</span>}
                       </div>
-                      <div className="cd">{u.job_title || '—'}</div>
+                      <div className="cd">{u.job_title || '—'}{u.load ? ` · งานค้าง ${u.load} เรื่อง` : ''}</div>
                     </div>
                   </div>
                 ))}
