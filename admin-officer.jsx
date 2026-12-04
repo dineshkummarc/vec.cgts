@@ -3654,64 +3654,87 @@ function slaSummary(sla, vals) {
   return { steps, cap, bad, badKey, maxOf, total, totalDef, changed, override, dueIso };
 }
 
-function ImportSlaPanel({ group, sla, vals, setVals }) {
-  if (!group) return (
-    <div className="notice notice-info" style={{margin:0}}><Icon name="clock"/><div className="sm">เลือกกลุ่มงานเพื่อดูกรอบเวลา SLA ของเรื่องนี้</div></div>
-  );
-  if (!sla || sla.loading) return <SkeletonRows rows={3}/>;
-  if (sla.error) return <div className="notice notice-warn" style={{margin:0}}><Icon name="alert"/><div>{sla.error}</div></div>;
-  const info = slaSummary(sla, vals);
-  if (!info.steps.length) return (
-    <div className="notice notice-info" style={{margin:0}}><Icon name="clock"/><div className="sm">ยังไม่มีการตั้งค่าขั้นตอน SLA สำหรับกลุ่มงานนี้</div></div>
-  );
-  const editable = !!sla.can_edit;
+function ImportSlaPanel({ group, groups = [], setGroup, sla, vals, setVals }) {
+  const [open, setOpen] = useState(false);
+  const ready = !!(group && sla && sla.steps && sla.steps.length);
+  const info = ready ? slaSummary(sla, vals) : null;
+  const editable = !!(sla && sla.can_edit);
   const reset = () => { const v = {}; info.steps.forEach(s => { v[s.step_key] = String(s.days_allowed); }); setVals(v); };
+  const show = open || (info && info.bad);   // ค่าผิด → เปิดค้างไว้ให้เห็น
+
+  let body;
+  if (!group) body = (
+    <div style={{padding:'12px 14px',display:'grid',gap:8}}>
+      <div className="sm muted">กรอบเวลา SLA ขึ้นกับสายงานของกลุ่มงานที่รับผิดชอบ — เลือกกลุ่มงานเพื่อดูและปรับจำนวนวัน (ช่องเดียวกับในขั้นที่ 2)</div>
+      <select className="select" style={{maxWidth:360}} value="" onChange={e => setGroup(e.target.value)}>
+        <option value="">— เลือกกลุ่มงาน —</option>
+        {groups.map(g => <option key={g.id} value={g.name}>{g.name}</option>)}
+      </select>
+    </div>
+  );
+  else if (!sla || sla.loading) body = <div style={{padding:'12px 14px'}}><SkeletonRows rows={3}/></div>;
+  else if (sla.error) body = <div style={{padding:'12px 14px'}}><div className="notice notice-warn" style={{margin:0}}><Icon name="alert"/><div>{sla.error}</div></div></div>;
+  else if (!info) body = <div className="sm muted" style={{padding:'12px 14px'}}>ยังไม่มีการตั้งค่าขั้นตอน SLA สำหรับกลุ่มงานนี้</div>;
+  else body = <>
+    <div className="vcenter between" style={{gap:10,flexWrap:'wrap',padding:'8px 14px',borderBottom:'1px solid var(--line)'}}>
+      <span className="sm">กลุ่มงาน <b>{group}</b> <span className="badge" style={{fontSize:11,marginLeft:4}}>{sla.work_track === 'general' ? 'สายงานบริหารทั่วไป' : 'สายงานนิติการ'}</span></span>
+      <span className="sm">รวม <b className="tnum">{info.total}</b> วัน
+        {info.changed && <span className="faint"> (ค่าระบบ {info.totalDef})</span>}
+        <span className="faint"> · ครบกำหนดประมาณ <b style={{color:'var(--ink)'}}>{thDate(info.dueIso)}</b></span></span>
+    </div>
+    <table className="tbl" style={{fontSize:13.5,margin:0}}>
+      <thead><tr><th>ขั้นตอน</th><th style={{width:90,textAlign:'center'}}>ค่าระบบ</th><th style={{width:130,textAlign:'center'}}>เรื่องนี้ (วัน)</th></tr></thead>
+      <tbody>{info.steps.map(s => {
+        const v = parseInt(vals[s.step_key], 10);
+        const diff = v !== s.days_allowed, isBad = editable && info.badKey(s);
+        return (
+          <tr key={s.step_key}>
+            <td>{s.label}</td>
+            <td className="tnum faint" style={{textAlign:'center'}}>{s.days_allowed}</td>
+            <td style={{textAlign:'center'}}>
+              {editable
+                ? <input className="input tnum" type="number" min={1} max={info.maxOf(s)} value={vals[s.step_key] ?? ''}
+                    onChange={e => setVals(x => ({ ...x, [s.step_key]: e.target.value }))}
+                    title={info.cap ? `ไม่เกิน ${s.days_allowed} วันตาม SLA ของระบบ` : undefined}
+                    style={{width:90,textAlign:'center',padding:'6px 8px',fontWeight:diff?700:400,
+                      borderColor:isBad?'var(--danger)':diff?'var(--maroon)':undefined,
+                      background:isBad?'var(--danger-bg)':undefined}}/>
+                : <span className="tnum">{s.days_allowed}</span>}
+            </td>
+          </tr>
+        );
+      })}</tbody>
+    </table>
+    {editable && (
+      <div className="vcenter between" style={{gap:10,flexWrap:'wrap',padding:'8px 14px',borderTop:'1px solid var(--line)'}}>
+        <span className={'tiny ' + (info.bad ? '' : 'faint')} style={info.bad ? {color:'var(--danger)'} : undefined}>
+          {info.cap
+            ? (info.bad ? 'จำนวนวันต้องอยู่ระหว่าง 1 วัน ถึงค่าของระบบ' : 'ปรับจำนวนวันของเรื่องนี้ได้ ไม่เกินค่า SLA ของระบบ · บันทึกใน audit log')
+            : (info.bad ? 'จำนวนวันต้องอยู่ระหว่าง 1 ถึง 3650' : 'ปรับจำนวนวันของเรื่องนี้ได้ (ไม่กระทบเรื่องอื่น) · บันทึกใน audit log')}
+        </span>
+        {info.changed && <button type="button" className="btn btn-ghost btn-sm" onClick={reset}>คืนค่าระบบ</button>}
+      </div>
+    )}
+  </>;
+
   return (
     <div style={{border:'1px solid var(--line)',borderRadius:'var(--r-md)',overflow:'hidden'}}>
-      <div className="vcenter between" style={{gap:10,flexWrap:'wrap',padding:'10px 14px',background:'var(--surface-2)',borderBottom:'1px solid var(--line)'}}>
-        <div className="vcenter" style={{gap:8,flexWrap:'wrap'}}>
+      <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={!!show}
+        className="vcenter between" style={{width:'100%',gap:10,flexWrap:'wrap',padding:'10px 14px',background:'var(--surface-2)',
+          border:'none',borderBottom: show ? '1px solid var(--line)' : 'none',cursor:'pointer',color:'inherit',textAlign:'left',font:'inherit'}}>
+        <span className="vcenter" style={{gap:8,flexWrap:'wrap'}}>
           <Icon name="clock" style={{width:16,height:16,color:'var(--maroon)'}}/>
           <b style={{fontSize:14}}>กรอบเวลา SLA ของเรื่องนี้</b>
-          <span className="badge" style={{fontSize:11}}>{sla.work_track === 'general' ? 'สายงานบริหารทั่วไป' : 'สายงานนิติการ'}</span>
-          {info.changed && <span className="badge badge-maroon" style={{fontSize:11}}>ปรับเฉพาะเรื่อง</span>}
-        </div>
-        <div className="sm">รวม <b className="tnum">{info.total}</b> วัน
-          {info.changed && <span className="faint"> (ค่าระบบ {info.totalDef})</span>}
-          <span className="faint"> · ครบกำหนดประมาณ <b style={{color:'var(--ink)'}}>{thDate(info.dueIso)}</b></span></div>
-      </div>
-      <table className="tbl" style={{fontSize:13.5,margin:0}}>
-        <thead><tr><th>ขั้นตอน</th><th style={{width:90,textAlign:'center'}}>ค่าระบบ</th><th style={{width:130,textAlign:'center'}}>เรื่องนี้ (วัน)</th></tr></thead>
-        <tbody>{info.steps.map(s => {
-          const v = parseInt(vals[s.step_key], 10);
-          const diff = v !== s.days_allowed, isBad = editable && info.badKey(s);
-          return (
-            <tr key={s.step_key}>
-              <td>{s.label}</td>
-              <td className="tnum faint" style={{textAlign:'center'}}>{s.days_allowed}</td>
-              <td style={{textAlign:'center'}}>
-                {editable
-                  ? <input className="input tnum" type="number" min={1} max={info.maxOf(s)} value={vals[s.step_key] ?? ''}
-                      onChange={e => setVals(x => ({ ...x, [s.step_key]: e.target.value }))}
-                      title={info.cap ? `ไม่เกิน ${s.days_allowed} วันตาม SLA ของระบบ` : undefined}
-                      style={{width:90,textAlign:'center',padding:'6px 8px',fontWeight:diff?700:400,
-                        borderColor:isBad?'var(--danger)':diff?'var(--maroon)':undefined,
-                        background:isBad?'var(--danger-bg)':undefined}}/>
-                  : <span className="tnum">{s.days_allowed}</span>}
-              </td>
-            </tr>
-          );
-        })}</tbody>
-      </table>
-      {editable && (
-        <div className="vcenter between" style={{gap:10,flexWrap:'wrap',padding:'8px 14px',borderTop:'1px solid var(--line)'}}>
-          <span className={'tiny ' + (info.bad ? '' : 'faint')} style={info.bad ? {color:'var(--danger)'} : undefined}>
-            {info.cap
-              ? (info.bad ? 'จำนวนวันต้องอยู่ระหว่าง 1 วัน ถึงค่าของระบบ' : 'ปรับจำนวนวันของเรื่องนี้ได้ ไม่เกินค่า SLA ของระบบ · บันทึกใน audit log')
-              : (info.bad ? 'จำนวนวันต้องอยู่ระหว่าง 1 ถึง 3650' : 'ปรับจำนวนวันของเรื่องนี้ได้ (ไม่กระทบเรื่องอื่น) · บันทึกใน audit log')}
-          </span>
-          {info.changed && <button type="button" className="btn btn-ghost btn-sm" onClick={reset}>คืนค่าระบบ</button>}
-        </div>
-      )}
+          {info && info.changed
+            ? <span className="badge badge-maroon" style={{fontSize:11}}>ปรับเฉพาะเรื่อง · รวม {info.total} วัน (ค่าระบบ {info.totalDef})</span>
+            : <span className="badge badge-ok" style={{fontSize:11}}>ใช้ค่า SLA ตามค่าของระบบ{info ? ` · รวม ${info.total} วัน` : ''}</span>}
+        </span>
+        <span className="vcenter sm" style={{gap:4,color:'var(--maroon)',fontWeight:600,marginLeft:'auto'}}>
+          {show ? 'ยุบ' : (editable || !sla || !sla.steps ? 'เปิดเพื่อแก้ไข' : 'ดูรายละเอียด')}
+          <Icon name="chevD" style={{width:15,height:15,transform:show?'rotate(180deg)':undefined,transition:'transform .15s'}}/>
+        </span>
+      </button>
+      {show && <div className="fade-in">{body}</div>}
     </div>
   );
 }
@@ -3921,9 +3944,9 @@ function ImportDocument({ back }) {
     { k:"person",  l:"ผู้ร้อง & บันทึก", ic:"user",      sub:"ต้นเรื่อง (ถ้ามี) แล้วบันทึก" },
   ];
   // ขั้นที่กรอกครบแล้ว (ใช้กำหนดว่ากดไปขั้นถัดไป / คลิกหัวขั้นได้หรือไม่)
-  const stepOk = [!!channelTypeFinal, !!(d.subject.trim() && d.group && !slaInfo.bad), true];
+  const stepOk = [!!channelTypeFinal && !slaInfo.bad, !!(d.subject.trim() && d.group && !slaInfo.bad), true];
   const canGo = (i) => stepOk.slice(0, i).every(Boolean);
-  const stepMsg = ["กรุณาเลือกประเภทหน่วยงาน", slaInfo.bad && d.subject.trim() && d.group ? "จำนวนวัน SLA ไม่ถูกต้อง" : "กรุณาระบุหัวข้อเรื่องและกลุ่มงาน", ""][step];
+  const stepMsg = [!channelTypeFinal ? "กรุณาเลือกประเภทหน่วยงาน" : "จำนวนวัน SLA ไม่ถูกต้อง", slaInfo.bad && d.subject.trim() && d.group ? "จำนวนวัน SLA ไม่ถูกต้อง" : "กรุณาระบุหัวข้อเรื่องและกลุ่มงาน", ""][step];
   const last = STEPS.length - 1;
 
   return (
@@ -4040,6 +4063,7 @@ function ImportDocument({ back }) {
                 {Object.entries(CLASS).map(([k,v])=><option key={k} value={k}>{v.l}</option>)}
               </select></div>
           </div>
+          <ImportSlaPanel group={d.group} groups={groups} setGroup={g=>set("group",g)} sla={sla} vals={slaVals} setVals={setSlaVals}/>
         </>}
 
         {/* ── ขั้น 2: รายละเอียดเรื่อง ── */}
@@ -4055,7 +4079,6 @@ function ImportDocument({ back }) {
             <div className="field"><label>หน่วยงาน/สถานศึกษาที่เกี่ยวข้อง</label>
               <input className="input" value={d.agency} onChange={e=>set("agency",e.target.value)} placeholder="เช่น วิทยาลัยเทคนิค..."/></div>
           </div>
-          <ImportSlaPanel group={d.group} sla={sla} vals={slaVals} setVals={setSlaVals}/>
           <div className="field"><label>รายละเอียด</label>
             <textarea className="textarea" rows={6} value={d.detail} onChange={e=>set("detail",e.target.value)} placeholder="เนื้อหาโดยสรุปจากเอกสาร"/></div>
         </>}
