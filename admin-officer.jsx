@@ -3654,7 +3654,7 @@ function slaSummary(sla, vals) {
   return { steps, cap, bad, badKey, maxOf, total, totalDef, changed, override, dueIso };
 }
 
-function ImportSlaPanel({ group, groups = [], setGroup, sla, vals, setVals }) {
+function ImportSlaPanel({ group, sla, vals, setVals }) {
   const [open, setOpen] = useState(false);
   const ready = !!(group && sla && sla.steps && sla.steps.length);
   const info = ready ? slaSummary(sla, vals) : null;
@@ -3664,13 +3664,7 @@ function ImportSlaPanel({ group, groups = [], setGroup, sla, vals, setVals }) {
 
   let body;
   if (!group) body = (
-    <div style={{padding:'12px 14px',display:'grid',gap:8}}>
-      <div className="sm muted">กรอบเวลา SLA ขึ้นกับสายงานของกลุ่มงานที่รับผิดชอบ — เลือกกลุ่มงานเพื่อดูและปรับจำนวนวัน (ช่องเดียวกับในขั้นที่ 2)</div>
-      <select className="select" style={{maxWidth:360}} value="" onChange={e => setGroup(e.target.value)}>
-        <option value="">— เลือกกลุ่มงาน —</option>
-        {groups.map(g => <option key={g.id} value={g.name}>{g.name}</option>)}
-      </select>
-    </div>
+    <div className="sm muted" style={{padding:'12px 14px'}}>กรอบเวลา SLA ขึ้นกับสายงานของกลุ่มงานที่รับผิดชอบ — เลือก <b>กลุ่มงาน</b> ด้านบนเพื่อดูและปรับจำนวนวัน</div>
   );
   else if (!sla || sla.loading) body = <div style={{padding:'12px 14px'}}><SkeletonRows rows={3}/></div>;
   else if (sla.error) body = <div style={{padding:'12px 14px'}}><div className="notice notice-warn" style={{margin:0}}><Icon name="alert"/><div>{sla.error}</div></div></div>;
@@ -3939,14 +3933,14 @@ function ImportDocument({ back }) {
   );
 
   const STEPS = [
-    { k:"source",  l:"ข้อมูลหนังสือ",   ic:"inbox",     sub:"แนบไฟล์ เลขหนังสือเดิม ต้นทาง" },
-    { k:"content", l:"รายละเอียดเรื่อง", ic:"file",  sub:"หัวข้อ กลุ่มงาน เนื้อหา" },
+    { k:"source",  l:"ข้อมูลหนังสือ",   ic:"inbox",     sub:"แนบไฟล์ ต้นทาง กลุ่มงาน SLA" },
+    { k:"content", l:"รายละเอียดเรื่อง", ic:"file",  sub:"หัวข้อ หน่วยงาน เนื้อหา" },
     { k:"person",  l:"ผู้ร้อง & บันทึก", ic:"user",      sub:"ต้นเรื่อง (ถ้ามี) แล้วบันทึก" },
   ];
   // ขั้นที่กรอกครบแล้ว (ใช้กำหนดว่ากดไปขั้นถัดไป / คลิกหัวขั้นได้หรือไม่)
-  const stepOk = [!!channelTypeFinal && !slaInfo.bad, !!(d.subject.trim() && d.group && !slaInfo.bad), true];
+  const stepOk = [!!(channelTypeFinal && d.group && !slaInfo.bad), !!d.subject.trim(), true];
   const canGo = (i) => stepOk.slice(0, i).every(Boolean);
-  const stepMsg = [!channelTypeFinal ? "กรุณาเลือกประเภทหน่วยงาน" : "จำนวนวัน SLA ไม่ถูกต้อง", slaInfo.bad && d.subject.trim() && d.group ? "จำนวนวัน SLA ไม่ถูกต้อง" : "กรุณาระบุหัวข้อเรื่องและกลุ่มงาน", ""][step];
+  const stepMsg = [!channelTypeFinal ? "กรุณาเลือกประเภทหน่วยงาน" : !d.group ? "กรุณาเลือกกลุ่มงาน" : "จำนวนวัน SLA ไม่ถูกต้อง", "กรุณาระบุหัวข้อเรื่อง", ""][step];
   const last = STEPS.length - 1;
 
   return (
@@ -4063,22 +4057,21 @@ function ImportDocument({ back }) {
                 {Object.entries(CLASS).map(([k,v])=><option key={k} value={k}>{v.l}</option>)}
               </select></div>
           </div>
-          <ImportSlaPanel group={d.group} groups={groups} setGroup={g=>set("group",g)} sla={sla} vals={slaVals} setVals={setSlaVals}/>
+          <div className="field"><label>กลุ่มงานที่รับผิดชอบ <span className="req">*</span></label>
+            <select className="select" value={d.group} onChange={e=>set("group",e.target.value)}>
+              <option value="">— เลือกกลุ่มงาน —</option>
+              {groups.map(g=><option key={g.id} value={g.name}>{g.name}</option>)}
+            </select>
+            <span className="hint">กำหนดสายงานและกรอบเวลา SLA ของเรื่อง</span></div>
+          <ImportSlaPanel group={d.group} sla={sla} vals={slaVals} setVals={setSlaVals}/>
         </>}
 
         {/* ── ขั้น 2: รายละเอียดเรื่อง ── */}
         {step === 1 && <>
           <div className="field"><label>หัวข้อเรื่อง <span className="req">*</span></label>
             <input className="input" value={d.subject} onChange={e=>set("subject",e.target.value)} placeholder="สรุปเรื่องจากเอกสาร" autoFocus/></div>
-          <div className="form-grid" style={{gridTemplateColumns:"1fr 1fr",gap:14}}>
-            <div className="field"><label>กลุ่มงาน <span className="req">*</span></label>
-              <select className="select" value={d.group} onChange={e=>set("group",e.target.value)}>
-                <option value="">— เลือกกลุ่มงาน —</option>
-                {groups.map(g=><option key={g.id} value={g.name}>{g.name}</option>)}
-              </select></div>
-            <div className="field"><label>หน่วยงาน/สถานศึกษาที่เกี่ยวข้อง</label>
-              <input className="input" value={d.agency} onChange={e=>set("agency",e.target.value)} placeholder="เช่น วิทยาลัยเทคนิค..."/></div>
-          </div>
+          <div className="field"><label>หน่วยงาน/สถานศึกษาที่เกี่ยวข้อง</label>
+            <input className="input" value={d.agency} onChange={e=>set("agency",e.target.value)} placeholder="เช่น วิทยาลัยเทคนิค..."/></div>
           <div className="field"><label>รายละเอียด</label>
             <textarea className="textarea" rows={6} value={d.detail} onChange={e=>set("detail",e.target.value)} placeholder="เนื้อหาโดยสรุปจากเอกสาร"/></div>
         </>}
