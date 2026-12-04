@@ -1,10 +1,15 @@
 # -*- coding: utf-8 -*-
 """สร้างคู่มือการใช้งานระบบ CGTS (ฉบับปรับปรุงตามระบบปัจจุบัน) เป็นไฟล์ Word
    python manual_charts.py        → ../img/MC-01..03.png (ผังงานเฉพาะของคู่มือ)
-   python build_system_manual.py  → ../คู่มือระบบ.docx
+   python build_system_manual.py  → ../คู่มือระบบ.docx  (เพิ่ม --even ถ้าจำนวนหน้ารวมเป็นเลขคี่ ให้ปกหลังตกหน้าคู่)
+   powershell -File word_finalize.ps1 -docx <path>.docx -pdf <path>.pdf
+                                  → อัปเดตสารบัญ/เลขหน้าด้วย Word แล้วส่งออก PDF สำหรับพิมพ์ (ฝังฟอนต์)
+   ภาพหน้าจอ ../img/scr-*.png จับจากระบบจริงด้วยฐานข้อมูลตัวอย่าง (ชื่อบุคคลสมมติ)
    ใช้ฟังก์ชันจัดรูปแบบร่วมกับ docs/workflow/_src/build_docx.py และ build_sign_manual.py
    ผังงาน FC-01..06 ใช้ภาพจาก docs/workflow/img (สร้างด้วย docs/workflow/_src)"""
+import copy
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -13,7 +18,7 @@ sys.path.insert(0, WF_SRC)
 sys.path.insert(0, HERE)
 
 from docx import Document
-from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK
 from docx.shared import Pt, Cm, RGBColor
 
 from build_docx import (style_font, para, add_runs, cell_margins, set_col_widths, table, field, heading,
@@ -55,7 +60,51 @@ def toc(doc):
     r = p.add_run()
     set_font(r, 16)
     field(r, 'TOC \\o "1-2" \\h \\z \\u')
-    para(doc, '(คลิกขวาที่สารบัญแล้วเลือก "อัปเดตเขตข้อมูล" หากเลขหน้าไม่ตรง)', 13, color=RGBColor(0x77, 0x77, 0x77))
+
+
+_THAI = re.compile('([฀-๿]+(?:[  ]+[฀-๿]+)*)')
+
+
+def _set_lang(rpr, thai):
+    lang = rpr.find(qn('w:lang'))
+    if lang is None:
+        lang = OxmlElement('w:lang'); rpr.append(lang)
+    lang.set(qn('w:val'), 'th-TH' if thai else 'en-US')
+    lang.set(qn('w:bidi'), 'th-TH')
+
+
+def proof_lang(root):
+    """ระบุภาษาให้การตรวจคำของ Word — ข้อความไทย th-TH, อังกฤษ/ตัวเลข en-US
+       (ถ้าไม่ระบุ Word ตรวจคำไทยด้วยพจนานุกรมอังกฤษ → ขีดเส้นแดงทุกคำ) แยก run ที่มีทั้งสองภาษา"""
+    for r in list(root.iter(qn('w:r'))):
+        ts = r.findall(qn('w:t'))
+        if len(ts) != 1 or len(r) > 2:          # run ที่มี field / ภาพ / หลายส่วน — ระบุตามอักษรตัวแรก
+            txt = ''.join(t.text or '' for t in ts)
+            if txt:
+                _set_lang(r.get_or_add_rPr(), bool(_THAI.search(txt)))
+            continue
+        txt = ts[0].text or ''
+        parts = [x for x in _THAI.split(txt) if x]
+        if len(parts) <= 1:
+            if txt:
+                _set_lang(r.get_or_add_rPr(), bool(_THAI.fullmatch(txt)) or bool(_THAI.search(txt) and not re.search('[A-Za-z]', txt)))
+            continue
+        for part in parts:
+            nr = copy.deepcopy(r)
+            t = nr.find(qn('w:t'))
+            t.text = part
+            t.set('{http://www.w3.org/XML/1998/namespace}space', 'preserve')
+            _set_lang(nr.get_or_add_rPr(), bool(_THAI.fullmatch(part)))
+            r.addprevious(nr)
+        r.getparent().remove(r)
+
+
+def proof_all(doc):
+    proof_lang(doc.element.body)
+    for sec in doc.sections:
+        for part in (sec.header, sec.footer, sec.first_page_header, sec.first_page_footer):
+            if not part.is_linked_to_previous:
+                proof_lang(part._element)
 
 
 def page_bg(part, path):
@@ -110,12 +159,16 @@ def front_cover(doc):
     para(doc, 'ระบบบริหารจัดการงานนิติการ', 28, True, L, color=WHITE, after=0)
     para(doc, 'ระบบติดตามเรื่องร้องเรียนและสำนวน (CGTS)', 26, True, L, color=WHITE, after=10)
     para(doc, 'ฉบับปรับปรุง ธันวาคม 2569', 18, False, L, color=WHITE, after=0)
+    # เนื้อหาเริ่ม section ใหม่ — เลขหน้าเริ่ม 1 ที่คำนำ (ไม่นับปก) หัวกระดาษใช้ SECTIONPAGES
+    body = doc.add_section(WD_SECTION.NEW_PAGE)
+    body.different_first_page_header_footer = False
+    pg = OxmlElement('w:pgNumType'); pg.set(qn('w:start'), '1')
+    body._sectPr.append(pg)
 
 
 def preface(doc):
     J = WD_ALIGN_PARAGRAPH.LEFT   # จัดเต็มบรรทัดแบบไทยยืดระยะตัวอักษร — ชิดซ้ายอ่านง่ายกว่า
-    p = para(doc, 'คำนำ', 24, True, WD_ALIGN_PARAGRAPH.CENTER, color=MAROON, after=2)
-    p.paragraph_format.page_break_before = True
+    para(doc, 'คำนำ', 24, True, WD_ALIGN_PARAGRAPH.CENTER, color=MAROON, after=2)
     rule = para(doc, '', 8, after=14)
     pbdr = OxmlElement('w:pBdr'); bt = OxmlElement('w:bottom')
     for k, v in (('w:val', 'single'), ('w:sz', '12'), ('w:space', '1'), ('w:color', '7A1F2B')):
@@ -132,7 +185,7 @@ def preface(doc):
         'เนื้อหาของคู่มือจัดเรียงตามบทบาทของผู้ใช้ บทที่ 1 ถึง 3 เป็นความรู้พื้นฐานที่ผู้ใช้ทุกคนควรอ่าน '
         'บทที่ 4 ถึง 7 อธิบายงานของหัวหน้าธุรการ ผู้อำนวยการสำนัก ผู้อำนวยการกลุ่ม นิติกรและเจ้าหน้าที่ธุรการ '
         'บทที่ 8 รวบรวมฟังก์ชันที่ใช้ร่วมกัน บทที่ 9 สำหรับประชาชนผู้ยื่นเรื่อง และบทที่ 10 สำหรับผู้ดูแลระบบ '
-        'แต่ละบทระบุเมนูที่เกี่ยวข้อง ขั้นตอนการทำงาน และข้อควรทราบ พร้อมผังงานตามสัญลักษณ์มาตรฐาน ISO 5807 '
+        'แต่ละบทระบุเมนูที่เกี่ยวข้อง ขั้นตอนการทำงาน และข้อควรทราบ พร้อมภาพหน้าจอและผังงานตามสัญลักษณ์มาตรฐาน ISO 5807 '
         'ทั้งในเนื้อหาและในภาคผนวก เพื่อให้เห็นลำดับงานและจุดตัดสินใจได้ชัดเจน',
 
         'ฉบับปรับปรุงนี้ (แก้ไขครั้งที่ 01) ปรับเนื้อหาทั้งฉบับให้ตรงกับการทำงานจริงของระบบในปัจจุบัน '
@@ -155,16 +208,22 @@ def preface(doc):
              indent=8.0, keep=i < 2)
 
 
-def back_cover(doc):
+def back_cover(doc, blank_before=False):
+    """ปกหลัง — blank_before=True แทรกหน้าว่าง (ไม่มีหัว/ท้ายกระดาษ) ให้ปกหลังตกหน้าคู่เมื่อพิมพ์สองหน้า"""
     sec = doc.add_section(WD_SECTION.NEW_PAGE)
     sec.different_first_page_header_footer = True
-    sec.first_page_header.is_linked_to_previous = False
-    sec.first_page_footer.is_linked_to_previous = False
-    cover_footer(sec.first_page_footer, [
+    for part in (sec.first_page_header, sec.first_page_footer, sec.header, sec.footer):
+        part.is_linked_to_previous = False
+    bg_hdr, bg_ftr = sec.first_page_header, sec.first_page_footer
+    if blank_before:
+        bg_hdr, bg_ftr = sec.header, sec.footer
+        p = doc.add_paragraph(); p.paragraph_format.space_after = Pt(0)
+        p.add_run().add_break(WD_BREAK.PAGE)
+    cover_footer(bg_ftr, [
         ('ระบบบริหารจัดการงานนิติการ  สำนักนิติการ สำนักงานคณะกรรมการการอาชีวศึกษา  |  ปีงบประมาณ ๒๕๗๐', 14, True),
         ('', 10, False),
     ], WD_ALIGN_PARAGRAPH.CENTER)
-    page_bg(sec.first_page_header, COVER_BACK)
+    page_bg(bg_hdr, COVER_BACK)
     # ไม่ให้ย่อหน้าว่างท้ายเอกสารล้นไปหน้าใหม่
     doc.paragraphs[-1].paragraph_format.space_after = Pt(0)
 
@@ -192,7 +251,7 @@ def setup(doc):
         lang = rpr.find(qn('w:lang'))
         if lang is None:
             lang = OxmlElement('w:lang'); rpr.append(lang)
-        lang.set(qn('w:val'), 'en-US'); lang.set(qn('w:bidi'), 'th-TH')
+        lang.set(qn('w:val'), 'th-TH'); lang.set(qn('w:bidi'), 'th-TH')
 
     sec = doc.sections[0]
     sec.page_width, sec.page_height = Cm(21), Cm(29.7)
@@ -215,7 +274,7 @@ def setup(doc):
             if r == 0 and c == 2:
                 run = p.add_run(); set_font(run, 13); field(run, 'PAGE')
                 run = p.add_run(' / '); set_font(run, 13)
-                run = p.add_run(); set_font(run, 13); field(run, 'NUMPAGES')
+                run = p.add_run(); set_font(run, 13); field(run, 'SECTIONPAGES')
     set_col_widths(ht, [7.2, 4.0, 4.8])
     hp._element.getparent().remove(hp._element)
     hdr.add_paragraph().paragraph_format.space_after = Pt(0)
@@ -225,9 +284,18 @@ def setup(doc):
              color=RGBColor(0x77, 0x77, 0x77))
 
 
-def build():
+def print_settings(doc):
+    """พร้อมพิมพ์: ฝังฟอนต์ (TH Sarabun New) ในไฟล์ และบอก Word ว่าตรวจคำแล้ว"""
+    st = doc.settings.element
+    for tag in ('w:saveSubsetFonts', 'w:embedTrueTypeFonts'):
+        if st.find(qn(tag)) is None:
+            st.insert(0, OxmlElement(tag))
+
+
+def build(blank_before_back=False):
     doc = Document()
     setup(doc)
+    print_settings(doc)
 
     # ───────────────── ปกหน้า (รูปแบบเดียวกับคู่มือฉบับเดิม)
     front_cover(doc)
@@ -286,6 +354,8 @@ def build():
     heading(doc, '1.3 ขอบเขตของคู่มือ', 2)
     para(doc, 'คู่มือนี้อธิบายการใช้งานหน้าจอของแต่ละบทบาท ส่วนรายละเอียดเงื่อนไขของแต่ละขั้นในกระบวนการดูได้จาก CGTS-WI-01 '
               'ซึ่งนำผังงาน FC-01 ถึง FC-06 มาไว้ในภาคผนวก ก ของคู่มือนี้แล้ว การลงนามเอกสารอธิบายใน CGTS-UM-02')
+    para(doc, 'ภาพหน้าจอในคู่มือจับจากระบบรุ่นปัจจุบันโดยใช้ **ข้อมูลตัวอย่าง** — ชื่อบุคคล หน่วยงาน และเรื่องในภาพเป็นข้อมูลสมมติ '
+              'หน้าจอจริงอาจต่างไปตามบทบาท สิทธิ์ และข้อมูลของผู้ใช้')
 
     # ───────────────── 2 ภาพรวม
     heading(doc, '2. ภาพรวมของระบบ', 1, new_page=True)
@@ -348,6 +418,7 @@ def build():
     heading(doc, '3.1 การเข้าสู่ระบบ', 2)
     para(doc, 'เปิดเว็บเบราว์เซอร์ (Chrome, Edge, Firefox หรือ Safari รุ่นล่าสุด — ใช้บนมือถือได้) ไปที่ที่อยู่ของระบบ '
               'แล้วกดปุ่ม **เจ้าหน้าที่** ที่มุมขวาบน ระบบแสดงหน้า "เข้าสู่ระบบเจ้าหน้าที่"')
+    fig(doc, os.path.join(IMG, 'scr-03-login.png'), 'หน้าเข้าสู่ระบบเจ้าหน้าที่', w=14.5)
     steps(doc, [
         'กรอก **ชื่อผู้ใช้** และ **รหัสผ่าน** แล้วกด **เข้าสู่ระบบ**',
         'ถ้าเปิดใช้ 2FA ระบบจะถามรหัส 6 หลักจากแอป Authenticator — ถ้าไม่มีโทรศัพท์ เลือกใช้ **รหัสสำรอง** (8 ตัว เช่น abcd-2345) แทนได้',
@@ -377,6 +448,7 @@ def build():
                         'ตั้งค่าระบบ · ข้อมูลและความปลอดภัย'),
     ], [4.6, 11.4], 15)
     para(doc, 'หัวหน้ากลุ่มทุกบทบาทมีเมนู "กลุ่มของฉัน" และผู้ที่ได้รับสิทธิ์จัดการผู้ใช้มีเมนู "จัดการผู้ใช้" เพิ่มเติม')
+    fig(doc, os.path.join(IMG, 'scr-05-hs-dashboard.png'), 'หน้าจอหลัก (ตัวอย่างแดชบอร์ดหัวหน้าธุรการ) — เมนูตามบทบาทอยู่แถบซ้าย ชื่อผู้ใช้และกระดิ่งแจ้งเตือนอยู่มุมขวาบน', w=15.5)
     heading(doc, '3.3 เมนูผู้ใช้ (มุมขวาบน)', 2)
     bullets(doc, [
         '**ใช้งานในบทบาท** — สลับบทบาทเมื่อมีหลายบทบาท (ระบบแสดงภาพเคลื่อนไหวระหว่างสลับ)',
@@ -398,6 +470,7 @@ def build():
         'กรอกรหัส 6 หลักที่แอปแสดง แล้วกด **ยืนยันและเปิดใช้**',
         '**จดหรือพิมพ์รหัสสำรอง** เก็บไว้ในที่ปลอดภัย — ใช้แทนรหัสจากแอปได้รหัสละ 1 ครั้ง',
     ])
+    fig(doc, os.path.join(IMG, 'scr-04-2fa.png'), 'หน้าต่างความปลอดภัยบัญชี — ลิงก์ติดตั้งแอป Authenticator ปุ่มเปิดใช้ 2FA และอุปกรณ์ที่เข้าสู่ระบบ', w=9.0)
     bullets(doc, [
         'เมื่อเปิด 2FA สำเร็จ อุปกรณ์อื่นที่ลงชื่อเข้าใช้อยู่ถูกออกจากระบบ',
         'สร้างรหัสสำรองชุดใหม่ หรือปิด 2FA ได้ในหน้าเดียวกัน (ต้องใช้รหัส 6 หลัก และรหัสผ่านเมื่อปิด)',
@@ -436,13 +509,16 @@ def build():
         '**กรอบเวลา SLA ของเรื่องนี้** — แผงแบบยุบ หัวแผงแสดง "ใช้ค่า SLA ตามค่าของระบบ · รวม N วัน" '
         'ถ้าไม่ต้องการปรับให้ข้ามได้เลย',
     ])
+    fig(doc, os.path.join(IMG, 'scr-06-import-step1.png'), 'นำเข้าเรื่องจากเอกสาร ขั้นที่ 1 · ข้อมูลหนังสือ (แผง SLA ยุบอยู่ใต้กลุ่มงาน)', w=12.0)
     box(doc, 'การปรับ SLA เฉพาะเรื่องตอนนำเข้า', [
         'กด **เปิดเพื่อแก้ไข** ที่แผง SLA จะเห็นสายงานของกลุ่ม ตารางขั้นตอน (ค่าระบบ / เรื่องนี้) รวมวัน และวันครบกำหนดโดยประมาณ',
         'แก้จำนวนวันในช่อง "เรื่องนี้ (วัน)" — หัวหน้าธุรการกรอกได้ 1 วันถึงค่าของระบบ ช่องที่เกินจะเป็นสีแดงและกดถัดไปไม่ได้',
         'หัวแผงเปลี่ยนเป็น "ปรับเฉพาะเรื่อง · รวม N วัน (ค่าระบบ M)" กด **คืนค่าระบบ** เพื่อยกเลิกการปรับ',
         'ถ้าเปลี่ยนกลุ่มงาน ค่าที่ปรับไว้จะกลับเป็นค่าของระบบตามสายงานของกลุ่มใหม่',
     ])
+    fig(doc, os.path.join(IMG, 'scr-07-import-sla.png'), 'แผงกรอบเวลา SLA ของเรื่องเมื่อเปิดแก้ไข — ค่าระบบเทียบกับจำนวนวันของเรื่องนี้', w=12.5)
     para(doc, '**ขั้นที่ 2 · รายละเอียดเรื่อง** — **หัวข้อเรื่อง** (บังคับ) หน่วยงาน / สถานศึกษาที่เกี่ยวข้อง และรายละเอียด', after=2)
+    fig(doc, os.path.join(IMG, 'scr-08-import-step2.png'), 'นำเข้าเรื่องจากเอกสาร ขั้นที่ 2 · รายละเอียดเรื่อง', w=13.0)
     para(doc, '**ขั้นที่ 3 · ผู้ร้อง & บันทึก** — ชื่อผู้ร้อง / ต้นเรื่อง (ถ้ามี) ที่อยู่ เบอร์โทร / อีเมล แล้วเลือกวิธีบันทึก', after=2)
     bullets(doc, [
         '**ลงทะเบียน & แปลงเป็นสำนวน** — ระบบแสดงหน้าสรุป (รวม "SLA รวม" และวันครบกำหนด) ให้ตรวจก่อน **ยืนยันนำเข้าระบบ** '
@@ -497,6 +573,7 @@ def build():
         'ทุกทางเลือกต้องมีข้อสั่งการและบันทึกลงไทม์ไลน์ของเรื่อง',
         '**Dashboard ผู้บริหาร** แสดงจำนวนเรื่องตามสถานะ แนวโน้มรายเดือน สัดส่วนตามสายงาน SLA และการใช้พื้นที่จัดเก็บ',
     ])
+    fig(doc, os.path.join(IMG, 'scr-09-exec-dashboard.png'), 'Dashboard ผู้บริหาร — งานทั้งหมด ครบกำหนด เกินกำหนด อายุเรื่อง และสถานะ SLA', w=15.5)
 
     # ───────────────── 6 ผอ.กลุ่ม
     heading(doc, '6. ผู้อำนวยการกลุ่ม (ผอ.กลุ่ม)', 1, new_page=True)
@@ -529,6 +606,7 @@ def build():
         'แนบไฟล์ประกอบที่แท็บ **คลังสำนวน** ของเรื่อง',
         'กด **ส่งรายงาน** ถึง ผอ.กลุ่ม — รายงานถูกล็อกจนกว่าจะถูกส่งกลับแก้ไข',
     ])
+    fig(doc, os.path.join(IMG, 'scr-12-officer-dashboard.png'), 'แดชบอร์ดเจ้าหน้าที่นิติการ — เรื่องรอคัดกรอง งานที่อยู่ระหว่างดำเนินการ และเรื่องใกล้ / เกินกำหนด SLA', w=15.5)
     heading(doc, '7.2 เจ้าหน้าที่ธุรการ', 2)
     bullets(doc, [
         'กรณี ผอ.สำนักส่งเรื่องผ่านธุรการกลุ่ม: **ออกเลขรับภายในกลุ่ม** (เรียงต่อเนื่องรายปี) และเกษียนเสนอ ผอ.กลุ่ม',
@@ -539,6 +617,9 @@ def build():
     # ───────────────── 8 ฟังก์ชันร่วม
     heading(doc, '8. ฟังก์ชันที่ใช้ร่วมกัน', 1, new_page=True)
     heading(doc, '8.1 หน้ารายละเอียดของเรื่อง', 2)
+    para(doc, 'คลิกเลขเรื่องในรายการใดก็ได้เพื่อเปิดหน้ารายละเอียด ด้านบนแสดงเลขทะเบียน สถานะ หัวข้อ ป้ายความเร่งด่วน / สายงาน / SLA '
+              'และปุ่มดำเนินการตามบทบาท ด้านขวาแสดงผู้รับผิดชอบ ความคืบหน้า และผู้ร้อง (ข้อมูลติดต่อถูกปิดบางส่วน)')
+    fig(doc, os.path.join(IMG, 'scr-11-case-detail.png'), 'หน้ารายละเอียดของเรื่อง (มุมมอง ผอ.สำนัก)', w=15.5)
     tcap(doc, 'แท็บในหน้ารายละเอียดของเรื่อง')
     table(doc, ['แท็บ', 'เนื้อหา'], [
         ('การเกษียน', 'ข้อความเกษียน ข้อสั่งการ และรายงานของทุกขั้น พร้อมผู้ส่ง → ผู้รับ และเวลา'),
@@ -555,7 +636,10 @@ def build():
         '**ปฏิทินการดำเนินงาน** — นัดประชุม การพิจารณาคดี การสอบสวน และวันครบกำหนด SLA ของเรื่องที่ตนเกี่ยวข้อง',
         '**รายงาน** — สรุปจำนวนเรื่องตามช่วงเวลา สถานะ สายงาน และ SLA',
         '**คลังสำนวน & ไฟล์** — ค้นหาเรื่องด้วยเลขทะเบียน เลขหนังสือเดิม หัวข้อ หน่วยงาน หรือผู้รับผิดชอบ',
+        '**หนังสือเข้าทั้งหมด** (ผอ.สำนัก ผู้บริหาร และผู้ดูแลระบบ) — ค้นหาแบบ OR / AND กรองตามสถานะ กลุ่มงาน ช่องทาง และสายงาน '
+        'คอลัมน์ SLA แสดงสัญลักษณ์ทันกำหนด / ใกล้ครบ / เกินกำหนด',
     ])
+    fig(doc, os.path.join(IMG, 'scr-10-all-cases.png'), 'รายการหนังสือเข้าทั้งหมด พร้อมตัวกรองและสถานะ SLA', w=15.5)
     heading(doc, '8.4 ผู้ช่วย AI', 2)
     bullets(doc, [
         'ปุ่มผู้ช่วย AI ลอยที่มุมขวาล่าง ถาม-ตอบด้วยข้อความหรือเสียงภาษาไทย เช่น ค้นหาเรื่อง สรุปสถานะ หรือช่วยกรอกแบบฟอร์มที่เปิดอยู่',
@@ -569,7 +653,8 @@ def build():
     # ───────────────── 9 ประชาชน
     heading(doc, '9. ผู้ร้องเรียน (เว็บไซต์สาธารณะ)', 1, new_page=True)
     heading(doc, '9.1 ยื่นเรื่องร้องเรียน', 2)
-    para(doc, 'หน้าแรกของเว็บไซต์แสดงสถิติเรื่องและขั้นตอนการยื่น กด **เริ่มยื่นเรื่อง** แล้วกรอกแบบฟอร์ม 4 ขั้น')
+    para(doc, 'หน้าแรกของเว็บไซต์แสดงสถิติเรื่องและขั้นตอนการยื่น กด **ยื่นเรื่องร้องเรียน–ร้องทุกข์** แล้วกรอกแบบฟอร์ม 4 ขั้น')
+    fig(doc, os.path.join(IMG, 'scr-01-home.png'), 'หน้าแรกของเว็บไซต์สาธารณะ', w=15.5)
     steps(doc, [
         '**วิธียื่น & ข้อมูลผู้ร้อง** — เลือกประเภท (ร้องเรียน / ร้องทุกข์ / แจ้งเบาะแส) และเลือก **ระบุตัวตน** (ยืนยันด้วยบัญชี Google ได้) '
         'หรือ **ไม่ประสงค์ออกนาม** — ทั้งสองแบบต้องให้อีเมลสำหรับติดต่อกลับ',
@@ -577,6 +662,7 @@ def build():
         '**ยินยอม PDPA** — อ่านและยินยอมการเก็บรวบรวมและใช้ข้อมูลส่วนบุคคล',
         '**ทบทวนและยืนยัน** — ตรวจข้อมูลแล้วส่งเรื่อง ระบบแสดงรหัสติดตาม และส่งอีเมลยืนยันถึงผู้ร้อง (เมื่อเปิดใช้การส่งอีเมล)',
     ])
+    fig(doc, os.path.join(IMG, 'scr-02-form.png'), 'แบบฟอร์มยื่นเรื่อง ขั้นที่ 1 · วิธียื่นและประเภทเรื่อง', w=14.0)
     box(doc, 'ข้อควรทราบ', [
         'เรื่องที่ไม่ประสงค์ออกนามจะถูกตรวจสอบความน่าเชื่อถือเข้มข้นขึ้น และอาจถูกขอข้อมูลเพิ่มเติมทางอีเมล',
         'เก็บรหัสติดตามไว้ — ใช้ติดตามสถานะได้โดยไม่ต้องเข้าสู่ระบบ',
@@ -606,6 +692,8 @@ def build():
         '**ภาพรวม** แสดงสถิติเรื่อง การใช้พื้นที่จัดเก็บพร้อมแนวโน้มและการคาดการณ์เมื่อพื้นที่ใกล้เต็ม',
         'ผู้ดูแลเห็นทุกเรื่องและทุกเมนู ทุกการกระทำถูกบันทึกใน audit log พร้อมผู้ใช้และ IP',
     ])
+    fig(doc, os.path.join(IMG, 'scr-14-admin-users.png'), 'ผู้ใช้และบุคลากร → แท็บผู้ใช้งาน', w=15.5)
+    fig(doc, os.path.join(IMG, 'scr-13-admin-settings.png'), 'ตั้งค่าระบบ → แท็บทั่วไป (แท็บอื่นอยู่แถวเดียวกันด้านบน)', w=15.5)
 
     # ───────────────── ภาคผนวก ก ผังงาน
     heading(doc, 'ภาคผนวก ก  ผังงานการดำเนินเรื่อง (ISO 5807)', 1, new_page=True)
@@ -679,11 +767,13 @@ def build():
     ], [2.0, 3.2, 10.8], 15, center_cols=(0,))
 
     # ───────────────── ปกหลัง
-    back_cover(doc)
+    back_cover(doc, blank_before_back)
 
+    proof_all(doc)
     doc.save(OUT)
     print('saved', OUT)
 
 
 if __name__ == '__main__':
-    build()
+    # --even: แทรกหน้าว่างก่อนปกหลัง (ใช้เมื่อจำนวนหน้ารวมเป็นเลขคี่)
+    build('--even' in sys.argv)
