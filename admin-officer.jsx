@@ -856,7 +856,10 @@ function MyCaseHistoryPage({ openCase }) {
                 {list.map(c => (
                   <tr key={c.id} onClick={() => openCase(c.id)} style={{cursor:'pointer'}}>
                     <td style={{maxWidth:420}}>
-                      <div className="tiny faint" style={{fontFamily:'monospace'}}>{c.id}{c.orig_doc_no ? ' · ' + c.orig_doc_no : ''}</div>
+                      <div className="tiny vcenter" style={{gap:6,flexWrap:'wrap'}}>
+                        <span className="faint" style={{fontFamily:'monospace'}}>{c.id}</span>
+                        {c.orig_doc_no && <span className="orig-no" title="เลขหนังสือเดิม">{c.orig_doc_no}</span>}
+                      </div>
                       <div style={{fontWeight:600}}>{c.subject}</div>
                       {c.agency && <div className="tiny muted">{c.agency}</div>}
                     </td>

@@ -1611,7 +1611,7 @@ function CircularsPage({ user, openId, onOpened, onChanged, openCase }) {
                   {c.case_id && <span className="badge badge-maroon" style={{fontSize:11}}>สำนวน {c.case_id}</span>}
                 </div>
                 <div className="tiny faint">
-                  {c.orig_doc_no ? 'เลขที่ ' + c.orig_doc_no + ' · ' : ''}{[c.channel, c.agency].filter(Boolean).join(' · ')}{(c.channel || c.agency) ? ' · ' : ''}
+                  {c.orig_doc_no && <><span className="orig-no" title="เลขหนังสือเดิม">{c.orig_doc_no}</span>{' · '}</>}{[c.channel, c.agency].filter(Boolean).join(' · ')}{(c.channel || c.agency) ? ' · ' : ''}
                   เวียนโดย {c.created_by_name || '—'} · {fmt(c.created_at)}
                 </div>
               </div>

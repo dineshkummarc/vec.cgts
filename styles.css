@@ -106,6 +106,9 @@ a { color: inherit; text-decoration: none; }
 button { font-family: inherit; cursor: pointer; }
 ::selection { background: var(--maroon-100); color: var(--ink); }
 .tnum { font-variant-numeric: tabular-nums; }
+/* เลขหนังสือเดิม (เลขบนเอกสารต้นทาง) — แยกสีจากเลขทะเบียนของระบบในหน้ารายการ */
+.orig-no { display: inline-flex; align-items: center; gap: 3px; padding: 0 6px; border-radius: var(--r-xs); background: var(--info-bg); color: var(--info); font-family: var(--fs); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.orig-no::before { content: "เลขที่"; font-weight: 400; opacity: .75; }
 
 /* ---------- Layout helpers ---------- */
 .container { width: 100%; max-width: 1180px; margin: 0 auto; padding: 0 28px; }
