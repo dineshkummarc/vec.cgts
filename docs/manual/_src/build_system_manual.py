@@ -19,8 +19,9 @@ from docx.shared import Pt, Cm, RGBColor
 from build_docx import (style_font, para, add_runs, cell_margins, set_col_widths, table, field, heading,
                         picture, caption, bullets, set_font, MAROON, SYMBOLS)
 from build_sign_manual import steps, box as _box, tcap, keep_table
-from docx.oxml import OxmlElement
-from docx.oxml.ns import qn
+from docx.oxml import OxmlElement, parse_xml
+from docx.oxml.ns import qn, nsdecls
+from docx.enum.section import WD_SECTION
 
 IMG = os.path.join(HERE, '..', 'img')
 WF_IMG = os.path.join(HERE, '..', '..', 'workflow', 'img')
@@ -30,6 +31,9 @@ REV = '01'
 EFF = '4 ธันวาคม 2569'
 
 fig_no = [0]
+WHITE = RGBColor(0xFF, 0xFF, 0xFF)
+COVER_FRONT = os.path.join(IMG, 'cover-front.jpg')   # พื้นปกหน้า/ปกหลัง ตามรูปแบบคู่มือฉบับเดิม (ก.ค. 2569)
+COVER_BACK = os.path.join(IMG, 'cover-back.jpg')
 
 
 def box(doc, title, lines, **kw):
@@ -54,6 +58,117 @@ def toc(doc):
     para(doc, '(คลิกขวาที่สารบัญแล้วเลือก "อัปเดตเขตข้อมูล" หากเลขหน้าไม่ตรง)', 13, color=RGBColor(0x77, 0x77, 0x77))
 
 
+def page_bg(part, path):
+    """ภาพพื้นหลังเต็มหน้ากระดาษ A4 — ใส่ใน header หน้าแรกของ section (ชั้นเดียวกับ footer
+       ข้อความสีขาวท้ายปกจึงไม่ถูกภาพบัง) ยึดมุมซ้ายบนของกระดาษ อยู่หลังข้อความ"""
+    p = part.paragraphs[0]
+    p.paragraph_format.space_before = p.paragraph_format.space_after = Pt(0)
+    run = p.add_run()
+    run.add_picture(path, width=Cm(21), height=Cm(29.7))
+    inline = run._r.find('.//' + qn('wp:inline'))
+    cx, cy = int(Cm(21)), int(Cm(29.7))
+    anchor = parse_xml(
+        '<wp:anchor %s distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="0" '
+        'behindDoc="1" locked="1" layoutInCell="1" allowOverlap="1">'
+        '<wp:simplePos x="0" y="0"/>'
+        '<wp:positionH relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionH>'
+        '<wp:positionV relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionV>'
+        '<wp:extent cx="%d" cy="%d"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/>'
+        '</wp:anchor>' % (nsdecls('wp'), cx, cy))
+    for tag in ('wp:docPr', 'wp:cNvGraphicFramePr'):
+        el = inline.find(qn(tag))
+        if el is not None:
+            anchor.append(el)
+    anchor.append(inline.find(qn('a:graphic')))
+    inline.getparent().replace(inline, anchor)
+    return p
+
+
+def cover_footer(part, lines, align=WD_ALIGN_PARAGRAPH.LEFT):
+    """ข้อความสีขาวท้ายปก (ใส่ใน footer หน้าแรกของ section ปก)"""
+    fp = part.paragraphs[0]
+    fp.alignment = align
+    for i, (text, size, bold) in enumerate(lines):
+        p = fp if i == 0 else part.add_paragraph()
+        p.alignment = align
+        p.paragraph_format.space_after = Pt(0)
+        add_runs(p, text, size, bold, WHITE)
+
+
+def front_cover(doc):
+    sec = doc.sections[0]
+    sec.different_first_page_header_footer = True
+    cover_footer(sec.first_page_footer, [
+        ('สำนักนิติการ สำนักงานคณะกรรมการการอาชีวศึกษา', 18, True),
+        (f'เอกสารเลขที่ {DOC_NO}  ·  แก้ไขครั้งที่ {REV}  ·  วันที่มีผล {EFF}', 14, False),
+        ('', 10, False),
+    ])
+    page_bg(sec.first_page_header, COVER_FRONT)
+    L = WD_ALIGN_PARAGRAPH.LEFT
+    para(doc, '', 16, after=36)
+    para(doc, 'คู่มือการใช้งาน', 54, True, L, color=WHITE, after=0)
+    para(doc, 'ระบบบริหารจัดการงานนิติการ', 28, True, L, color=WHITE, after=0)
+    para(doc, 'ระบบติดตามเรื่องร้องเรียนและสำนวน (CGTS)', 26, True, L, color=WHITE, after=10)
+    para(doc, 'ฉบับปรับปรุง ธันวาคม 2569', 18, False, L, color=WHITE, after=0)
+
+
+def preface(doc):
+    J = WD_ALIGN_PARAGRAPH.LEFT   # จัดเต็มบรรทัดแบบไทยยืดระยะตัวอักษร — ชิดซ้ายอ่านง่ายกว่า
+    p = para(doc, 'คำนำ', 24, True, WD_ALIGN_PARAGRAPH.CENTER, color=MAROON, after=2)
+    p.paragraph_format.page_break_before = True
+    rule = para(doc, '', 8, after=14)
+    pbdr = OxmlElement('w:pBdr'); bt = OxmlElement('w:bottom')
+    for k, v in (('w:val', 'single'), ('w:sz', '12'), ('w:space', '1'), ('w:color', '7A1F2B')):
+        bt.set(qn(k), v)
+    pbdr.append(bt); rule._p.get_or_add_pPr().append(pbdr)
+    rule.paragraph_format.left_indent = rule.paragraph_format.right_indent = Cm(6.5)
+    for text in (
+        'คู่มือการใช้งานระบบบริหารจัดการงานนิติการ หรือระบบติดตามเรื่องร้องเรียนและสำนวน (CGTS) ฉบับนี้ '
+        'จัดทำขึ้นเพื่อเป็นแนวทางให้บุคลากรของสำนักนิติการ สำนักงานคณะกรรมการการอาชีวศึกษา และผู้เกี่ยวข้องทุกระดับ '
+        'ใช้งานระบบได้อย่างถูกต้องและเป็นมาตรฐานเดียวกัน ตั้งแต่การรับเรื่องร้องเรียน ร้องทุกข์ และหนังสือราชการ '
+        'การกลั่นกรองและมอบหมายงานตามสายบังคับบัญชา การดำเนินการของนิติกรและเจ้าหน้าที่ธุรการ '
+        'ไปจนถึงการรายงานผลและปิดเรื่อง โดยระบบติดตามกรอบเวลาการดำเนินงาน (SLA) ให้ในทุกขั้นตอน',
+
+        'เนื้อหาของคู่มือจัดเรียงตามบทบาทของผู้ใช้ บทที่ 1 ถึง 3 เป็นความรู้พื้นฐานที่ผู้ใช้ทุกคนควรอ่าน '
+        'บทที่ 4 ถึง 7 อธิบายงานของหัวหน้าธุรการ ผู้อำนวยการสำนัก ผู้อำนวยการกลุ่ม นิติกรและเจ้าหน้าที่ธุรการ '
+        'บทที่ 8 รวบรวมฟังก์ชันที่ใช้ร่วมกัน บทที่ 9 สำหรับประชาชนผู้ยื่นเรื่อง และบทที่ 10 สำหรับผู้ดูแลระบบ '
+        'แต่ละบทระบุเมนูที่เกี่ยวข้อง ขั้นตอนการทำงาน และข้อควรทราบ พร้อมผังงานตามสัญลักษณ์มาตรฐาน ISO 5807 '
+        'ทั้งในเนื้อหาและในภาคผนวก เพื่อให้เห็นลำดับงานและจุดตัดสินใจได้ชัดเจน',
+
+        'ฉบับปรับปรุงนี้ (แก้ไขครั้งที่ 01) ปรับเนื้อหาทั้งฉบับให้ตรงกับการทำงานจริงของระบบในปัจจุบัน '
+        'ได้แก่ สายงานหัวหน้าธุรการ → ผู้อำนวยการสำนัก → ผู้อำนวยการกลุ่ม → นิติกร / เจ้าหน้าที่ธุรการ '
+        'การนำเข้าเรื่องจากเอกสารแบบ 3 ขั้นพร้อมกรอบเวลา SLA เฉพาะเรื่อง หนังสือเวียน ผู้ช่วย AI '
+        'และการยืนยันตัวตน 2 ขั้นตอน',
+
+        'ข้อมูลส่วนบุคคลของผู้ร้องและผู้เกี่ยวข้องในระบบ ได้รับความคุ้มครองตามพระราชบัญญัติคุ้มครองข้อมูลส่วนบุคคล '
+        'พ.ศ. 2562 ระบบบันทึกการเข้าถึงและการแก้ไขข้อมูลทุกครั้ง ผู้ใช้ทุกคนจึงควรเข้าถึงและใช้ข้อมูล '
+        'เท่าที่จำเป็นต่อการปฏิบัติงานเท่านั้น',
+
+        'สำนักนิติการหวังเป็นอย่างยิ่งว่าคู่มือฉบับนี้จะเป็นประโยชน์ต่อผู้ใช้งานทุกท่าน '
+        'ช่วยให้การดำเนินเรื่องรวดเร็ว โปร่งใส และตรวจสอบได้ '
+        'หากพบข้อผิดพลาดหรือมีข้อเสนอแนะ โปรดแจ้งผู้ดูแลระบบ เพื่อนำไปปรับปรุงคู่มือในฉบับต่อไป',
+    ):
+        p = para(doc, text, 16, align=J, after=8)
+        p.paragraph_format.first_line_indent = Cm(1.25)
+    for i, t in enumerate(('สำนักนิติการ', 'สำนักงานคณะกรรมการการอาชีวศึกษา', 'ธันวาคม 2569')):
+        para(doc, t, 16, i == 0, WD_ALIGN_PARAGRAPH.CENTER, before=18 if i == 0 else 0, after=0,
+             indent=8.0, keep=i < 2)
+
+
+def back_cover(doc):
+    sec = doc.add_section(WD_SECTION.NEW_PAGE)
+    sec.different_first_page_header_footer = True
+    sec.first_page_header.is_linked_to_previous = False
+    sec.first_page_footer.is_linked_to_previous = False
+    cover_footer(sec.first_page_footer, [
+        ('ระบบบริหารจัดการงานนิติการ  สำนักนิติการ สำนักงานคณะกรรมการการอาชีวศึกษา  |  ปีงบประมาณ ๒๕๗๐', 14, True),
+        ('', 10, False),
+    ], WD_ALIGN_PARAGRAPH.CENTER)
+    page_bg(sec.first_page_header, COVER_BACK)
+    # ไม่ให้ย่อหน้าว่างท้ายเอกสารล้นไปหน้าใหม่
+    doc.paragraphs[-1].paragraph_format.space_after = Pt(0)
+
+
 def setup(doc):
     st = doc.styles
     style_font(st['Normal'], 16)
@@ -70,6 +185,14 @@ def setup(doc):
             style_font(st[name], 16 if name == 'TOC 1' else 15, name == 'TOC 1')
         except KeyError:
             pass
+
+    # ระบุภาษาไทยให้ข้อความ — Word จึงตัดบรรทัดตามคำภาษาไทย (ไม่ใช่เฉพาะที่ช่องว่าง)
+    for rpr_parent in (doc.styles.element.find(qn('w:docDefaults')).find(qn('w:rPrDefault')),):
+        rpr = rpr_parent.find(qn('w:rPr'))
+        lang = rpr.find(qn('w:lang'))
+        if lang is None:
+            lang = OxmlElement('w:lang'); rpr.append(lang)
+        lang.set(qn('w:val'), 'en-US'); lang.set(qn('w:bidi'), 'th-TH')
 
     sec = doc.sections[0]
     sec.page_width, sec.page_height = Cm(21), Cm(29.7)
@@ -106,16 +229,21 @@ def build():
     doc = Document()
     setup(doc)
 
-    # ───────────────── ปก
-    para(doc, '', after=40)
-    para(doc, 'คู่มือการใช้งาน (User Manual)', 20, True, WD_ALIGN_PARAGRAPH.CENTER, color=MAROON, after=6)
-    para(doc, 'ระบบบริหารจัดการงานนิติการ', 30, True, WD_ALIGN_PARAGRAPH.CENTER, after=2)
-    para(doc, 'ระบบติดตามเรื่องร้องเรียนและสำนวน (CGTS)', 22, False, WD_ALIGN_PARAGRAPH.CENTER, after=2)
-    para(doc, 'สำนักนิติการ สำนักงานคณะกรรมการการอาชีวศึกษา', 18, False, WD_ALIGN_PARAGRAPH.CENTER, after=28)
+    # ───────────────── ปกหน้า (รูปแบบเดียวกับคู่มือฉบับเดิม)
+    front_cover(doc)
+
+    # ───────────────── คำนำ
+    preface(doc)
+
+    # ───────────────── ข้อมูลเอกสาร
+    p = para(doc, 'ข้อมูลเอกสาร', 20, True, color=MAROON, after=6)
+    p.paragraph_format.page_break_before = True
     table(doc, ['รายการ', 'รายละเอียด'], [
+        ('ชื่อเอกสาร', 'คู่มือการใช้งานระบบบริหารจัดการงานนิติการ (ระบบติดตามเรื่องร้องเรียนและสำนวน — CGTS)'),
         ('เลขที่เอกสาร', DOC_NO),
         ('แก้ไขครั้งที่', f'{REV} (ปรับปรุงทั้งฉบับให้ตรงกับระบบปัจจุบัน แทนฉบับ ก.ค. 2569)'),
         ('วันที่มีผล', EFF),
+        ('ผู้จัดทำ', 'สำนักนิติการ สำนักงานคณะกรรมการการอาชีวศึกษา'),
         ('ผู้ใช้เอกสาร', 'ผู้ใช้ทุกบทบาท: ผู้ร้องเรียน หัวหน้าธุรการ ผอ.สำนัก ผอ.กลุ่ม นิติกร เจ้าหน้าที่ธุรการ ผู้บริหาร และผู้ดูแลระบบ'),
         ('เอกสารที่เกี่ยวข้อง', 'CGTS-WI-01 ผังงานการดำเนินเรื่องและสำนวน (ISO 5807) · CGTS-UM-02 คู่มือการลงนามเอกสาร (ทดลอง)'),
         ('จัดทำจาก', 'การทำงานจริงของระบบ CGTS ณ วันที่จัดทำ'),
@@ -549,6 +677,9 @@ def build():
                     '2FA พร้อมลิงก์ติดตั้งแอป Authenticator, จำกัดอุปกรณ์, ผู้ทำหน้าที่แทน, เมนูผู้ดูแลระบบแบบแท็บ, '
                     'ผังงาน MC-01 ถึง MC-03 และ FC-01 ถึง FC-06'),
     ], [2.0, 3.2, 10.8], 15, center_cols=(0,))
+
+    # ───────────────── ปกหลัง
+    back_cover(doc)
 
     doc.save(OUT)
     print('saved', OUT)
