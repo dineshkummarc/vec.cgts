@@ -219,6 +219,7 @@ def back_cover(doc, blank_before=False):
         bg_hdr, bg_ftr = sec.header, sec.footer
         p = doc.add_paragraph(); p.paragraph_format.space_after = Pt(0)
         p.add_run().add_break(WD_BREAK.PAGE)
+        doc.add_paragraph().paragraph_format.space_after = Pt(0)   # ย่อหน้าบนหน้าปกหลัง (ต้องมี ไม่งั้น Word ไม่สร้างหน้า)
     cover_footer(bg_ftr, [
         ('ระบบบริหารจัดการงานนิติการ  สำนักนิติการ สำนักงานคณะกรรมการการอาชีวศึกษา  |  ปีงบประมาณ ๒๕๗๐', 14, True),
         ('', 10, False),
@@ -259,30 +260,17 @@ def setup(doc):
     sec.top_margin, sec.bottom_margin = Cm(2.0), Cm(1.8)
     sec.header_distance, sec.footer_distance = Cm(0.8), Cm(0.8)
 
-    hdr = sec.header
-    hp = hdr.paragraphs[0]
-    ht = hdr.add_table(rows=2, cols=3, width=Cm(16))
-    ht.style = 'Table Grid'
-    cell_margins(ht, 20, 20, 80, 80)
-    vals = [['สำนักนิติการ — ระบบติดตามเรื่องร้องเรียนและสำนวน (CGTS)', f'เอกสารเลขที่: {DOC_NO}', 'หน้า '],
-            ['คู่มือการใช้งานระบบ', f'แก้ไขครั้งที่: {REV}', f'วันที่มีผล: {EFF}']]
-    for r in range(2):
-        for c in range(3):
-            p = ht.cell(r, c).paragraphs[0]
-            p.paragraph_format.space_after = Pt(0)
-            add_runs(p, vals[r][c], 13, r == 0 and c == 0)
-            if r == 0 and c == 2:
-                run = p.add_run(); set_font(run, 13); field(run, 'PAGE')
-                run = p.add_run(' / '); set_font(run, 13)
-                run = p.add_run(); set_font(run, 13); field(run, 'SECTIONPAGES')
-    set_col_widths(ht, [7.2, 4.0, 4.8])
-    hp._element.getparent().remove(hp._element)
-    hdr.add_paragraph().paragraph_format.space_after = Pt(0)
+    # หัวกระดาษว่าง (ไม่มีตารางควบคุมเอกสาร) — เลขหน้าอยู่ท้ายกระดาษ
+    sec.header.paragraphs[0].paragraph_format.space_after = Pt(0)
     fp = sec.footer.paragraphs[0]
     fp.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    add_runs(fp, 'สำนักงานคณะกรรมการการอาชีวศึกษา — เอกสารควบคุม ห้ามแก้ไขโดยไม่ผ่านการทบทวน', 12,
+    fp.paragraph_format.space_after = Pt(0)
+    run = fp.add_run(); set_font(run, 14); field(run, 'PAGE')
+    fp2 = sec.footer.add_paragraph()
+    fp2.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    fp2.paragraph_format.space_after = Pt(0)
+    add_runs(fp2, f'คู่มือการใช้งานระบบ CGTS  ·  {DOC_NO} แก้ไขครั้งที่ {REV}  ·  สำนักงานคณะกรรมการการอาชีวศึกษา', 12,
              color=RGBColor(0x77, 0x77, 0x77))
-
 
 def print_settings(doc):
     """พร้อมพิมพ์: ฝังฟอนต์ (TH Sarabun New) ในไฟล์ และบอก Word ว่าตรวจคำแล้ว"""
