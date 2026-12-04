@@ -215,6 +215,7 @@ const api = {
   getSlaSettings:  ()         => apiFetch('/api/sla.php'),
   saveSlaSettings: (data)     => apiFetch('/api/sla.php', { method:'POST', body: JSON.stringify(data) }),
   getSlaSteps:     ()         => apiFetch('/api/sla_steps.php'),
+  getSlaStepsForGroup: (group) => apiFetch('/api/sla_steps.php?group=' + encodeURIComponent(group || '')),
   updateSlaStep:   (id, data) => apiFetch('/api/sla_steps.php?id=' + id, { method:'PATCH', body: JSON.stringify(data) }),
   createEvent:      (data)       => apiFetch('/api/case_events.php', { method:'POST', body: JSON.stringify(data) }),
   updateEvent:      (id, data)   => apiFetch('/api/case_events.php?id=' + id, { method:'PATCH', body: JSON.stringify(data) }),

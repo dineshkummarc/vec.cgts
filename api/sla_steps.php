@@ -11,6 +11,26 @@ $method = $_SERVER['REQUEST_METHOD'];
 $db     = getDB();
 $id     = (int)($_GET['id'] ?? 0);
 
+// GET ?group=ชื่อกลุ่ม — ขั้นตอน SLA ที่จะใช้กับเรื่องของกลุ่มนี้ (common + สายงานของกลุ่ม) ใช้แสดงตอนนำเข้าเรื่อง
+if ($method === 'GET' && isset($_GET['group'])) {
+    $wt = caseWorkTrack($db, trim((string)$_GET['group']) ?: null);
+    try {
+        $st = $db->prepare("SELECT step_key, label, days_allowed, sort_order FROM sla_steps WHERE active = 1 AND track IN ('common', ?) ORDER BY sort_order");
+        $st->execute([$wt]);
+        $steps = $st->fetchAll();
+    } catch (Throwable) {
+        $steps = $db->query("SELECT step_key, label, days_allowed, sort_order FROM sla_steps WHERE active = 1 ORDER BY sort_order")->fetchAll();
+    }
+    foreach ($steps as &$s) { $s['days_allowed'] = (int)$s['days_allowed']; $s['sort_order'] = (int)$s['sort_order']; }
+    unset($s);
+    json_out([
+        'work_track'   => $wt,
+        'steps'        => $steps,
+        'can_edit'     => in_array($actor['role'], SLA_EDIT_ROLES, true),
+        'cap_to_system'=> sla_capped_to_system($actor['role']),
+    ]);
+}
+
 if ($method === 'GET') {
     $rows = $db->query("
         SELECT s.*, u.display_name AS updated_by_name

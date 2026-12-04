@@ -805,6 +805,13 @@ if ($method === 'POST') {
     $track = $track !== '' ? $track : null;
     $cat   = $cat   !== '' ? $cat   : null;
 
+    // SLA เฉพาะเรื่องตอนนำเข้า (หัวหน้าธุรการ / ผอ.กลุ่ม / admin) — ตรวจก่อนสร้างเรื่อง
+    $slaIn = ($isStaff && is_array($body['sla_override'] ?? null)) ? $body['sla_override'] : null;
+    if ($slaIn !== null) {
+        if (!in_array($_SESSION['role'] ?? '', SLA_EDIT_ROLES, true)) err('ไม่มีสิทธิ์ปรับ SLA ของเรื่อง', 403);
+        check_sla_override($db, $slaIn, $_SESSION['role'] ?? null);
+    }
+
     // สำนวนทดสอบ (admin เท่านั้น — ใช้โดยผู้ช่วย AI): เลขลงท้าย -TEST ไม่นับปนกับเลขจริง + ชื่อมี "(ทดสอบ)"
     $isTest = $isStaff && !empty($body['is_test']) && ($_SESSION['role'] ?? '') === 'admin';
     if ($isTest && mb_strpos($subject, '(ทดสอบ)') === false) $subject = '(ทดสอบ) ' . $subject;
@@ -858,6 +865,7 @@ if ($method === 'POST') {
     if ($isStaff && $origNo !== '') {
         try { $db->prepare('UPDATE cases SET orig_doc_no = ? WHERE id = ?')->execute([$origNo, $newId]); } catch (Throwable) {}
     }
+    if ($slaIn) save_case_sla_override($db, $newId, $slaIn, $_SESSION['role'] ?? null);
 
     // auto-event
     $db->prepare(
@@ -940,24 +948,7 @@ if ($method === 'PATCH') {
     if (array_key_exists('sla_override', $body)) {
         if (!in_array($auth['role'], SLA_EDIT_ROLES, true)) err('ไม่มีสิทธิ์ปรับ SLA ของเรื่อง', 403);
         $in = is_array($body['sla_override']) ? $body['sla_override'] : [];
-        $defaults = [];
-        foreach ($db->query('SELECT step_key, label, days_allowed FROM sla_steps')->fetchAll() as $r) $defaults[$r['step_key']] = $r;
-        $old = case_sla_overrides($db, $id);
-        $new = [];
-        foreach ($in as $k => $v) {
-            if (!isset($defaults[$k]) || $v === null || $v === '') continue;
-            $d = (int)$v;
-            if ($d < 1 || $d > 3650) err('จำนวนวันต้องอยู่ระหว่าง 1 ถึง 3650');
-            if ($d !== (int)$defaults[$k]['days_allowed']) $new[$k] = $d;
-        }
-        $db->prepare('UPDATE cases SET sla_override = ? WHERE id = ?')->execute([$new ? json_encode($new) : null, $id]);
-        $chg = [];
-        foreach (array_unique(array_merge(array_keys($old), array_keys($new))) as $k) {
-            $from = $old[$k] ?? (int)($defaults[$k]['days_allowed'] ?? 0);
-            $to   = $new[$k] ?? (int)($defaults[$k]['days_allowed'] ?? 0);
-            if ($from !== $to) $chg[] = ($defaults[$k]['label'] ?? $k) . " {$from}→{$to} วัน";
-        }
-        if ($chg) audit('case_sla_override', $id, implode(', ', $chg));
+        save_case_sla_override($db, $id, $in, $auth['role']);
         if (count($body) === 1) {
             $st = $db->prepare('SELECT c.*, o.name AS assignee_name FROM cases c LEFT JOIN officers o ON o.id = c.assignee_id WHERE c.id = ?');
             $st->execute([$id]);

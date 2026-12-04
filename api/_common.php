@@ -285,6 +285,45 @@ function case_sla_overrides(PDO $db, string $caseId): array {
     } catch (Throwable) { return []; }
 }
 
+/** หัวหน้าธุรการปรับ SLA เฉพาะเรื่องได้ไม่เกินค่าของระบบ (ผอ.กลุ่ม / admin ขยายได้) */
+function sla_capped_to_system(?string $role): bool {
+    return $role === 'head_secretary';
+}
+
+/**
+ * บันทึก SLA เฉพาะเรื่อง {step_key: วัน|null} — ค่าว่าง/เท่าค่าระบบ = ใช้ค่าเริ่มต้น
+ * ตรวจช่วงวัน (และเพดานค่าระบบตามบทบาท) แล้วบันทึก audit; err() ถ้าข้อมูลไม่ถูกต้อง
+ */
+function save_case_sla_override(PDO $db, string $caseId, array $in, ?string $role): void {
+    [$new, $defaults] = check_sla_override($db, $in, $role);
+    $old = case_sla_overrides($db, $caseId);
+    $db->prepare('UPDATE cases SET sla_override = ? WHERE id = ?')->execute([$new ? json_encode($new) : null, $caseId]);
+    $chg = [];
+    foreach (array_unique(array_merge(array_keys($old), array_keys($new))) as $k) {
+        $from = $old[$k] ?? (int)($defaults[$k]['days_allowed'] ?? 0);
+        $to   = $new[$k] ?? (int)($defaults[$k]['days_allowed'] ?? 0);
+        if ($from !== $to) $chg[] = ($defaults[$k]['label'] ?? $k) . " {$from}→{$to} วัน";
+    }
+    if ($chg) audit('case_sla_override', $caseId, implode(', ', $chg));
+}
+
+/** ตรวจ SLA เฉพาะเรื่อง → [ค่าที่ต่างจากระบบ {step_key: วัน}, ค่าระบบตาม step_key]; err() ถ้าไม่ถูกต้อง */
+function check_sla_override(PDO $db, array $in, ?string $role): array {
+    $defaults = [];
+    foreach ($db->query('SELECT step_key, label, days_allowed FROM sla_steps')->fetchAll() as $r) $defaults[$r['step_key']] = $r;
+    $cap = sla_capped_to_system($role);
+    $new = [];
+    foreach ($in as $k => $v) {
+        if (!isset($defaults[$k]) || $v === null || $v === '') continue;
+        $d   = (int)$v;
+        $def = (int)$defaults[$k]['days_allowed'];
+        if ($d < 1 || $d > 3650) err('จำนวนวันต้องอยู่ระหว่าง 1 ถึง 3650');
+        if ($cap && $d > $def) err('"' . $defaults[$k]['label'] . '" ต้องไม่เกิน ' . $def . ' วัน ตาม SLA ของระบบ');
+        if ($d !== $def) $new[$k] = $d;
+    }
+    return [$new, $defaults];
+}
+
 const ROLE_PRIORITY = ['officer','clerk','head_secretary','dir_legal','dir_legal2','dir_legal3','dir_admin','secretary','deputy_secretary','admin'];
 
 /**

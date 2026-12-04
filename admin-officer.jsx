@@ -1123,7 +1123,7 @@ function CaseMemosTab({ caseId, refresh }) {
 
 /* ---------------- CaseTimeline — เส้นเวลาการดำเนินการ ---------------- */
 /* ── ปรับ SLA เฉพาะเรื่อง (ค่าเริ่มต้นมาจากการตั้งค่า SLA ของระบบ) ── */
-function CaseSlaModal({ c, onClose, onSaved }) {
+function CaseSlaModal({ c, cap = false, onClose, onSaved }) {
   const steps = c.steps || [];
   const [vals, setVals] = useState(() => {
     const v = {}; steps.forEach(s => { v[s.step_key] = String(s.days_allowed); }); return v;
@@ -1131,7 +1131,8 @@ function CaseSlaModal({ c, onClose, onSaved }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr]   = useState("");
   const num = k => parseInt(vals[k], 10);
-  const bad = steps.some(s => !(num(s.step_key) >= 1 && num(s.step_key) <= 3650));
+  const maxOf = s => cap ? (s.days_default ?? s.days_allowed) : 3650;   // หัวหน้าธุรการ: ไม่เกินค่าระบบ
+  const bad = steps.some(s => !(num(s.step_key) >= 1 && num(s.step_key) <= maxOf(s)));
   const total = steps.reduce((a, s) => a + (num(s.step_key) || 0), 0);
   const totalDef = steps.reduce((a, s) => a + (s.days_default ?? s.days_allowed), 0);
   const changed = steps.some(s => num(s.step_key) !== s.days_allowed);
@@ -1156,7 +1157,7 @@ function CaseSlaModal({ c, onClose, onSaved }) {
         <div className="modal-b" style={{display:'flex',flexDirection:'column',gap:12}}>
           <div className="notice notice-info"><Icon name="info"/><div className="sm">
             ปกติเรื่องจะใช้ค่า SLA จาก "ตั้งค่า SLA" ของระบบ — ปรับเฉพาะเรื่องนี้ได้ที่นี่ (ไม่กระทบเรื่องอื่น)
-            กด <b>คืนค่าระบบ</b> เพื่อกลับไปใช้ค่าเริ่มต้น · การปรับทุกครั้งบันทึกใน audit log
+            {cap && <><b>ปรับได้ไม่เกินค่าของระบบ</b> · </>}กด <b>คืนค่าระบบ</b> เพื่อกลับไปใช้ค่าเริ่มต้น · การปรับทุกครั้งบันทึกใน audit log
           </div></div>
           {err && <div className="notice notice-err"><Icon name="alert"/><div>{err}</div></div>}
           <table className="tbl" style={{fontSize:13.5}}>
@@ -1169,7 +1170,7 @@ function CaseSlaModal({ c, onClose, onSaved }) {
                   <td>{s.label}{s.ev_status === 'active' && <span className="badge badge-info" style={{marginLeft:6,fontSize:10}}>กำลังดำเนินการ</span>}{s.ev_status === 'done' && <span className="faint tiny" style={{marginLeft:6}}>เสร็จแล้ว</span>}</td>
                   <td className="tnum faint" style={{textAlign:'center'}}>{def}</td>
                   <td style={{textAlign:'center'}}>
-                    <input className="input tnum" type="number" min={1} max={3650} value={vals[s.step_key]}
+                    <input className="input tnum" type="number" min={1} max={maxOf(s)} value={vals[s.step_key]}
                       onChange={e => setVals(v => ({ ...v, [s.step_key]: e.target.value }))}
                       style={{width:90,textAlign:'center',padding:'6px 8px',fontWeight:diff?700:400,borderColor:diff?'var(--maroon)':undefined}}/>
                   </td>
@@ -2416,7 +2417,7 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
           const fresh = await api.getCase(c.id); setC(fresh); bumpMemos();
           if (onRefresh) onRefresh();
         }}/>}
-      {showSla && <CaseSlaModal c={c} onClose={()=>setShowSla(false)} onSaved={full => full && full.id && setC(full)}/>}
+      {showSla && <CaseSlaModal c={c} cap={role === 'head_secretary'} onClose={()=>setShowSla(false)} onSaved={full => full && full.id && setC(full)}/>}
       {showCirculate && <CirculateCaseModal c={c} onClose={()=>setShowCirculate(false)}
         onDone={(res)=>{ setShowCirculate(false); setC(x=>({...x, circular_id:res.id})); }}/>}
       {showDelete && <DeleteCaseModal c={c} onClose={()=>setShowDelete(false)} onDeleted={(id)=>{
@@ -3636,6 +3637,85 @@ function ChannelManagePage({ mode = 'channel' }) {
   );
 }
 
+/* ── SLA ตอนนำเข้าเรื่อง: สรุปค่าที่กรอก (รวมวัน, วันครบกำหนดโดยประมาณ, ค่าที่ต่างจากระบบ) ── */
+function slaSummary(sla, vals) {
+  const steps = (sla && sla.steps) || [];
+  const cap = !!(sla && sla.cap_to_system);
+  const num = k => parseInt(vals[k], 10);
+  const maxOf = s => cap ? s.days_allowed : 3650;
+  const badKey = s => !(num(s.step_key) >= 1 && num(s.step_key) <= maxOf(s));
+  const bad = !!(sla && sla.can_edit) && steps.some(badKey);
+  const total = steps.reduce((a, s) => a + (num(s.step_key) || 0), 0);
+  const totalDef = steps.reduce((a, s) => a + s.days_allowed, 0);
+  const changed = !!(sla && sla.can_edit) && steps.some(s => num(s.step_key) !== s.days_allowed);
+  const override = {}; steps.forEach(s => { override[s.step_key] = num(s.step_key); });
+  const due = new Date(); due.setDate(due.getDate() + total);
+  const dueIso = `${due.getFullYear()}-${String(due.getMonth() + 1).padStart(2, '0')}-${String(due.getDate()).padStart(2, '0')}`;
+  return { steps, cap, bad, badKey, maxOf, total, totalDef, changed, override, dueIso };
+}
+
+function ImportSlaPanel({ group, sla, vals, setVals }) {
+  if (!group) return (
+    <div className="notice notice-info" style={{margin:0}}><Icon name="clock"/><div className="sm">เลือกกลุ่มงานเพื่อดูกรอบเวลา SLA ของเรื่องนี้</div></div>
+  );
+  if (!sla || sla.loading) return <SkeletonRows rows={3}/>;
+  if (sla.error) return <div className="notice notice-warn" style={{margin:0}}><Icon name="alert"/><div>{sla.error}</div></div>;
+  const info = slaSummary(sla, vals);
+  if (!info.steps.length) return (
+    <div className="notice notice-info" style={{margin:0}}><Icon name="clock"/><div className="sm">ยังไม่มีการตั้งค่าขั้นตอน SLA สำหรับกลุ่มงานนี้</div></div>
+  );
+  const editable = !!sla.can_edit;
+  const reset = () => { const v = {}; info.steps.forEach(s => { v[s.step_key] = String(s.days_allowed); }); setVals(v); };
+  return (
+    <div style={{border:'1px solid var(--line)',borderRadius:'var(--r-md)',overflow:'hidden'}}>
+      <div className="vcenter between" style={{gap:10,flexWrap:'wrap',padding:'10px 14px',background:'var(--surface-2)',borderBottom:'1px solid var(--line)'}}>
+        <div className="vcenter" style={{gap:8,flexWrap:'wrap'}}>
+          <Icon name="clock" style={{width:16,height:16,color:'var(--maroon)'}}/>
+          <b style={{fontSize:14}}>กรอบเวลา SLA ของเรื่องนี้</b>
+          <span className="badge" style={{fontSize:11}}>{sla.work_track === 'general' ? 'สายงานบริหารทั่วไป' : 'สายงานนิติการ'}</span>
+          {info.changed && <span className="badge badge-maroon" style={{fontSize:11}}>ปรับเฉพาะเรื่อง</span>}
+        </div>
+        <div className="sm">รวม <b className="tnum">{info.total}</b> วัน
+          {info.changed && <span className="faint"> (ค่าระบบ {info.totalDef})</span>}
+          <span className="faint"> · ครบกำหนดประมาณ <b style={{color:'var(--ink)'}}>{thDate(info.dueIso)}</b></span></div>
+      </div>
+      <table className="tbl" style={{fontSize:13.5,margin:0}}>
+        <thead><tr><th>ขั้นตอน</th><th style={{width:90,textAlign:'center'}}>ค่าระบบ</th><th style={{width:130,textAlign:'center'}}>เรื่องนี้ (วัน)</th></tr></thead>
+        <tbody>{info.steps.map(s => {
+          const v = parseInt(vals[s.step_key], 10);
+          const diff = v !== s.days_allowed, isBad = editable && info.badKey(s);
+          return (
+            <tr key={s.step_key}>
+              <td>{s.label}</td>
+              <td className="tnum faint" style={{textAlign:'center'}}>{s.days_allowed}</td>
+              <td style={{textAlign:'center'}}>
+                {editable
+                  ? <input className="input tnum" type="number" min={1} max={info.maxOf(s)} value={vals[s.step_key] ?? ''}
+                      onChange={e => setVals(x => ({ ...x, [s.step_key]: e.target.value }))}
+                      title={info.cap ? `ไม่เกิน ${s.days_allowed} วันตาม SLA ของระบบ` : undefined}
+                      style={{width:90,textAlign:'center',padding:'6px 8px',fontWeight:diff?700:400,
+                        borderColor:isBad?'var(--danger)':diff?'var(--maroon)':undefined,
+                        background:isBad?'var(--danger-bg)':undefined}}/>
+                  : <span className="tnum">{s.days_allowed}</span>}
+              </td>
+            </tr>
+          );
+        })}</tbody>
+      </table>
+      {editable && (
+        <div className="vcenter between" style={{gap:10,flexWrap:'wrap',padding:'8px 14px',borderTop:'1px solid var(--line)'}}>
+          <span className={'tiny ' + (info.bad ? '' : 'faint')} style={info.bad ? {color:'var(--danger)'} : undefined}>
+            {info.cap
+              ? (info.bad ? 'จำนวนวันต้องอยู่ระหว่าง 1 วัน ถึงค่าของระบบ' : 'ปรับจำนวนวันของเรื่องนี้ได้ ไม่เกินค่า SLA ของระบบ · บันทึกใน audit log')
+              : (info.bad ? 'จำนวนวันต้องอยู่ระหว่าง 1 ถึง 3650' : 'ปรับจำนวนวันของเรื่องนี้ได้ (ไม่กระทบเรื่องอื่น) · บันทึกใน audit log')}
+          </span>
+          {info.changed && <button type="button" className="btn btn-ghost btn-sm" onClick={reset}>คืนค่าระบบ</button>}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function ImportDocument({ back }) {
   const [d, setD] = useState({
     subject:"", group:"", channelType:"", channelItem:"",
@@ -3692,6 +3772,7 @@ function ImportDocument({ back }) {
         contact: [d.address, d.contact].filter(Boolean).join(' | ') || null,
         detail: d.detail, identity: 'staff', orig_doc_no: d.origNo.trim() || null,
         tmp_files: d.files.map(f=>({tmp:f.tmp,orig:f.n,size:f.s})),
+        ...(slaInfo.changed ? { sla_override: slaInfo.override } : {}),
       });
       setCreatedId((res && (res.id || (res.case && res.case.id))) || '');
       setShowConfirm(false);
@@ -3699,6 +3780,21 @@ function ImportDocument({ back }) {
     } catch(e) { setSaveErr(e.message); }
     finally { setSaving(false); }
   };
+
+  // SLA ตามกลุ่มงานที่เลือก (ขั้นตอน common + สายงานของกลุ่ม) และค่าที่ปรับเฉพาะเรื่องนี้
+  const [sla, setSla]         = useState(null);   // null | {loading} | {work_track, steps, can_edit, cap_to_system} | {error}
+  const [slaVals, setSlaVals] = useState({});
+  React.useEffect(() => {
+    if (!d.group) { setSla(null); setSlaVals({}); return; }
+    let alive = true;
+    setSla({ loading: true });
+    api.getSlaStepsForGroup(d.group).then(r => {
+      if (!alive) return;
+      setSla(r);
+      const v = {}; (r.steps || []).forEach(s => { v[s.step_key] = String(s.days_allowed); }); setSlaVals(v);
+    }).catch(e => alive && setSla({ error: e.message || 'โหลด SLA ไม่สำเร็จ' }));
+    return () => { alive = false; };
+  }, [d.group]);
 
   React.useEffect(() => {
     api.getGroups().then(setGroups).catch(()=>{});
@@ -3789,7 +3885,8 @@ function ImportDocument({ back }) {
   const channelFull = channelTypeFinal && channelItemFinal
     ? channelTypeFinal + ' — ' + channelItemFinal
     : channelTypeFinal;
-  const valid = d.subject.trim() && d.group && channelTypeFinal;
+  const slaInfo = slaSummary(sla, slaVals);
+  const valid = d.subject.trim() && d.group && channelTypeFinal && !slaInfo.bad;
 
   if (circDone) return (
     <div className="fade-in" style={{maxWidth:560,margin:"40px auto",textAlign:"center"}}>
@@ -3824,9 +3921,9 @@ function ImportDocument({ back }) {
     { k:"person",  l:"ผู้ร้อง & บันทึก", ic:"user",      sub:"ต้นเรื่อง (ถ้ามี) แล้วบันทึก" },
   ];
   // ขั้นที่กรอกครบแล้ว (ใช้กำหนดว่ากดไปขั้นถัดไป / คลิกหัวขั้นได้หรือไม่)
-  const stepOk = [!!channelTypeFinal, !!(d.subject.trim() && d.group), true];
+  const stepOk = [!!channelTypeFinal, !!(d.subject.trim() && d.group && !slaInfo.bad), true];
   const canGo = (i) => stepOk.slice(0, i).every(Boolean);
-  const stepMsg = ["กรุณาเลือกประเภทหน่วยงาน", "กรุณาระบุหัวข้อเรื่องและกลุ่มงาน", ""][step];
+  const stepMsg = ["กรุณาเลือกประเภทหน่วยงาน", slaInfo.bad && d.subject.trim() && d.group ? "จำนวนวัน SLA ไม่ถูกต้อง" : "กรุณาระบุหัวข้อเรื่องและกลุ่มงาน", ""][step];
   const last = STEPS.length - 1;
 
   return (
@@ -3874,7 +3971,6 @@ function ImportDocument({ back }) {
         {/* ── ขั้น 1: ข้อมูลหนังสือ ── */}
         {step === 0 && <>
           {/* ── เอกสารแนบ (แนบตั้งแต่ขั้นแรก ให้ AI อ่านวิเคราะห์ได้) ── */}
-        <>
           <input type="file" ref={fileRef} style={{display:"none"}} multiple accept=".pdf,.jpg,.jpeg,.png,.gif,.webp,.bmp,.docx,.xlsx,image/*" onChange={handleFiles}/>
           <div className="dropzone" onClick={()=>fileRef.current.click()} style={{cursor:"pointer"}}>
             <Icon name="paperclip" style={{width:22,height:22,color:"var(--maroon)",margin:"0 auto 6px"}}/>
@@ -3890,8 +3986,6 @@ function ImportDocument({ back }) {
               <button className="btn btn-ghost btn-sm" style={{padding:"2px 6px"}} onClick={()=>setD(s=>({...s,files:s.files.filter((_,j)=>j!==i)}))}>✕</button>
             </div>
           ))}
-        </>}
-
         </>}
         {step === 0 && <>
           <div className="field"><label>เลขหนังสือเดิม <span className="faint" style={{fontWeight:400}}>(ไม่บังคับ)</span></label>
@@ -3961,6 +4055,7 @@ function ImportDocument({ back }) {
             <div className="field"><label>หน่วยงาน/สถานศึกษาที่เกี่ยวข้อง</label>
               <input className="input" value={d.agency} onChange={e=>set("agency",e.target.value)} placeholder="เช่น วิทยาลัยเทคนิค..."/></div>
           </div>
+          <ImportSlaPanel group={d.group} sla={sla} vals={slaVals} setVals={setSlaVals}/>
           <div className="field"><label>รายละเอียด</label>
             <textarea className="textarea" rows={6} value={d.detail} onChange={e=>set("detail",e.target.value)} placeholder="เนื้อหาโดยสรุปจากเอกสาร"/></div>
         </>}
@@ -4023,6 +4118,10 @@ function ImportDocument({ back }) {
           ['หน่วยงานที่ส่งเรื่อง', channelItemFinal || '—'],
           ['หน่วยงาน/สถานศึกษาที่เกี่ยวข้อง', d.agency || '—'],
           ['ระดับความเร่งด่วน', d.priority],
+          ['SLA รวม', slaInfo.steps.length
+            ? <span><b className="tnum">{slaInfo.total} วัน</b> <span className="faint sm">· ครบกำหนดประมาณ {thDate(slaInfo.dueIso)}</span>
+                {slaInfo.changed && <span className="badge badge-maroon" style={{marginLeft:6,fontSize:11}}>ปรับเฉพาะเรื่อง (ค่าระบบ {slaInfo.totalDef} วัน)</span>}</span>
+            : '—'],
           ['ชั้นความลับ', (CLASS[d.cls] && CLASS[d.cls].l) || d.cls],
           ['ผู้ร้อง/ต้นเรื่อง', d.complainant || <span className="faint">ไม่ระบุ (นิรนาม)</span>],
           ['ที่อยู่ / ติดต่อ', [d.address, d.contact].filter(Boolean).join(' · ') || '—'],
