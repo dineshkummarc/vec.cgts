@@ -732,22 +732,20 @@ function AiSettingsPage({ embedded }) {
   };
   const fmt = ts => ts ? new Date(String(ts).replace(' ', 'T')).toLocaleString('th-TH', { dateStyle:'medium', timeStyle:'short' }) : '';
 
+  const aiInfo = <>API key เก็บเข้ารหัสฝั่งเซิร์ฟเวอร์และไม่ถูกส่งไปยังเบราว์เซอร์ · ผู้ช่วยเรียกข้อมูลผ่าน API เดิมของระบบด้วยสิทธิ์ของผู้ใช้แต่ละคน ·
+        ข้อความสนทนาและข้อมูลที่ผู้ช่วยอ่านจะถูกส่งไปยังผู้ให้บริการที่เลือก — ควรเลือกผู้ให้บริการที่สอดคล้องกับนโยบายคุ้มครองข้อมูลส่วนบุคคล (PDPA) ของหน่วยงาน</>;
   return (
     <div className="fade-in">
       {embedded ? (
         <div className="between" style={{gap:12,marginBottom:14,flexWrap:'wrap'}}>
-          <div className="muted sm">เชื่อมต่อผู้ให้บริการ LLM สำหรับผู้ช่วย AI — เปิด/ปิดได้ทีละการเชื่อมต่อ และเลือกโมเดลที่อนุญาตให้ผู้ใช้เลือก</div>
+          <div className="muted sm">เชื่อมต่อผู้ให้บริการ LLM สำหรับผู้ช่วย AI — เปิด/ปิดได้ทีละการเชื่อมต่อ และเลือกโมเดลที่อนุญาตให้ผู้ใช้เลือก<InfoTip>{aiInfo}</InfoTip></div>
           <button type="button" className="btn btn-primary btn-sm" onClick={() => setEdit({})}><Icon name="plus" style={{width:15,height:15}}/> เพิ่มการเชื่อมต่อ</button>
         </div>
       ) : (
-        <PageHead title="ตั้งค่าระบบ — ผู้ช่วย AI" sub="เชื่อมต่อผู้ให้บริการ LLM สำหรับผู้ช่วย AI — เปิด/ปิดได้ทีละการเชื่อมต่อ และเลือกโมเดลที่อนุญาตให้ผู้ใช้เลือก">
+        <PageHead title="ตั้งค่าระบบ — ผู้ช่วย AI" sub="เชื่อมต่อผู้ให้บริการ LLM สำหรับผู้ช่วย AI — เปิด/ปิดได้ทีละการเชื่อมต่อ และเลือกโมเดลที่อนุญาตให้ผู้ใช้เลือก" info={aiInfo}>
           <button type="button" className="btn btn-primary" onClick={() => setEdit({})}><Icon name="plus" style={{width:16,height:16}}/> เพิ่มการเชื่อมต่อ</button>
         </PageHead>
       )}
-      <div className="notice notice-info" style={{marginBottom:14}}><Icon name="shield"/><div className="sm">
-        API key เก็บเข้ารหัสฝั่งเซิร์ฟเวอร์และไม่ถูกส่งไปยังเบราว์เซอร์ · ผู้ช่วยเรียกข้อมูลผ่าน API เดิมของระบบด้วยสิทธิ์ของผู้ใช้แต่ละคน ·
-        ข้อความสนทนาและข้อมูลที่ผู้ช่วยอ่านจะถูกส่งไปยังผู้ให้บริการที่เลือก — ควรเลือกผู้ให้บริการที่สอดคล้องกับนโยบายคุ้มครองข้อมูลส่วนบุคคล (PDPA) ของหน่วยงาน
-      </div></div>
       {err && <div className="notice notice-err" style={{marginBottom:12}}><Icon name="alert"/><div>{err}</div></div>}
       {list === null ? <SkeletonRows rows={3}/> : list.length === 0 ? (
         <div className="card card-pad" style={{textAlign:'center',padding:40}}>

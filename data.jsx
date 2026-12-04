@@ -346,6 +346,39 @@ function IconTip({ ic, tone = "neutral", label, desc, className = "" }) {
   );
 }
 
+/* ---------------- ข้อมูลเพิ่มเติมของหน้า: ไอคอน (i) ต่อท้ายคำอธิบายใต้ชื่อหน้า ----------------
+   ชี้เมาส์ / โฟกัส = แสดงชั่วคราว · คลิก = ปักไว้ (คลิกที่อื่น / Esc / เลื่อนหน้า = ปิด)
+   ใช้แทนกล่อง notice-info ใต้หัวหน้า เพื่อประหยัดพื้นที่ — PageHead รับผ่าน prop info */
+function InfoTip({ children, label = "ข้อมูลเพิ่มเติม" }) {
+  const ref = React.useRef(null);
+  const [pos, setPos] = React.useState(null);
+  const [pinned, setPinned] = React.useState(false);
+  const show = () => {
+    const r = ref.current?.getBoundingClientRect(); if (!r) return;
+    const w = Math.min(440, window.innerWidth - 24);
+    setPos({ x: Math.min(Math.max(r.left - 14, 12), window.innerWidth - w - 12), y: r.bottom + 8, w });
+  };
+  const close = () => { setPinned(false); setPos(null); };
+  React.useEffect(() => {
+    if (!pinned) return;
+    const off = (e) => { if (ref.current && !ref.current.contains(e.target) && !e.target.closest?.(".infotip-pop")) close(); };
+    const key = (e) => { if (e.key === "Escape") close(); };
+    document.addEventListener("mousedown", off); document.addEventListener("keydown", key); window.addEventListener("scroll", close, true);
+    return () => { document.removeEventListener("mousedown", off); document.removeEventListener("keydown", key); window.removeEventListener("scroll", close, true); };
+  }, [pinned]);
+  return (
+    <span ref={ref} className={"infotip" + (pos ? " on" : "")} tabIndex={0} role="button" aria-label={label} aria-expanded={!!pos}
+      onMouseEnter={show} onMouseLeave={() => { if (!pinned) setPos(null); }} onFocus={show} onBlur={() => { if (!pinned) setPos(null); }}
+      onClick={(e) => { e.stopPropagation(); if (pinned) close(); else { setPinned(true); show(); } }}
+      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); if (pinned) close(); else { setPinned(true); show(); } } }}>
+      <Icon name="info"/>
+      {pos && ReactDOM.createPortal(
+        <div className={"infotip-pop" + (pinned ? " pinned" : "")} role="tooltip" style={{ left: pos.x, top: pos.y, width: pos.w }}>{children}</div>,
+        document.body)}
+    </span>
+  );
+}
+
 function StatusBadge({ s, full }) {
   const info = STATUS[s] || STATUS.received;
   if (full) return <span className={"badge " + info.cls}><span className="dot"></span>{info.label}</span>;
@@ -484,6 +517,6 @@ Object.assign(window, {
   DIR_LEGAL_ROLES, isDirLegal,
   React, useState, useEffect, useRef, useMemo, useCallback, createContext, useContext,
   Icon, P, STATUS, STEPS, TRACKS, CHANNELS, CLASS,
-  api, apiFetch, officerById, thDate, StatusBadge, SLAText, PriBadge, IconTip, Skel, SkeletonRows, SkeletonCard, PageSkeleton, ClassIcon, SLA_META, LoadingSpinner, avatarUrl,
+  api, apiFetch, officerById, thDate, StatusBadge, SLAText, PriBadge, IconTip, InfoTip, Skel, SkeletonRows, SkeletonCard, PageSkeleton, ClassIcon, SLA_META, LoadingSpinner, avatarUrl,
   DEFAULT_ROLE_LABELS, ROLE_ORDER, roleLabel,
 });

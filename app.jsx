@@ -1629,8 +1629,8 @@ function VaultPage({ cases: propCases, role, openCase, refresh }) {
     : [{ n:null, cid:c.id, subject:c.subject, c:c.cls, s:"" }]);
   return (
     <div className="fade-in">
-      <PageHead title="คลังสำนวน & ไฟล์" sub="เอกสารและหลักฐานทั้งหมด จัดชั้นความลับและตรวจสอบสิทธิ์ก่อนเข้าถึง"/>
-      <div className="notice notice-info" style={{marginBottom:18}}><Icon name="shieldCheck"/><div>ไฟล์ทุกชิ้นเก็บนอก web root · สแกนไวรัส · การดาวน์โหลดถูกบันทึกใน Audit log</div></div>
+      <PageHead title="คลังสำนวน & ไฟล์" sub="เอกสารและหลักฐานทั้งหมด จัดชั้นความลับและตรวจสอบสิทธิ์ก่อนเข้าถึง"
+        info="ไฟล์ทุกชิ้นเก็บนอก web root · สแกนไวรัส · การดาวน์โหลดถูกบันทึกใน Audit log"/>
       <div className="fbar" style={{marginBottom:12}}>
         <div className="fbar-search" style={{flex:'0 1 320px'}}>
           <Icon name="search"/>

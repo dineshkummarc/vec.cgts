@@ -377,6 +377,12 @@ function DsigPersonalCard() {
 }
 
 /** ตั้งค่าระบบ → ลายเซ็นดิจิทัล (admin): ตราประทับดิจิทัลของหน่วยงาน + TSA */
+/* คำอธิบายหน้า ตั้งค่าระบบ → ลายเซ็นดิจิทัล (แสดงเป็น (i) ในหัวหน้า) */
+const DSIG_SETTINGS_INFO = <>
+        <b>ลายเซ็นดิจิทัล PAdES (ทดลอง)</b> — เมื่อลงนามในไฟล์ PDF ผู้ลงนามเลือกเพิ่มลายเซ็นดิจิทัลได้ ระบบลงนามที่เซิร์ฟเวอร์ (กุญแจส่วนตัวไม่ออกจากเซิร์ฟเวอร์)
+        ด้วย <b>ใบรับรองส่วนตัว</b> ของผู้ลงนาม (เพิ่มได้ที่ "ลายเซ็นของฉัน") หรือ <b>ตราประทับดิจิทัลของหน่วยงาน</b> ด้านล่าง
+        · ตรวจสอบได้ใน Adobe Acrobat Reader · ความน่าเชื่อถือตาม พ.ร.บ.ธุรกรรมทางอิเล็กทรอนิกส์ มาตรา 26 ขึ้นกับใบรับรองที่ออกโดยผู้ให้บริการออกใบรับรอง (CA)</>;
+
 function DigitalSignSettingsPage() {
   const [st, setSt] = useState(null);
   const [tsa, setTsa] = useState('');
@@ -414,10 +420,6 @@ function DigitalSignSettingsPage() {
   const org = st.admin?.org;
   return (
     <div style={{display:'flex',flexDirection:'column',gap:16}}>
-      <div className="notice notice-info"><Icon name="info"/><div className="sm">
-        <b>ลายเซ็นดิจิทัล PAdES (ทดลอง)</b> — เมื่อลงนามในไฟล์ PDF ผู้ลงนามเลือกเพิ่มลายเซ็นดิจิทัลได้ ระบบลงนามที่เซิร์ฟเวอร์ (กุญแจส่วนตัวไม่ออกจากเซิร์ฟเวอร์)
-        ด้วย <b>ใบรับรองส่วนตัว</b> ของผู้ลงนาม (เพิ่มได้ที่ "ลายเซ็นของฉัน") หรือ <b>ตราประทับดิจิทัลของหน่วยงาน</b> ด้านล่าง
-        · ตรวจสอบได้ใน Adobe Acrobat Reader · ความน่าเชื่อถือตาม พ.ร.บ.ธุรกรรมทางอิเล็กทรอนิกส์ มาตรา 26 ขึ้นกับใบรับรองที่ออกโดยผู้ให้บริการออกใบรับรอง (CA)</div></div>
       {err && <div className="notice notice-err"><Icon name="alert"/><div>{err}</div></div>}
       {msg && <div className="notice notice-ok"><Icon name="check"/><div>{msg}</div></div>}
 
@@ -1217,4 +1219,4 @@ function SignQueuePage({ currentUser, onOpenCase, onChanged }) {
 }
 
 Object.assign(window, { SignatureManagerModal, SignFileModal, orderSignedFiles, signCanSign, signPriorFromFiles,
-  SignRequestModal, CaseSignRequests, SignQueuePage, DigitalSignSettingsPage });
+  SignRequestModal, CaseSignRequests, SignQueuePage, DigitalSignSettingsPage, DSIG_SETTINGS_INFO });

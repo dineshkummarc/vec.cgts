@@ -207,6 +207,17 @@ button { font-family: inherit; cursor: pointer; }
 .itip-pop .itip-t svg { width: 13px; height: 13px; }
 .itip-pop .itip-t.itip-neutral { color: var(--ink); }
 .itip-pop .itip-d { font-size: 12px; color: var(--ink-2); line-height: 1.45; }
+/* ข้อมูลเพิ่มเติมของหน้า (InfoTip) — ไอคอน (i) ต่อท้ายคำอธิบายใต้ชื่อหน้า ชี้เมาส์/คลิกเพื่ออ่าน */
+.infotip { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-left: 6px; border-radius: 50%; vertical-align: -5px;
+  color: var(--info); cursor: help; outline: none; transition: background .15s ease, box-shadow .15s ease; }
+.infotip svg { width: 16px; height: 16px; }
+.infotip:hover, .infotip:focus-visible, .infotip.on { background: var(--info-bg); box-shadow: 0 0 0 3px color-mix(in srgb, var(--info) 18%, transparent); }
+.infotip-pop { position: fixed; z-index: 10000; padding: 12px 14px; border-radius: var(--r-md, 10px); pointer-events: none;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-left: 3px solid var(--info);
+  box-shadow: var(--shadow-lg, 0 10px 30px rgba(0,0,0,.18)); font-size: 13.5px; font-weight: 400; line-height: 1.6; text-align: left;
+  animation: itipIn .14s ease-out; }
+.infotip-pop.pinned { pointer-events: auto; }
+.infotip-pop b { color: var(--ink); }
 @keyframes itipIn { from { opacity: 0; } to { opacity: 1; } }
 .status-icons { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 

@@ -68,7 +68,16 @@ function SlaSettingsPage({ currentUser }) {
 
   return (
     <div className="fade-in">
-      <PageHead title="ตั้งค่า SLA" sub="กำหนดระยะเวลาดำเนินการสูงสุด (วัน) สำหรับแต่ละสายงานและหมวดงาน"/>
+      <PageHead title="ตั้งค่า SLA" sub="กำหนดระยะเวลาดำเนินการสูงสุด (วัน) สำหรับแต่ละสายงานและหมวดงาน"
+        info={<>
+          <b>SLA (Service Level Agreement)</b> คือจำนวนวันสูงสุดที่แต่ละประเภทงานควรแล้วเสร็จ
+          นับจากวันรับเรื่อง ระบบจะใช้ค่านี้คำนวณ <b>วันครบกำหนด</b> และแสดงสัญญาณไฟจราจร
+          <span style={{display:"flex",gap:6,marginTop:6,flexWrap:"wrap"}}>
+            <span className="sla sla-g">● ตามกำหนด</span>
+            <span className="sla sla-a">● ใกล้ครบ</span>
+            <span className="sla sla-r">● เกินกำหนด</span>
+          </span>
+        </>}/>
 
       {errMsg && (
         <div className="notice notice-err" style={{marginBottom:16}}>
@@ -80,19 +89,6 @@ function SlaSettingsPage({ currentUser }) {
           <Icon name="checkCircle"/><div>{flash}</div>
         </div>
       )}
-
-      <div className="notice notice-info" style={{marginBottom:20}}>
-        <Icon name="info"/>
-        <div>
-          <b>SLA (Service Level Agreement)</b> คือจำนวนวันสูงสุดที่แต่ละประเภทงานควรแล้วเสร็จ
-          นับจากวันรับเรื่อง ระบบจะใช้ค่านี้คำนวณ <b>วันครบกำหนด</b> และแสดงสัญญาณไฟจราจร
-          <span style={{marginLeft:10,display:"inline-flex",gap:6,verticalAlign:"middle"}}>
-            <span className="sla sla-g">● ตามกำหนด</span>
-            <span className="sla sla-a">● ใกล้ครบ</span>
-            <span className="sla sla-r">● เกินกำหนด</span>
-          </span>
-        </div>
-      </div>
 
       {loading ? <SkeletonCard lines={6}/> : trackList.map(track => {
         const rows = settings.filter(s => s.track === track);

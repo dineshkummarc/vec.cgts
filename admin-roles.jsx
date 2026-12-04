@@ -50,7 +50,9 @@ function RoleLabelsPage({ roleLabels, onUpdate }) {
 
   return (
     <div className="fade-in">
-      <PageHead title="จัดการชื่อบทบาท" sub="กำหนดชื่อที่แสดงสำหรับแต่ละบทบาทผู้ใช้งานในระบบ"/>
+      <PageHead title="จัดการชื่อบทบาท" sub="กำหนดชื่อที่แสดงสำหรับแต่ละบทบาทผู้ใช้งานในระบบ"
+        info={<>ชื่อบทบาทที่แก้ไขจะแสดงใน <b>ส่วนหัว, แถบด้านข้าง, ตารางผู้ใช้</b> และ <b>แบบฟอร์มต่าง ๆ</b> ทั่วทั้งระบบ
+          ผู้ใช้ที่ล็อกอินอยู่จะเห็นชื่อใหม่ทันทีหลังบันทึก</>}/>
 
       {errMsg && (
         <div className="notice notice-err" style={{marginBottom:16}}>
@@ -62,14 +64,6 @@ function RoleLabelsPage({ roleLabels, onUpdate }) {
           <Icon name="checkCircle"/><div>{flash}</div>
         </div>
       )}
-
-      <div className="notice notice-info" style={{marginBottom:20}}>
-        <Icon name="info"/>
-        <div>
-          ชื่อบทบาทที่แก้ไขจะแสดงใน <b>ส่วนหัว, แถบด้านข้าง, ตารางผู้ใช้</b> และ <b>แบบฟอร์มต่าง ๆ</b> ทั่วทั้งระบบ
-          ผู้ใช้ที่ล็อกอินอยู่จะเห็นชื่อใหม่ทันทีหลังบันทึก
-        </div>
-      </div>
 
       <div className="card">
         <div className="table-wrap">
@@ -315,7 +309,8 @@ function SystemSettingsPage({ tab: fixedTab }) {
 
   return (
     <div className="fade-in">
-      <PageHead title={"ตั้งค่าระบบ — " + tabInfo.label} sub="การตั้งค่าสำหรับผู้ดูแลระบบ"/>
+      <PageHead title={"ตั้งค่าระบบ — " + tabInfo.label} sub="การตั้งค่าสำหรับผู้ดูแลระบบ"
+        info={tab === 'dsig' ? DSIG_SETTINGS_INFO : null}/>
       {tab === 'ai' ? <div style={{maxWidth:980}}><AiSettingsPage embedded/></div>
        : tab === 'dsig' ? <div style={{maxWidth:820}}><DigitalSignSettingsPage/></div>
        : tab === 'database' ? <div style={{maxWidth:720}}><SchemaMigrationCard/></div> : (
@@ -657,7 +652,9 @@ function BackupPage({ currentUser, onChanged }) {
 
   return (
     <div className="fade-in">
-      <PageHead title="สำรองข้อมูล" sub="ส่งออกสำนวนตามช่วงเวลาเป็นไฟล์ .zip (แยกโฟลเดอร์รายเรื่อง)"/>
+      <PageHead title="สำรองข้อมูล" sub="ส่งออกสำนวนตามช่วงเวลาเป็นไฟล์ .zip (แยกโฟลเดอร์รายเรื่อง)"
+        info={<>ไฟล์ .zip จะแยกเป็นโฟลเดอร์ย่อยตามเลขที่สำนวน แต่ละโฟลเดอร์มี <b>case.json</b> (รายละเอียดเรื่อง + ไฟล์)
+          และโฟลเดอร์ <b>files/</b> เก็บไฟล์แนบทั้งหมด</>}/>
 
       {msg && <div className="notice notice-ok" style={{marginBottom:14}}><Icon name="checkCircle"/><div>{msg}</div></div>}
       {err && <div className="notice notice-danger" style={{marginBottom:14}}><Icon name="alert"/><div>{err}</div></div>}
@@ -689,10 +686,6 @@ function BackupPage({ currentUser, onChanged }) {
           </div>
         </div>
 
-        <div className="notice notice-info" style={{marginBottom:16}}><Icon name="info"/><div>
-          ไฟล์ .zip จะแยกเป็นโฟลเดอร์ย่อยตามเลขที่สำนวน แต่ละโฟลเดอร์มี <b>case.json</b> (รายละเอียดเรื่อง + ไฟล์)
-          และโฟลเดอร์ <b>files/</b> เก็บไฟล์แนบทั้งหมด
-        </div></div>
 
         <button className="btn btn-primary" onClick={doBackup} disabled={busy}>
           <Icon name="download" style={{width:16,height:16}}/> {busy ? 'กำลังสร้างไฟล์สำรอง…' : 'ดาวน์โหลดไฟล์สำรอง (.zip)'}

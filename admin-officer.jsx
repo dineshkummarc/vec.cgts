@@ -3,10 +3,12 @@
    แดชบอร์ด · จัดการเรื่อง · รายละเอียดสำนวน · นำเข้าเอกสาร · แต่งตั้งผู้สอบสวน
    ============================================================ */
 
-function PageHead({ title, sub, children }) {
+/* info — ข้อมูลเพิ่มเติมของหน้า แสดงเป็นไอคอน (i) ต่อท้ายคำอธิบาย (ชี้เมาส์/คลิกเพื่ออ่าน) แทนกล่อง notice ใต้หัวหน้า */
+function PageHead({ title, sub, info, children }) {
+  const tip = info ? <InfoTip>{info}</InfoTip> : null;
   return (
     <div className="page-head between" style={{alignItems:"flex-start"}}>
-      <div><h1>{title}</h1>{sub && <div className="sub">{sub}</div>}</div>
+      <div><h1>{title}{!sub && tip}</h1>{sub && <div className="sub">{sub}{tip}</div>}</div>
       {children && <div className="vcenter">{children}</div>}
     </div>
   );
