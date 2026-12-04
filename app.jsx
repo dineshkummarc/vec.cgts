@@ -115,6 +115,90 @@ function RecoveryCodesBox({ codes }) {
   );
 }
 
+/* แอป Authenticator ที่แนะนำ — โลโก้วาดเป็น SVG ในไฟล์ (ไม่โหลดรูปจากภายนอก) */
+const AUTH_APPS = [
+  {
+    key: "google", name: "Google Authenticator",
+    android: "https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2",
+    ios: "https://apps.apple.com/app/google-authenticator/id388497605",
+    logo: (
+      <svg viewBox="0 0 48 48" width="36" height="36" aria-hidden="true">
+        <rect width="48" height="48" rx="11" fill="#fff" stroke="#e3e3e3"/>
+        <g strokeWidth="6.5" strokeLinecap="round">
+          <line x1="24" y1="24" x2="24" y2="10" stroke="#4285F4"/>
+          <line x1="24" y1="24" x2="36.1" y2="17" stroke="#EA4335"/>
+          <line x1="24" y1="24" x2="36.1" y2="31" stroke="#FBBC04"/>
+          <line x1="24" y1="24" x2="24" y2="38" stroke="#34A853"/>
+          <line x1="24" y1="24" x2="11.9" y2="31" stroke="#4285F4"/>
+          <line x1="24" y1="24" x2="11.9" y2="17" stroke="#EA4335"/>
+        </g>
+        <circle cx="24" cy="24" r="3.6" fill="#fff"/>
+      </svg>
+    ),
+  },
+  {
+    key: "microsoft", name: "Microsoft Authenticator",
+    android: "https://play.google.com/store/apps/details?id=com.azure.authenticator",
+    ios: "https://apps.apple.com/app/microsoft-authenticator/id983156458",
+    logo: (
+      <svg viewBox="0 0 48 48" width="36" height="36" aria-hidden="true">
+        <defs><linearGradient id="msAuthG" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#2AA0F2"/><stop offset="1" stopColor="#0A5FC4"/></linearGradient></defs>
+        <rect width="48" height="48" rx="11" fill="url(#msAuthG)"/>
+        <path d="M17 21v-4a7 7 0 0 1 14 0v4" fill="none" stroke="#fff" strokeWidth="3.4" strokeLinecap="round"/>
+        <rect x="13" y="21" width="22" height="16" rx="3.5" fill="#fff"/>
+        <circle cx="24" cy="27.5" r="2.6" fill="#0A5FC4"/>
+        <path d="M24 29.5v3.6" stroke="#0A5FC4" strokeWidth="2.4" strokeLinecap="round"/>
+      </svg>
+    ),
+  },
+];
+
+function AuthAppLinks() {
+  const [qr, setQr] = useState(null);   // {key, label, svg}
+  const showQr = async (app, store) => {
+    const k = app.key + store;
+    if (qr && qr.key === k) { setQr(null); return; }
+    try {
+      const qrcode = await loadQrLib();
+      const q = qrcode(0, "M"); q.addData(app[store]); q.make();
+      setQr({ key: k, label: `${app.name} · ${store === "ios" ? "App Store" : "Google Play"}`,
+              svg: q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }) });
+    } catch (e) { window.open(app[store], "_blank", "noopener"); }
+  };
+  return (
+    <div style={{border:"1px solid var(--line)",borderRadius:10,padding:"10px 12px",marginBottom:12,background:"var(--surface-2, transparent)"}}>
+      <div className="tiny muted" style={{marginBottom:8}}>ยังไม่มีแอป? ติดตั้งบนโทรศัพท์ได้ฟรี — กดปุ่มร้านค้า หรือกด <b>QR</b> แล้วสแกนด้วยกล้องโทรศัพท์</div>
+      <div style={{display:"flex",flexDirection:"column",gap:8}}>
+        {AUTH_APPS.map(app => (
+          <div key={app.key} className="vcenter" style={{gap:10,flexWrap:"wrap"}}>
+            {app.logo}
+            <div className="sm" style={{fontWeight:600,flex:"1 1 170px"}}>{app.name}</div>
+            <div className="vcenter" style={{gap:6,flexWrap:"wrap"}}>
+              {[["android","Google Play"],["ios","App Store"]].map(([store, label]) => (
+                <span key={store} className="vcenter" style={{gap:0}}>
+                  <a className="btn btn-outline btn-sm" href={app[store]} target="_blank" rel="noopener noreferrer"
+                     style={{borderTopRightRadius:0,borderBottomRightRadius:0}}>{label}</a>
+                  <button type="button" className={"btn btn-sm " + (qr && qr.key === app.key + store ? "btn-primary" : "btn-outline")}
+                    style={{borderTopLeftRadius:0,borderBottomLeftRadius:0,marginLeft:-1,padding:"0 8px"}}
+                    title={`QR สำหรับติดตั้งจาก ${label}`} onClick={() => showQr(app, store)}>QR</button>
+                </span>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+      {qr && (
+        <div className="vcenter fade-in" style={{gap:12,marginTop:10}}>
+          <div style={{width:120,height:120,background:"#fff",borderRadius:8,border:"1px solid var(--line)",padding:4,flexShrink:0}}
+               dangerouslySetInnerHTML={{ __html: qr.svg }}/>
+          <div className="tiny muted">สแกนด้วยกล้องโทรศัพท์เพื่อเปิดหน้าติดตั้ง<br/><b>{qr.label}</b></div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function AccountSecurityModal({ user, onClose }) {
   const [st, setSt]         = useState(null);
   const [err, setErr]       = useState("");
@@ -200,6 +284,7 @@ function AccountSecurityModal({ user, onClose }) {
               <div className="sm muted" style={{marginBottom:10}}>
                 ใช้แอป Google Authenticator, Microsoft Authenticator หรือแอปที่รองรับ TOTP สร้างรหัส 6 หลักเพื่อยืนยันทุกครั้งที่เข้าสู่ระบบ
               </div>
+              {st.supported && !st.totp_enabled && !impersonating && <AuthAppLinks/>}
               {!st.supported && <div className="notice notice-warn"><Icon name="alert"/><div>ฐานข้อมูลยังไม่รองรับ 2FA — ผู้ดูแลระบบต้องอัปเดตโครงสร้างฐานข้อมูลที่หน้า "ตั้งค่าระบบ"</div></div>}
 
               {codes && <RecoveryCodesBox codes={codes}/>}
