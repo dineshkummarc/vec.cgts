@@ -420,8 +420,8 @@ function Step1({ data, set }) {
   return (
     <div className="grid" style={{gap:24}}>
       <div>
-        <h3 style={{fontSize:16,marginBottom:4}}>1. เลือกวิธีการยื่นsubject</h3>
-        <p className="muted sm" style={{marginBottom:14}}>ระบุตัวตนเพื่อความน่าเชื่อถือ หรือเลือกไม่ประสงค์ออกนามได้ — ทั้งสองกรณีต้องให้อีเมลสำหรับติดto กลับ</p>
+        <h3 style={{fontSize:16,marginBottom:4}}>1. Select a submission method</h3>
+        <p className="muted sm" style={{marginBottom:14}}>You can identify yourself for credibility or choose to remain anonymous — in both cases, you must provide a contact email address.</p>
         <div className="choices" style={{gridTemplateColumns:"1fr 1fr"}}>
           <div className={"choice "+(data.identity==="named"?"active":"")} onClick={()=>set("identity","named")}>
             <span className="radio"></span>
@@ -473,7 +473,7 @@ function Step1({ data, set }) {
       <hr className="hr"/>
 
       <div>
-        <h3 style={{fontSize:16,marginBottom:14}}>2. ประเภทsubject</h3>
+        <h3 style={{fontSize:16,marginBottom:14}}>2. Category/Subject</h3>
         <div className="choices">
           {types.map(t=>(
             <div key={t.v} className={"choice "+(data.type===t.v?"active":"")} onClick={()=>set("type",t.v)}>
@@ -585,7 +585,7 @@ function Step4({ data }) {
       <div className="notice notice-info"><Icon name="info"/><div>โปรดตรวจทานข้อมูลก่อนยืนยัน เมื่อยื่นแล้วระบบจะออกTracking Code (Ticket) และส่งอีเมลยืนยันให้ท่าน</div></div>
       <dl className="kv">
         <dt>วิธีการยื่น</dt><dd>{data.identity==="named"?"ระบุตัวตน":"ไม่ประสงค์ออกนาม"}</dd>
-        <dt>ประเภทsubject</dt><dd>{typeLabel}</dd>
+        <dt>Category/Subject</dt><dd>{typeLabel}</dd>
         <dt>หัวข้อsubject</dt><dd>{data.subject||"—"}</dd>
         <dt>หน่วยงานเกี่ยวข้อง</dt><dd>{data.agency||"—"}</dd>
         <dt>รายละเอียด</dt><dd style={{fontWeight:400,color:"var(--ink-2)"}}>{data.detail||"—"}</dd>
@@ -692,7 +692,7 @@ function TrackStatus({ go, preset }) {
       <div className="card card-pad">
         <div className="grid" style={{gridTemplateColumns:"1.2fr 1fr auto",gap:12,alignItems:"flex-end"}}>
           <div className="field"><label>Tracking Code (Ticket)</label>
-            <input className="input" placeholder="เช่น A3F8C20D91" value={code} onChange={e=>setCode(e.target.value.toUpperCase())} /></div>
+            <input className="input" placeholder="For example, A3F8C20D91" value={code} onChange={e=>setCode(e.target.value.toUpperCase())} /></div>
           <div className="field"><label>Email address used for submission</label>
             <input className="input" placeholder="you@email.com" value={email} onChange={e=>setEmail(e.target.value)} /></div>
           <button className="btn btn-primary" onClick={()=>doSearch()} disabled={loading || !!cooldownUntil} style={{height:43}}><Icon name="search" style={{width:16,height:16}}/> ค้นหา</button>
