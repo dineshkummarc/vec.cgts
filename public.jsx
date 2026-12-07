@@ -27,8 +27,8 @@ function PubHeader({ go, active, theme, setTheme }) {
           </div>
         </div>
         <nav className="pub-nav">
-          <a className={active==="home"?"":""} onClick={()=>go("home")}>หน้าแรก</a>
-          <a onClick={()=>go("track")}>ติดตามสถานะ</a>
+          <a className={active==="home"?"":""} onClick={()=>go("home")}>Home</a>
+          <a onClick={()=>go("track")}>Track status</a>
           <ThemeToggle theme={theme} setTheme={setTheme} />
           <button className="btn btn-primary btn-sm" onClick={()=>go("form")} style={{marginLeft:6}}>
             <Icon name="filePlus" style={{width:16,height:16}}/> ยื่นเรื่อง
@@ -206,7 +206,7 @@ function PublicStats() {
   );
 }
 
-/* ---------------- หน้าแรก ---------------- */
+/* ---------------- Home ---------------- */
 function PublicHome({ go }) {
   const features = [
     { ic:"shieldCheck", t:"ยื่นได้อย่างมั่นใจ", d:"เลือกยืนยันตัวตนด้วยบัญชี Google เพื่อความน่าเชื่อถือ หรือยื่นแบบไม่ประสงค์ออกนามก็ได้" },
@@ -233,7 +233,7 @@ function PublicHome({ go }) {
               <Icon name="filePlus"/> ยื่นเรื่องร้องเรียน–ร้องทุกข์
             </button>
             <button className="btn btn-outline btn-lg" onClick={()=>go("track")}>
-              <Icon name="search"/> ติดตามสถานะด้วยรหัส
+              <Icon name="search"/> Track statusด้วยรหัส
             </button>
           </div>
         </div>
@@ -364,7 +364,7 @@ function ComplaintForm({ go }) {
 
   return (
     <div className="container fade-in" style={{maxWidth:780,padding:"34px 28px 80px"}}>
-      <button className="btn btn-ghost btn-sm" onClick={()=>go("home")} style={{marginBottom:14}}><Icon name="chevL" style={{width:16,height:16}}/> กลับหน้าแรก</button>
+      <button className="btn btn-ghost btn-sm" onClick={()=>go("home")} style={{marginBottom:14}}><Icon name="chevL" style={{width:16,height:16}}/> กลับHome</button>
       <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}>
         <div>
           <h1 style={{fontSize:26,margin:0}}>ยื่นเรื่องร้องเรียน–ร้องทุกข์</h1>
@@ -613,17 +613,17 @@ function SubmitSuccess({ ticket, data, go }) {
           <span className="badge badge-info"><span className="dot"></span>รับเรื่อง</span>
         </div>
         <hr className="hr" style={{margin:"18px 0"}}/>
-        <div className="notice notice-warn"><Icon name="info"/><div>โปรดบันทึกรหัสนี้ไว้ ท่านสามารถใช้รหัสร่วมกับอีเมลเพื่อติดตามสถานะได้ตลอดเวลา โดยจะเห็นเฉพาะสถานะย่อเพื่อความปลอดภัย</div></div>
+        <div className="notice notice-warn"><Icon name="info"/><div>โปรดบันทึกรหัสนี้ไว้ ท่านสามารถใช้รหัสร่วมกับอีเมลเพื่อTrack statusได้ตลอดเวลา โดยจะเห็นเฉพาะสถานะย่อเพื่อความปลอดภัย</div></div>
       </div>
       <div className="row" style={{justifyContent:"center",marginTop:24}}>
-        <button className="btn btn-outline" onClick={()=>go("home")}>กลับหน้าแรก</button>
-        <button className="btn btn-primary" onClick={()=>go("track",{ticket})}><Icon name="search" style={{width:16,height:16}}/> ติดตามสถานะ</button>
+        <button className="btn btn-outline" onClick={()=>go("home")}>กลับHome</button>
+        <button className="btn btn-primary" onClick={()=>go("track",{ticket})}><Icon name="search" style={{width:16,height:16}}/> Track status</button>
       </div>
     </div>
   );
 }
 
-/* ---------------- ติดตามสถานะ ---------------- */
+/* ---------------- Track status ---------------- */
 const COOLDOWN_SEC = 60;
 
 function TrackStatus({ go, preset }) {
@@ -685,8 +685,8 @@ function TrackStatus({ go, preset }) {
 
   return (
     <div className="container fade-in" style={{maxWidth:760,padding:"40px 28px 80px"}}>
-      <button className="btn btn-ghost btn-sm" onClick={()=>go("home")} style={{marginBottom:14}}><Icon name="chevL" style={{width:16,height:16}}/> กลับหน้าแรก</button>
-      <h1 style={{fontSize:26}}>ติดตามสถานะเรื่อง</h1>
+      <button className="btn btn-ghost btn-sm" onClick={()=>go("home")} style={{marginBottom:14}}><Icon name="chevL" style={{width:16,height:16}}/> กลับHome</button>
+      <h1 style={{fontSize:26}}>Track statusเรื่อง</h1>
       <p className="muted" style={{marginTop:6,marginBottom:24}}>กรอกรหัสติดตามและอีเมลที่ใช้ยื่นเรื่องเพื่อดูสถานะ (เพื่อความปลอดภัย ระบบจะแสดงเฉพาะสถานะย่อ ไม่เปิดเผยข้อมูลส่วนบุคคล)</p>
 
       <div className="card card-pad">
