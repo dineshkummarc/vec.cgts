@@ -861,7 +861,7 @@ function SignFileModal({ file, currentUser, onClose, onDone, prior = [], request
               <div className="vcenter" style={{gap:8}}>
                 <button type="button" className="btn btn-ghost btn-sm" disabled={page<=1||busy} onClick={()=>setPage(p=>p-1)}>‹ ก่อนหน้า</button>
                 <span className="sm tnum">หน้า {page} / {numPages}</span>
-                <button type="button" className="btn btn-ghost btn-sm" disabled={page>=numPages||busy} onClick={()=>setPage(p=>p+1)}>ถัดไป ›</button>
+                <button type="button" className="btn btn-ghost btn-sm" disabled={page>=numPages||busy} onClick={()=>setPage(p=>p+1)}>Next ›</button>
               </div>
             )}
             {docState.loading && <div style={{width:'100%'}}><Skel h={420}/></div>}
@@ -1030,7 +1030,7 @@ function SignRequestModal({ file, onClose, onDone }) {
         <div className="modal-b" style={{display:'flex',flexDirection:'column',gap:14}}>
           {err && <div className="notice notice-err"><Icon name="alert"/><div>{err}</div></div>}
           <div className="notice notice-info"><Icon name="info"/><div className="sm">
-            ผู้ลงนามคนแรกได้รับแจ้งเตือนทันที เมื่อลงนามแล้วระบบส่งto คนถัดไปตามลำดับ แต่ละคนลงนามto บนฉบับล่าสุด
+            ผู้ลงนามคนแรกได้รับแจ้งเตือนทันที เมื่อลงนามแล้วระบบส่งto คนNextตามลำดับ แต่ละคนลงนามto บนฉบับล่าสุด
             และกล่องลงนามจะถูกวางto ใต้กล่องของคนก่อนหน้าโดยอัตโนมัติ — ผู้ลงนามส่งคืนพร้อมเหตุผลได้</div></div>
           <div className="field">
             <label>ลำดับผู้ลงนาม ({picked.length}/10)</label>
