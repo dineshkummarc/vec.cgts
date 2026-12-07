@@ -166,7 +166,7 @@ function ImportModal({ onDone, onClose, onCsv }) {
                 <div className="vcenter" style={{gap:8}}>
                   <input ref={fileRef} type="file" accept=".zip,application/zip,.csv,text/csv" style={{display:'none'}}
                     onChange={e=>{ const f = e.target.files?.[0]||null;
-                      // ไฟล์ CSV = โครงสร้างบุคลากร → ส่งต่อไปหน้านำเข้า CSV (ตรวจสอบก่อนนำเข้า)
+                      // ไฟล์ CSV = โครงสร้างบุคลากร → ส่งto ไปหน้านำเข้า CSV (ตรวจสอบก่อนนำเข้า)
                       if (f && /\.csv$/i.test(f.name) && onCsv) { onCsv(f); return; }
                       setFile(f); }}/>
                   <button className="btn btn-outline" type="button" onClick={()=>fileRef.current?.click()}>
@@ -378,7 +378,7 @@ function PersonnelImportModal({ roleLabels, initialFile, onDone, onClose }) {
 
           {!view && <>
             <div className="notice notice-info"><Icon name="info"/><div className="sm">
-              หนึ่งแถวต่อหนึ่งคน: บุคลากร + บัญชีผู้ใช้ + กลุ่มงาน — ผู้ที่มีหลายบทบาทให้ใส่ <b>role</b> (บทบาทส่วนตัว)
+              หนึ่งแถวto หนึ่งคน: บุคลากร + บัญชีผู้ใช้ + กลุ่มงาน — ผู้ที่มีหลายบทบาทให้ใส่ <b>role</b> (บทบาทส่วนตัว)
               และ <b>group_leader_role</b> (บทบาทหัวหน้ากลุ่มของ group_name) เช่น ผอ.สำนักที่เป็น ผอ.กลุ่มด้วย
               → role = dir_admin, group_leader_role = dir_legal
               <div style={{marginTop:6}}><button type="button" className="btn btn-ghost btn-sm" onClick={downloadPersonnelTemplate}>
