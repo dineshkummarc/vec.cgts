@@ -1105,7 +1105,7 @@ function SignRejectModal({ fileName, onClose, onDone, requestId }) {
     </div>, document.body);
 }
 
-/** การ์ดคำขอลงนาม 1 รายการ (ใช้ในแท็บไฟล์ของเรื่อง และหน้าคำขอที่ฉันส่ง) */
+/** การ์ดคำขอลงนาม 1 รายการ (ใช้ในแท็บไฟล์ของsubject และหน้าคำขอที่ฉันส่ง) */
 function SignRequestCard({ r, currentUser, onSign, onChanged, showCase, onOpenCase }) {
   const [rejecting, setRejecting] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -1143,7 +1143,7 @@ function SignRequestCard({ r, currentUser, onSign, onChanged, showCase, onOpenCa
   );
 }
 
-/** คำขอลงนามของเรื่อง (แสดงเหนือรายการไฟล์ เมื่อมีคำขอ) */
+/** คำขอลงนามของsubject (แสดงเหนือรายการไฟล์ เมื่อมีคำขอ) */
 function CaseSignRequests({ caseId, reloadKey, currentUser, onSign, onChanged }) {
   const [items, setItems] = useState([]);
   const [showAll, setShowAll] = useState(false);
@@ -1197,14 +1197,14 @@ function SignQueuePage({ currentUser, onOpenCase, onChanged }) {
                 </div>
                 <button type="button" className="btn btn-primary btn-sm" onClick={()=>setSigning(p)}><Icon name="stamp" style={{width:13,height:13}}/> ลงนาม</button>
                 <button type="button" className="btn btn-ghost btn-sm" onClick={()=>setRejecting(p)}>ส่งคืน</button>
-                <button type="button" className="btn btn-ghost btn-sm" onClick={()=>onOpenCase && onOpenCase(p.case_id)}>เปิดเรื่อง</button>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={()=>onOpenCase && onOpenCase(p.case_id)}>เปิดsubject</button>
               </div>))}
           </div>}
       </div>
 
       <div className="card" style={{padding:16}}>
         <h3 style={{fontSize:15,margin:'0 0 10px'}}>คำขอที่ท่านส่ง</h3>
-        {!data ? <Skel h={70}/> : data.sent.length === 0 ? <div className="sm muted">ยังไม่มีคำขอ — ขอลงนามได้จากแท็บไฟล์ของเรื่อง (ปุ่ม <Icon name="send" style={{width:12,height:12,verticalAlign:'-2px'}}/>)</div> :
+        {!data ? <Skel h={70}/> : data.sent.length === 0 ? <div className="sm muted">ยังไม่มีคำขอ — ขอลงนามได้จากแท็บไฟล์ของsubject (ปุ่ม <Icon name="send" style={{width:12,height:12,verticalAlign:'-2px'}}/>)</div> :
           <div style={{display:'flex',flexDirection:'column',gap:8}}>
             {data.sent.map(r => <SignRequestCard key={r.id} r={r} currentUser={currentUser} showCase onOpenCase={onOpenCase} onChanged={changed}/>)}
           </div>}
