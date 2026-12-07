@@ -686,7 +686,7 @@ function ApproveProposalModal({ proposal, officers, onClose, onApproved }) {
 }
 
 /* ---------------- รายการsubjectทั้งหมด ---------------- */
-function CaseListPage({ cases, officers, openCase, title="จัดการsubjectร้องเรียน–ร้องทุกข์", sub="subjectทั้งหมดในระบบ พร้อมสถานะและการติดตาม SLA", lockTrack, defaultStatus="all", top=null }) {
+function CaseListPage({ cases, officers, openCase, title="จัดการsubjectร้องเรียน–ร้องทุกข์", sub="subjectทั้งหมดในระบบ พร้อมสถานะและการMonitor SLA", lockTrack, defaultStatus="all", top=null }) {
   const [q, setQ]           = useState("");
   const [matchMode, setMatchMode] = useState("any");
   const [scope, setScope]   = useState("all");
@@ -3279,7 +3279,7 @@ function SendLetterModal({ c, close, onDone }) {
           <button className="icon-btn" onClick={close} disabled={saving}><Icon name="x"/></button>
         </div>
         <div className="modal-b">
-          <div className="notice notice-info" style={{marginBottom:14}}><Icon name="info"/><div>ส่งหนังสือถึงผู้บริหารระดับสูง (เลขาธิการ / รองเลขาธิการ สอศ.) หรือหน่วยงานภายนอก — พิมพ์ชื่อหน่วยงานใหม่ได้ ระบบจะบันทึกไว้ใช้ครั้งto ไป</div></div>
+          <div className="notice notice-info" style={{marginBottom:14}}><Icon name="info"/><div>ส่งหนังสือถึงผู้บริหารระดับสูง (เลขาธิการ / รองเลขาธิการ Vocational Education Commission) หรือหน่วยงานภายนอก — พิมพ์ชื่อหน่วยงานใหม่ได้ ระบบจะบันทึกไว้ใช้ครั้งto ไป</div></div>
           <div style={{marginBottom:14}}>
             <label style={{fontSize:13,fontWeight:600,display:'block',marginBottom:6}}>ส่งถึง <span style={{color:'var(--danger)'}}>*</span></label>
             <input className="input" list="send-letter-recipients" value={recipient}
