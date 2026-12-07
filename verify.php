@@ -66,7 +66,7 @@ if ($doc && $_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $meta = $doc ? (json_decode((string)$doc['stamp_meta'], true) ?: []) : [];
-$type = $doc ? (preg_match('/\.pdf$/i', (string)$doc['stored_name']) ? 'PDF' : 'รูปภาพ') : '';
+$type = $doc ? (preg_match('/\.pdf$/i', (string)$doc['stored_name']) ? 'PDF' : 'picture') : '';
 $fmt  = fn($c) => implode('-', str_split($c, 4));
 ?><!DOCTYPE html>
 <html lang="th">
@@ -74,7 +74,7 @@ $fmt  = fn($c) => implode('-', str_split($c, 4));
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>ตรวจสอบเอกสารลงนาม</title>
+<title>Review signed documents</title>
 <style>
   :root { --maroon:#7a1f2b; --ink:#1f1a1c; --muted:#6b6266; --line:#e6dfe1; --ok:#15803d; --danger:#b91c1c; }
   * { box-sizing:border-box; }
@@ -101,14 +101,14 @@ $fmt  = fn($c) => implode('-', str_split($c, 4));
 </head>
 <body>
 <div class="wrap">
-  <div class="brand"><span class="dot">✓</span> ตรวจสอบเอกสารลงนามอิเล็กทรอนิกส์</div>
+  <div class="brand"><span class="dot">✓</span> Verify electronically signed documents</div>
 
   <div class="card">
-    <h1>รหัสตรวจสอบเอกสาร</h1>
-    <div class="muted">สแกน QR ในกล่องลงนาม หรือกรอกรหัส 16 ตัวที่พิมพ์อยู่ใต้ QR</div>
+    <h1>Document Verification Code</h1>
+    <div class="muted">Scan the QR code in the signature box, or enter the 16-character code printed below the QR code.</div>
     <form class="row" method="get" action="">
       <input type="text" name="c" value="<?= h($code ? $fmt($code) : '') ?>" placeholder="XXXX-XXXX-XXXX-XXXX" maxlength="24" autocomplete="off" required>
-      <button type="submit">ตรวจสอบ</button>
+      <button type="submit">examine</button>
     </form>
   </div>
 
