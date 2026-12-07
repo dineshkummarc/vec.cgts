@@ -1,9 +1,9 @@
 /* ============================================================
    admin-officer.jsx — เจ้าหน้าที่นิติการ/ธุรการ
-   แดชบอร์ด · จัดการsubject · รายละเอียดสำนวน · นำเข้าเอกสาร · แต่งตั้งผู้สอบสวน
+   แดชบอร์ด · จัดการเรื่อง · รายละเอียดสำนวน · นำเข้าเอกสาร · แต่งตั้งผู้สอบสวน
    ============================================================ */
 
-/* info — ข้อมูลเพิ่มเติมของหน้า แสดงเป็นไอคอน (i) to ท้ายคำอธิบาย (ชี้เมาส์/คลิกเพื่ออ่าน) แทนกล่อง notice ใต้หัวหน้า */
+/* info — ข้อมูลเพิ่มเติมของหน้า แสดงเป็นไอคอน (i) ต่อท้ายคำอธิบาย (ชี้เมาส์/คลิกเพื่ออ่าน) แทนกล่อง notice ใต้หัวหน้า */
 function PageHead({ title, sub, info, children }) {
   const tip = info ? <InfoTip>{info}</InfoTip> : null;
   return (
@@ -42,24 +42,24 @@ function OfficerDashboard({ cases, officers, openCase, setView }) {
   const mine = cases.filter(c=>c.assignee==="o2"); // TODO: use current officer id
   return (
     <div className="fade-in">
-      <PageHead title="แดชบอร์ดเจ้าหน้าที่นิติการ" sub="ภาพรวมsubjectร้องเรียน–ร้องทุกข์ในความรับผิดชอบ">
-        <button className="btn btn-outline" onClick={()=>setView("import")}><Icon name="filePlus" style={{width:16,height:16}}/> นำเข้าsubjectจากเอกสาร</button>
-        <button className="btn btn-primary" onClick={()=>setView("cases")}><Icon name="inbox" style={{width:16,height:16}}/> จัดการAll subjects</button>
+      <PageHead title="แดชบอร์ดเจ้าหน้าที่นิติการ" sub="ภาพรวมเรื่องร้องเรียน–ร้องทุกข์ในความรับผิดชอบ">
+        <button className="btn btn-outline" onClick={()=>setView("import")}><Icon name="filePlus" style={{width:16,height:16}}/> นำเข้าเรื่องจากเอกสาร</button>
+        <button className="btn btn-primary" onClick={()=>setView("cases")}><Icon name="inbox" style={{width:16,height:16}}/> จัดการเรื่องทั้งหมด</button>
       </PageHead>
 
       <div className="grid" style={{gridTemplateColumns:"repeat(4,1fr)",marginBottom:22}}>
-        <StatCard ic="inbox" lbl="subjectใหม่รอคัดกรอง" num={cnt(c=>["received","screening"].includes(c.status))} sub="ต้องดำเนินการลงทะเบียน" tone="info"/>
-        <StatCard ic="clock" lbl="In progress" num={cnt(c=>["assigned","investigating","reporting"].includes(c.status))} sub="กำลังสอบสวน/พิจารณา" tone="maroon"/>
+        <StatCard ic="inbox" lbl="เรื่องใหม่รอคัดกรอง" num={cnt(c=>["received","screening"].includes(c.status))} sub="ต้องดำเนินการลงทะเบียน" tone="info"/>
+        <StatCard ic="clock" lbl="อยู่ระหว่างดำเนินการ" num={cnt(c=>["assigned","investigating","reporting"].includes(c.status))} sub="กำลังสอบสวน/พิจารณา" tone="maroon"/>
         <StatCard ic="alert" lbl="ใกล้/เกินกำหนด SLA" num={cnt(c=>["a","r"].includes(c.sla)&&c.status!=="closed")} sub="ต้องเร่งติดตาม" tone="warn"/>
-        <StatCard ic="checkCircle" lbl="finish (เดือนนี้)" num={cnt(c=>c.status==="closed")} sub="ปิดสำนวนแล้ว" tone="ok"/>
+        <StatCard ic="checkCircle" lbl="เสร็จสิ้น (เดือนนี้)" num={cnt(c=>c.status==="closed")} sub="ปิดสำนวนแล้ว" tone="ok"/>
       </div>
 
       <div className="grid" style={{gridTemplateColumns:"1.6fr 1fr",alignItems:"start"}}>
         <div className="card">
-          <div className="card-h"><h3>subjectรอคัดกรอง / ลงทะเบียน</h3><button className="btn btn-ghost btn-sm" onClick={()=>setView("cases")}>ดูทั้งหมด <Icon name="chevR" style={{width:14,height:14}}/></button></div>
+          <div className="card-h"><h3>เรื่องรอคัดกรอง / ลงทะเบียน</h3><button className="btn btn-ghost btn-sm" onClick={()=>setView("cases")}>ดูทั้งหมด <Icon name="chevR" style={{width:14,height:14}}/></button></div>
           <div className="table-wrap">
             <table className="tbl">
-              <thead><tr><th>รหัส/เลขรับ</th><th>subject</th><th>ช่องทาง</th><th>สถานะ</th><th></th></tr></thead>
+              <thead><tr><th>รหัส/เลขรับ</th><th>เรื่อง</th><th>ช่องทาง</th><th>สถานะ</th><th></th></tr></thead>
               <tbody>
                 {newQ.map(c=>(
                   <tr key={c.id} onClick={()=>openCase(c.id)}>
@@ -76,7 +76,7 @@ function OfficerDashboard({ cases, officers, openCase, setView }) {
         </div>
 
         <div className="card">
-          <div className="card-h"><h3>งานของฉัน</h3><span className="badge badge-maroon">{mine.length} subject</span></div>
+          <div className="card-h"><h3>งานของฉัน</h3><span className="badge badge-maroon">{mine.length} เรื่อง</span></div>
           <div className="card-pad" style={{display:"flex",flexDirection:"column",gap:14}}>
             {mine.map(c=>(
               <div key={c.id} onClick={()=>openCase(c.id)} style={{cursor:"pointer"}}>
@@ -136,18 +136,18 @@ function HeadSecretaryDashboard({ cases, officers, openCase, setView, onProposed
       <div className="grid" style={{gridTemplateColumns:"repeat(3,1fr)",marginBottom:22}}>
         <StatCard ic="inbox"       lbl="รอเกษียน"       num={pending.length}  sub="ต้องนำเสนอผู้อำนวยการ"   tone="warn"/>
         <StatCard ic="flag"        lbl="ส่งเกษียนแล้ว"  num={proposed.length} sub="รอผู้อำนวยการพิจารณา"     tone="info"/>
-        <StatCard ic="clock"       lbl="รับsubjectวันนี้" num={[...pending,...proposed].filter(c=>c.received===new Date().toISOString().slice(0,10)).length} sub="subjectที่เข้ามาวันนี้" tone="info"/>
+        <StatCard ic="clock"       lbl="รับเรื่องวันนี้" num={[...pending,...proposed].filter(c=>c.received===new Date().toISOString().slice(0,10)).length} sub="เรื่องที่เข้ามาวันนี้" tone="info"/>
       </div>
 
       {/* รอเกษียน */}
       <div className="card" style={{marginBottom:20}}>
         <div className="card-h">
           <h3>สำนวนรอเกษียน</h3>
-          {pending.length > 0 && <span className="badge badge-warn">{pending.length} subject</span>}
+          {pending.length > 0 && <span className="badge badge-warn">{pending.length} เรื่อง</span>}
         </div>
         <div className="table-wrap">
           <table className="tbl">
-            <thead><tr><th>รหัส/เลขรับ</th><th>subject</th><th>สายงาน</th><th>สถานะ</th><th>วันที่รับ</th><th>ความสำคัญ</th><th></th></tr></thead>
+            <thead><tr><th>รหัส/เลขรับ</th><th>เรื่อง</th><th>สายงาน</th><th>สถานะ</th><th>วันที่รับ</th><th>ความสำคัญ</th><th></th></tr></thead>
             <tbody>
               {pending.map(c => caseRow(c, true))}
               {pending.length===0 && <tr><td colSpan={7} style={{textAlign:"center",padding:"28px 0",color:"var(--ink-3)"}}>ไม่มีสำนวนรอเกษียน</td></tr>}
@@ -161,11 +161,11 @@ function HeadSecretaryDashboard({ cases, officers, openCase, setView, onProposed
         <div className="card">
           <div className="card-h">
             <h3 style={{color:'var(--ink-2)'}}>ส่งเกษียนแล้ว — รอผู้อำนวยการพิจารณา</h3>
-            <span className="badge">{proposed.length} subject</span>
+            <span className="badge">{proposed.length} เรื่อง</span>
           </div>
           <div className="table-wrap">
             <table className="tbl">
-              <thead><tr><th>รหัส/เลขรับ</th><th>subject</th><th>สายงาน</th><th>สถานะ</th><th>วันที่รับ</th><th>ความสำคัญ</th><th></th></tr></thead>
+              <thead><tr><th>รหัส/เลขรับ</th><th>เรื่อง</th><th>สายงาน</th><th>สถานะ</th><th>วันที่รับ</th><th>ความสำคัญ</th><th></th></tr></thead>
               <tbody>{proposed.map(c => caseRow(c, false))}</tbody>
             </table>
           </div>
@@ -181,7 +181,7 @@ function HeadSecretaryDashboard({ cases, officers, openCase, setView, onProposed
   );
 }
 
-/* ---------------- Modal เกษียนsubject (head_secretary) ---------------- */
+/* ---------------- Modal เกษียนเรื่อง (head_secretary) ---------------- */
 function ProposeModal({ case_, officers, onClose, onSaved }) {
   const [groups, setGroups]             = useState([]);
   const [users, setUsers]               = useState([]);
@@ -255,19 +255,19 @@ function ProposeModal({ case_, officers, onClose, onSaved }) {
     <div style={{position:'fixed',inset:0,background:'rgba(20,10,12,.55)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:200,padding:24}}>
       <div style={{background:'var(--surface)',borderRadius:12,boxShadow:'0 8px 40px rgba(0,0,0,.35)',width:'100%',maxWidth:680,maxHeight:'90vh',display:'flex',flexDirection:'column'}} onClick={e=>e.stopPropagation()}>
         <div style={{padding:'18px 24px',borderBottom:'1px solid var(--line)',display:'flex',alignItems:'center',justifyContent:'space-between',flexShrink:0}}>
-          <h3 style={{margin:0,fontSize:16}}>เกษียนsubject</h3>
+          <h3 style={{margin:0,fontSize:16}}>เกษียนเรื่อง</h3>
           <div className="vcenter" style={{gap:6}}>
-            {!result && <AiAssistButton id="propose_assign" title="เกษียนsubjectเสนอผู้อำนวยการ" label="AI ช่วยเกษียน"
+            {!result && <AiAssistButton id="propose_assign" title="เกษียนเรื่องเสนอผู้อำนวยการ" label="AI ช่วยเกษียน"
               fields={[
                 { key:'groups', label:'กลุ่มงานที่เสนอมอบหมาย', multi:true, options: groups.map(g => g.name) },
                 { key:'personnel', label:'เจ้าหน้าที่ธุรการที่เกี่ยวข้อง', multi:true, hint:'ไม่บังคับ — เลือกเฉพาะเมื่อเกี่ยวข้องชัดเจน',
                   options: clerkUsers.map(u => ({ value: u.display_name, label: u.display_name + (u.group_name ? ' (' + u.group_name + ')' : '') })) },
-                { key:'note', label:'หมายเหตุถึงผู้อำนวยการ (ข้อความเกษียน)', hint:'ขึ้นต้น "เรียน ผู้อำนวยการสำนักนิติการ" สรุปsubjectและเสนอมอบหมาย' },
+                { key:'note', label:'หมายเหตุถึงผู้อำนวยการ (ข้อความเกษียน)', hint:'ขึ้นต้น "เรียน ผู้อำนวยการสำนักนิติการ" สรุปเรื่องและเสนอมอบหมาย' },
               ]}
               values={{ groups: selGroups.join('|'), personnel: selPersonnel.join('|'), note }}
               context={async () => {
                 let c = null; try { c = await api.getCase(case_.id); } catch (e) {}
-                return [`subject ${case_.id}: ${case_.subject || ''}`, c && c.channel && `ช่องทาง/หน่วยงานที่ส่ง: ${c.channel}`, c && c.agency && `หน่วยงานที่เกี่ยวข้อง: ${c.agency}`,
+                return [`เรื่อง ${case_.id}: ${case_.subject || ''}`, c && c.channel && `ช่องทาง/หน่วยงานที่ส่ง: ${c.channel}`, c && c.agency && `หน่วยงานที่เกี่ยวข้อง: ${c.agency}`,
                   c && c.priority && `ความเร่งด่วน: ${c.priority}`, c && c.detail && `รายละเอียด: ${String(c.detail).slice(0, 3000)}`].filter(Boolean).join('\n');
               }}
               apply={p => {
@@ -288,8 +288,8 @@ function ProposeModal({ case_, officers, onClose, onSaved }) {
                   <Icon name="checkCircle" style={{width:32,height:32,color:'var(--ok)'}}/>
                 </div>
                 <div>
-                  <div style={{fontWeight:700,fontSize:16,marginBottom:4}}>เกษียนsubjectสำเร็จ</div>
-                  <div className="muted sm">บันทึกแล้ว#{result.id} — subjectถูกส่งให้ผู้อำนวยการพิจารณาแล้ว</div>
+                  <div style={{fontWeight:700,fontSize:16,marginBottom:4}}>เกษียนเรื่องสำเร็จ</div>
+                  <div className="muted sm">บันทึกแล้ว#{result.id} — เรื่องถูกส่งให้ผู้อำนวยการพิจารณาแล้ว</div>
                 </div>
                 <button className="btn btn-primary" onClick={()=>{ onSaved(); }}>
                   <Icon name="check" style={{width:15,height:15}}/> ปิด
@@ -377,7 +377,7 @@ function AssignProposalsPage({ proposals, officers, openCase, onApproved, canApp
       <div className="fade-in">
         <PageHead title={title} sub={sub}/>
         {top}
-        <div className="card card-pad" style={{textAlign:'center',color:'var(--ink-3)'}}>{canApprove ? "ไม่มีข้อเสนอมอบหมายที่รอพิจารณา" : "ยังไม่มีsubjectที่ได้รับมอบหมาย"}</div>
+        <div className="card card-pad" style={{textAlign:'center',color:'var(--ink-3)'}}>{canApprove ? "ไม่มีข้อเสนอมอบหมายที่รอพิจารณา" : "ยังไม่มีเรื่องที่ได้รับมอบหมาย"}</div>
       </div>
     );
   }
@@ -391,7 +391,7 @@ function AssignProposalsPage({ proposals, officers, openCase, onApproved, canApp
       <div className="card">
         <div className="table-wrap">
           <table className="tbl">
-            <thead><tr><th>สำนวน</th><th>subject</th><th>เสนอโดย</th><th>กลุ่มงานที่เสนอ</th><th>หมายเหตุ</th><th>วันที่เสนอ</th><th></th></tr></thead>
+            <thead><tr><th>สำนวน</th><th>เรื่อง</th><th>เสนอโดย</th><th>กลุ่มงานที่เสนอ</th><th>หมายเหตุ</th><th>วันที่เสนอ</th><th></th></tr></thead>
             <tbody>
               {proposals.map(p=>{
                 const grps = (() => { try { return p.proposed_groups ? JSON.parse(p.proposed_groups) : []; } catch { return []; } })();
@@ -480,7 +480,7 @@ function ApproveProposalModal({ proposal, officers, onClose, onApproved }) {
   const submit = async (action) => {
     const finalOfficer = direct ? (staffId || null) : (staffId || proposal.proposed_officer || null);
     const miss = [];
-    if (direct && !filterGroup)    miss.push('เลือกกลุ่มงานที่จะส่งsubjectถึง ผอ.กลุ่ม');
+    if (direct && !filterGroup)    miss.push('เลือกกลุ่มงานที่จะส่งเรื่องถึง ผอ.กลุ่ม');
     if (!direct && !finalOfficer)  miss.push('เลือกเจ้าหน้าที่ผู้รับผิดชอบ');
     if (!noteOk)                   miss.push('ระบุข้อสั่งการอย่างน้อย 3 ตัวอักษร');
     if (miss.length) { setErr('ยังกรอกไม่ครบ — ' + miss.join(' · ')); return; }
@@ -501,8 +501,8 @@ function ApproveProposalModal({ proposal, officers, onClose, onApproved }) {
   // ผู้ช่วย AI — เสนอผู้รับผิดชอบ/ข้อสั่งการ พร้อมเหตุผลประกอบการตัดสินใจ
   const aiFields = [
     { key:'group', label:'กลุ่มงานที่มอบหมาย', options: sysGroups.map(g => g.name) },
-    { key:'staff', label: direct ? 'นิติกรผู้รับผิดชอบ (ไม่บังคับ — เว้นว่างให้ ผอ.กลุ่มเลือก)' : 'เจ้าหน้าที่ผู้รับผิดชอบ', hint:'พิจารณาความเกี่ยวข้องของกลุ่มงานและภาระงาน (จำนวนsubjectในมือ)',
-      options: activeOfficers.map(o => ({ value: String(o.id), label: `${o.name} — ${o.group || o.group_name || 'ไม่ระบุกลุ่ม'}, ${o.load || 0} subjectในมือ${isProposedOff(o) ? ', หัวหน้าธุรการเสนอ' : ''}` })) },
+    { key:'staff', label: direct ? 'นิติกรผู้รับผิดชอบ (ไม่บังคับ — เว้นว่างให้ ผอ.กลุ่มเลือก)' : 'เจ้าหน้าที่ผู้รับผิดชอบ', hint:'พิจารณาความเกี่ยวข้องของกลุ่มงานและภาระงาน (จำนวนเรื่องในมือ)',
+      options: activeOfficers.map(o => ({ value: String(o.id), label: `${o.name} — ${o.group || o.group_name || 'ไม่ระบุกลุ่ม'}, ${o.load || 0} เรื่องในมือ${isProposedOff(o) ? ', หัวหน้าธุรการเสนอ' : ''}` })) },
     { key:'note', label:'ข้อสั่งการของผู้อำนวยการ', hint:'ภาษาราชการ กระชับ เช่น "มอบ ... ดำเนินการตรวจสอบข้อเท็จจริงและรายงานภายใน ... วัน"' },
   ];
   const aiContext = async () => {
@@ -510,7 +510,7 @@ function ApproveProposalModal({ proposal, officers, onClose, onApproved }) {
     return [
       `สำนวน ${proposal.case_id}: ${proposal.case_subject || ''}`,
       c && `ประเภท: ${c.cat || '-'} · ความเร่งด่วน: ${c.priority || '-'} · หน่วยงาน: ${c.agency || '-'} · ช่องทาง: ${c.channel || '-'}`,
-      c && c.detail && `รายละเอียดsubject: ${String(c.detail).slice(0, 3000)}`,
+      c && c.detail && `รายละเอียดเรื่อง: ${String(c.detail).slice(0, 3000)}`,
       grps.length && `กลุ่มงานที่หัวหน้าธุรการเสนอ: ${grps.join(', ')}`,
       pers.length && `บุคลากรที่หัวหน้าธุรการเสนอ: ${pers.join(', ')}`,
       proposal.propose_note && `หมายเหตุจากหัวหน้าธุรการ: ${proposal.propose_note}`,
@@ -621,7 +621,7 @@ function ApproveProposalModal({ proposal, officers, onClose, onApproved }) {
                   <optgroup key={g} label={g}>
                     {list.map(o => (
                       <option key={o.id} value={o.id}>
-                        {o.name}{o.load ? ` (${o.load} subject)` : ''}{isProposedOff(o) ? '  ✓' : ''}
+                        {o.name}{o.load ? ` (${o.load} เรื่อง)` : ''}{isProposedOff(o) ? '  ✓' : ''}
                       </option>
                     ))}
                   </optgroup>
@@ -632,7 +632,7 @@ function ApproveProposalModal({ proposal, officers, onClose, onApproved }) {
 
           {filterGroup && sysGroups.length > 1 && (
             <div style={{marginTop:-4}}>
-              <div style={{fontSize:13,marginBottom:6}}>กลุ่มร่วมดำเนินการ <span className="faint" style={{fontWeight:400}}>(เลือกได้หลายกลุ่ม — ผอ.กลุ่มที่เลือกจะได้รับแจ้งและเห็นsubjectนี้)</span></div>
+              <div style={{fontSize:13,marginBottom:6}}>กลุ่มร่วมดำเนินการ <span className="faint" style={{fontWeight:400}}>(เลือกได้หลายกลุ่ม — ผอ.กลุ่มที่เลือกจะได้รับแจ้งและเห็นเรื่องนี้)</span></div>
               <div style={{display:'flex',flexWrap:'wrap',gap:6}}>
                 {sysGroups.filter(g => g.name !== filterGroup).map(g => {
                   const on = coGroups.includes(g.name);
@@ -647,8 +647,8 @@ function ApproveProposalModal({ proposal, officers, onClose, onApproved }) {
 
           {direct && filterGroup && (
             <div className="faint tiny" style={{marginTop:-6}}>
-              ส่งsubjectถึง <b style={{color:'var(--ink-2)'}}>{selGroup?.leader_name ? `ผอ.กลุ่ม — ${selGroup.leader_name}` : 'ผอ.กลุ่ม'}</b> โดยตรง
-              {staffId ? ' · ผอ.กลุ่มยืนยันหรือเปลี่ยนนิติกรได้ก่อนส่งsubject' : ' · ผอ.กลุ่มเป็นผู้เลือกนิติกร'}
+              ส่งเรื่องถึง <b style={{color:'var(--ink-2)'}}>{selGroup?.leader_name ? `ผอ.กลุ่ม — ${selGroup.leader_name}` : 'ผอ.กลุ่ม'}</b> โดยตรง
+              {staffId ? ' · ผอ.กลุ่มยืนยันหรือเปลี่ยนนิติกรได้ก่อนส่งเรื่อง' : ' · ผอ.กลุ่มเป็นผู้เลือกนิติกร'}
               {selGroup && !selGroup.leader_id && <span style={{color:'var(--danger)'}}> · กลุ่มนี้ยังไม่ได้กำหนดหัวหน้ากลุ่ม</span>}
             </div>
           )}
@@ -667,7 +667,7 @@ function ApproveProposalModal({ proposal, officers, onClose, onApproved }) {
               const cur = activeOfficers.find(o => String(o.id) === String(staffId));
               if (cur && filterGroup && offGroupOf(cur) !== filterGroup) setStaffId('');
             }}/>
-            <span>ส่งกลับไปหาหัวหน้าธุรการ <span className="faint">(ขั้นตอนเดิม — เจ้าหน้าที่ที่มอบหมายเกษียนsubjectเสนอ ผอ.กลุ่มto )</span></span>
+            <span>ส่งกลับไปหาหัวหน้าธุรการ <span className="faint">(ขั้นตอนเดิม — เจ้าหน้าที่ที่มอบหมายเกษียนเรื่องเสนอ ผอ.กลุ่มต่อ)</span></span>
           </label>
 
           {err && <div className="notice notice-err"><Icon name="alert"/><div>{err}</div></div>}
@@ -685,8 +685,8 @@ function ApproveProposalModal({ proposal, officers, onClose, onApproved }) {
   );
 }
 
-/* ---------------- รายการAll subjects ---------------- */
-function CaseListPage({ cases, officers, openCase, title="จัดการsubjectร้องเรียน–ร้องทุกข์", sub="All subjectsในระบบ พร้อมสถานะและการMonitor SLA", lockTrack, defaultStatus="all", top=null }) {
+/* ---------------- รายการเรื่องทั้งหมด ---------------- */
+function CaseListPage({ cases, officers, openCase, title="จัดการเรื่องร้องเรียน–ร้องทุกข์", sub="เรื่องทั้งหมดในระบบ พร้อมสถานะและการติดตาม SLA", lockTrack, defaultStatus="all", top=null }) {
   const [q, setQ]           = useState("");
   const [matchMode, setMatchMode] = useState("any");
   const [scope, setScope]   = useState("all");
@@ -728,8 +728,8 @@ function CaseListPage({ cases, officers, openCase, title="จัดการsubj
     return true;
   });
 
-  const stChips = [["all","ทั้งหมด"],["received","รับsubject"],["screening","คัดกรอง"],["investigating","สอบสวน"],["reporting","รายงานผล"],["closed","finish"]];
-  const scopeOpts = [["all","ทุกฟิลด์"],["subject","subject/หน่วยงาน"],["number","รหัส/เลขรับ"],["officer","ผู้รับผิดชอบ"],["track","สายงาน"]];
+  const stChips = [["all","ทั้งหมด"],["received","รับเรื่อง"],["screening","คัดกรอง"],["investigating","สอบสวน"],["reporting","รายงานผล"],["closed","เสร็จสิ้น"]];
+  const scopeOpts = [["all","ทุกฟิลด์"],["subject","เรื่อง/หน่วยงาน"],["number","รหัส/เลขรับ"],["officer","ผู้รับผิดชอบ"],["track","สายงาน"]];
 
   return (
     <div className="fade-in">
@@ -756,14 +756,14 @@ function CaseListPage({ cases, officers, openCase, title="จัดการsubj
             {grpOpts.map(g => <option key={g} value={g}>{g} ({grpCount(g)})</option>)}
             <option value="__none__">ยังไม่ได้มอบหมายกลุ่ม ({grpCount("__none__")})</option>
           </select>
-          <select className="input" value={src} onChange={e=>setSrc(e.target.value)} title="ช่องทางที่รับsubject">
+          <select className="input" value={src} onChange={e=>setSrc(e.target.value)} title="ช่องทางที่รับเรื่อง">
             {CASE_SOURCE_OPTS.map(([v,l]) => <option key={v} value={v}>{l} ({v==="all" ? cases.length : cases.filter(c=>caseSource(c)===v).length})</option>)}
           </select>
           {!lockTrack &&
             <select className="input" value={track} onChange={e=>setTrack(e.target.value)} title="สายงาน">
               {[["all","ทุกสายงาน"],["discipline","ด้านวินัย"],["legal","ด้านกฎหมาย"],["general","บริหารงานทั่วไป"]].map(([v,l])=><option key={v} value={v}>{l}</option>)}
             </select>}
-          <span className="fbar-meta">{list.length} / {cases.length} subject</span>
+          <span className="fbar-meta">{list.length} / {cases.length} เรื่อง</span>
           {(q || status!=="all" || grp!=="all" || src!=="all" || (!lockTrack && track!=="all")) &&
             <button className="btn btn-ghost btn-sm" onClick={()=>{ setQ(""); setStatus("all"); setGrp("all"); setSrc("all"); if (!lockTrack) setTrack("all"); }}>ล้าง</button>}
         </div>
@@ -778,7 +778,7 @@ function CaseListPage({ cases, officers, openCase, title="จัดการsubj
       <div className="card">
         <div className="table-wrap">
           <table className="tbl">
-            <thead><tr><th>รหัส / เลขรับ</th><th>subject</th><th>สายงาน / หมวด</th><th>ผู้รับผิดชอบ</th><th>สถานะ</th><th>SLA</th><th>ครบกำหนด</th></tr></thead>
+            <thead><tr><th>รหัส / เลขรับ</th><th>เรื่อง</th><th>สายงาน / หมวด</th><th>ผู้รับผิดชอบ</th><th>สถานะ</th><th>SLA</th><th>ครบกำหนด</th></tr></thead>
             <tbody>
               {list.map(c=>{
                 const o = officerById(officers, c.assignee);
@@ -809,16 +809,16 @@ function CaseListPage({ cases, officers, openCase, title="จัดการsubj
             </tbody>
           </table>
         </div>
-        {list.length===0 && <div className="card-pad muted" style={{textAlign:"center"}}>ไม่พบsubjectที่ตรงกับเงื่อนไข</div>}
+        {list.length===0 && <div className="card-pad muted" style={{textAlign:"center"}}>ไม่พบเรื่องที่ตรงกับเงื่อนไข</div>}
       </div>
     </div>
   );
 }
 
-/* ---- subjectที่ผ่านมือฉัน — ทุกsubjectที่เคยส่งถึง/ดำเนินการโดยผู้ใช้ รวมsubjectที่ถูกตีกลับ ยกเลิก หรือโอนให้ผู้อื่นแล้ว ---- */
+/* ---- เรื่องที่ผ่านมือฉัน — ทุกเรื่องที่เคยส่งถึง/ดำเนินการโดยผู้ใช้ รวมเรื่องที่ถูกตีกลับ ยกเลิก หรือโอนให้ผู้อื่นแล้ว ---- */
 const INVOLVE_LABEL = {
   created:'ลงทะเบียน/นำเข้า', notified:'ได้รับแจ้ง/ส่งถึง', proposed:'เกษียนเสนอ', reviewed:'พิจารณา/สั่งการ',
-  proposed_to:'ถูกเสนอชื่อ', task:'งานในขั้นตอน', acted:'ดำเนินการในsubject', current:'ผู้รับผิดชอบปัจจุบัน',
+  proposed_to:'ถูกเสนอชื่อ', task:'งานในขั้นตอน', acted:'ดำเนินการในเรื่อง', current:'ผู้รับผิดชอบปัจจุบัน',
 };
 function MyCaseHistoryPage({ openCase }) {
   const [rows, setRows] = useState(null);
@@ -837,11 +837,11 @@ function MyCaseHistoryPage({ openCase }) {
   const fmtAt = (s) => s ? thDate(String(s).slice(0, 10)) + ' ' + String(s).slice(11, 16) : '—';
   return (
     <div className="fade-in">
-      <PageHead title="subjectที่ผ่านมือฉัน" sub="ติดตามทุกsubjectที่เคยส่งถึงหรือผ่านการดำเนินการของท่าน — รวมsubjectที่ถูกตีกลับ ยกเลิก หรือส่งto ให้ผู้อื่นแล้ว"/>
+      <PageHead title="เรื่องที่ผ่านมือฉัน" sub="ติดตามทุกเรื่องที่เคยส่งถึงหรือผ่านการดำเนินการของท่าน — รวมเรื่องที่ถูกตีกลับ ยกเลิก หรือส่งต่อให้ผู้อื่นแล้ว"/>
       <div className="card">
         <div className="card-pad vcenter" style={{gap:10,flexWrap:'wrap',borderBottom:'1px solid var(--line)'}}>
           <div className="seg">
-            {[['all','ทั้งหมด'],['mine','ยังรับผิดชอบอยู่'],['passed','ส่งto /ตีกลับแล้ว'],['ended','ปิด/ยกเลิกแล้ว']].map(([k, l]) => (
+            {[['all','ทั้งหมด'],['mine','ยังรับผิดชอบอยู่'],['passed','ส่งต่อ/ตีกลับแล้ว'],['ended','ปิด/ยกเลิกแล้ว']].map(([k, l]) => (
               <button key={k} className={mode === k ? 'active' : ''} onClick={() => setMode(k)}>{l} <span className="faint tnum">({cnt(k)})</span></button>
             ))}
           </div>
@@ -851,7 +851,7 @@ function MyCaseHistoryPage({ openCase }) {
         {rows === null ? <SkeletonRows rows={6}/> : (
           <div className="table-wrap">
             <table className="tbl">
-              <thead><tr><th>subject</th><th>สถานะปัจจุบัน</th><th>ความเกี่ยวข้องของท่าน</th><th>ล่าสุด</th></tr></thead>
+              <thead><tr><th>เรื่อง</th><th>สถานะปัจจุบัน</th><th>ความเกี่ยวข้องของท่าน</th><th>ล่าสุด</th></tr></thead>
               <tbody>
                 {list.map(c => (
                   <tr key={c.id} onClick={() => openCase(c.id)} style={{cursor:'pointer'}}>
@@ -867,10 +867,10 @@ function MyCaseHistoryPage({ openCase }) {
                       <span className="status-icons">
                         <StatusBadge s={c.status}/>
                         {c.still_mine
-                          ? <IconTip ic="user" tone="ok" label="ท่านรับผิดชอบอยู่" desc="subjectนี้อยู่ในความรับผิดชอบของท่านขณะนี้"/>
+                          ? <IconTip ic="user" tone="ok" label="ท่านรับผิดชอบอยู่" desc="เรื่องนี้อยู่ในความรับผิดชอบของท่านขณะนี้"/>
                           : ended(c)
-                            ? <IconTip ic="check" tone="neutral" label="สิ้นสุดแล้ว" desc="subjectนี้ดำเนินการสิ้นสุดแล้ว"/>
-                            : <IconTip ic="forward" tone="neutral" label="อยู่ที่ผู้อื่น" desc="ส่งto ไปยังผู้อื่นแล้ว ท่านไม่ได้รับผิดชอบอยู่"/>}
+                            ? <IconTip ic="check" tone="neutral" label="สิ้นสุดแล้ว" desc="เรื่องนี้ดำเนินการสิ้นสุดแล้ว"/>
+                            : <IconTip ic="forward" tone="neutral" label="อยู่ที่ผู้อื่น" desc="ส่งต่อไปยังผู้อื่นแล้ว ท่านไม่ได้รับผิดชอบอยู่"/>}
                       </span>
                     </td>
                     <td className="tiny">{(c.involved_kinds || []).filter(k => k !== 'current').map(k => INVOLVE_LABEL[k] || k).join(' · ') || '—'}</td>
@@ -879,7 +879,7 @@ function MyCaseHistoryPage({ openCase }) {
                 ))}
               </tbody>
             </table>
-            {list.length === 0 && <div className="card-pad muted" style={{textAlign:'center'}}>{rows.length ? 'ไม่พบsubjectที่ตรงกับเงื่อนไข' : 'ยังไม่มีsubjectที่ผ่านมือท่าน'}</div>}
+            {list.length === 0 && <div className="card-pad muted" style={{textAlign:'center'}}>{rows.length ? 'ไม่พบเรื่องที่ตรงกับเงื่อนไข' : 'ยังไม่มีเรื่องที่ผ่านมือท่าน'}</div>}
           </div>
         )}
       </div>
@@ -906,7 +906,7 @@ function PdfModal({ url, filename, onClose }) {
         position:'fixed', inset:0, background:'#1a0a0e',
         zIndex:10050, display:'flex', flexDirection:'column',
       }}>
-        {/* toolbar — fixed ที่ระดับเดียวกับ modal แto ยู่บนสุด */}
+        {/* toolbar — fixed ที่ระดับเดียวกับ modal แต่อยู่บนสุด */}
         <div style={{
           display:'flex', alignItems:'center', gap:12, flexShrink:0,
           padding:'10px 16px', background:'#2d1217',
@@ -946,7 +946,7 @@ function PdfModal({ url, filename, onClose }) {
   );
 }
 
-/* ---- modal ยืนยันการfinishขั้นตอน (ต้องมี note หรือ PDF) ---- */
+/* ---- modal ยืนยันการเสร็จสิ้นขั้นตอน (ต้องมี note หรือ PDF) ---- */
 function StepDoneModal({ step, onConfirm, onClose }) {
   const [note,    setNote]    = React.useState('');
   const [file,    setFile]    = React.useState(null);
@@ -1012,7 +1012,7 @@ function StepDoneModal({ step, onConfirm, onClose }) {
             <textarea
               className="input"
               rows={4}
-              placeholder="พิมพ์สรุปผลการดำเนินการ เช่น รับsubjectแล้ว ส่งto ให้ผู้รับผิดชอบ ..."
+              placeholder="พิมพ์สรุปผลการดำเนินการ เช่น รับเรื่องแล้ว ส่งต่อให้ผู้รับผิดชอบ ..."
               value={note}
               onChange={e=>{ setNote(e.target.value); setErr(''); }}
               style={{width:'100%',resize:'vertical',fontSize:13}}
@@ -1050,7 +1050,7 @@ function StepDoneModal({ step, onConfirm, onClose }) {
           <div style={{display:'flex',gap:8,justifyContent:'flex-end',paddingTop:4}}>
             <button type="button" className="btn btn-ghost btn-sm" onClick={onClose} disabled={busy}>ยกเลิก</button>
             <button type="submit" className="btn btn-primary btn-sm" disabled={busy}>
-              {busy ? '…กำลังบันทึก' : '✓ ยืนยันfinish'}
+              {busy ? '…กำลังบันทึก' : '✓ ยืนยันเสร็จสิ้น'}
             </button>
           </div>
         </form>
@@ -1077,7 +1077,7 @@ function CaseMemosTab({ caseId, refresh }) {
     const mm = String(d.getMinutes()).padStart(2,'0');
     return `${date} ${hh}:${mm} น.`;
   }
-  const kindColor = (k) => k==='รับsubjectเข้าระบบ' ? 'var(--info)'
+  const kindColor = (k) => k==='รับเรื่องเข้าระบบ' ? 'var(--info)'
     : (k==='ข้อสั่งการ ผอ.สำนัก' || k==='ข้อสั่งการ ผอ.กลุ่ม') ? 'var(--ok)' : 'var(--maroon)';
 
   if (err) return <div className="notice notice-danger"><Icon name="alert"/><div>{err}</div></div>;
@@ -1086,7 +1086,7 @@ function CaseMemosTab({ caseId, refresh }) {
 
   return (
     <div>
-      <h3 style={{fontSize:15,marginBottom:14}}>การเกษียนsubject <span className="faint sm">({memos.length} รายการ)</span></h3>
+      <h3 style={{fontSize:15,marginBottom:14}}>การเกษียนเรื่อง <span className="faint sm">({memos.length} รายการ)</span></h3>
       <div style={{display:'flex',flexDirection:'column'}}>
         {memos.map((m,i) => {
           const last = i === memos.length-1;
@@ -1122,7 +1122,7 @@ function CaseMemosTab({ caseId, refresh }) {
 }
 
 /* ---------------- CaseTimeline — เส้นเวลาการดำเนินการ ---------------- */
-/* ── ปรับ SLA เฉพาะsubject (ค่าเริ่มต้นมาจากการตั้งค่า SLA ของระบบ) ── */
+/* ── ปรับ SLA เฉพาะเรื่อง (ค่าเริ่มต้นมาจากการตั้งค่า SLA ของระบบ) ── */
 function CaseSlaModal({ c, cap = false, onClose, onSaved }) {
   const steps = c.steps || [];
   const [vals, setVals] = useState(() => {
@@ -1151,17 +1151,17 @@ function CaseSlaModal({ c, cap = false, onClose, onSaved }) {
     <div className="overlay">
       <div className="modal" style={{maxWidth:620}}>
         <div className="modal-h">
-          <h3 className="vcenter" style={{gap:8,margin:0,fontSize:17}}><Icon name="clock" style={{width:18,height:18,color:'var(--maroon)'}}/> ปรับ SLA ของsubject {c.id}</h3>
+          <h3 className="vcenter" style={{gap:8,margin:0,fontSize:17}}><Icon name="clock" style={{width:18,height:18,color:'var(--maroon)'}}/> ปรับ SLA ของเรื่อง {c.id}</h3>
           <button className="icon-btn" disabled={busy} onClick={onClose}><Icon name="x"/></button>
         </div>
         <div className="modal-b" style={{display:'flex',flexDirection:'column',gap:12}}>
           <div className="notice notice-info"><Icon name="info"/><div className="sm">
-            ปกติsubjectจะใช้ค่า SLA จาก "ตั้งค่า SLA" ของระบบ — ปรับเฉพาะsubjectนี้ได้ที่นี่ (ไม่กระทบsubjectอื่น)
+            ปกติเรื่องจะใช้ค่า SLA จาก "ตั้งค่า SLA" ของระบบ — ปรับเฉพาะเรื่องนี้ได้ที่นี่ (ไม่กระทบเรื่องอื่น)
             {cap && <><b>ปรับได้ไม่เกินค่าของระบบ</b> · </>}กด <b>คืนค่าระบบ</b> เพื่อกลับไปใช้ค่าเริ่มต้น · การปรับทุกครั้งบันทึกใน audit log
           </div></div>
           {err && <div className="notice notice-err"><Icon name="alert"/><div>{err}</div></div>}
           <table className="tbl" style={{fontSize:13.5}}>
-            <thead><tr><th>ขั้นตอน</th><th style={{width:90,textAlign:'center'}}>ค่าระบบ</th><th style={{width:130,textAlign:'center'}}>subjectนี้ (วัน)</th><th style={{width:40}}></th></tr></thead>
+            <thead><tr><th>ขั้นตอน</th><th style={{width:90,textAlign:'center'}}>ค่าระบบ</th><th style={{width:130,textAlign:'center'}}>เรื่องนี้ (วัน)</th><th style={{width:40}}></th></tr></thead>
             <tbody>{steps.map(s => {
               const def = s.days_default ?? s.days_allowed;
               const diff = num(s.step_key) !== def;
@@ -1201,12 +1201,12 @@ function stepPersonName(label, pp) {
   if (/ผอ\.?\s*กลุ่ม|ผู้อำนวยการกลุ่ม|หัวหน้ากลุ่ม/.test(l)) return pp.group_leader || null;
   if (/นิติกร|ตรวจข้อเท็จจริง|สอบสวน/.test(l)) return pp.lawyer || null;
   if (/หัวหน้าธุรการ/.test(l)) return pp.head_secretary || null;
-  if (/^รับsubject/.test(l)) return pp.head_secretary || null;
+  if (/^รับเรื่อง/.test(l)) return pp.head_secretary || null;
   return null;
 }
 
 function CaseTimeline({ steps = [], onRefresh, canEdit, canEditStep, role, people }) {
-  // canEditStep(step_key) → bool to ขั้น; ถ้าไม่ส่งมา ใช้ canEdit รวม
+  // canEditStep(step_key) → bool ต่อขั้น; ถ้าไม่ส่งมา ใช้ canEdit รวม
   const canDo = (stepKey) => canEditStep ? canEditStep(stepKey) : !!canEdit;
   const isDirAdmin = role === 'dir_admin' || role === 'admin';
   const [busy,      setBusy]      = React.useState(null);
@@ -1386,7 +1386,7 @@ function CaseTimeline({ steps = [], onRefresh, canEdit, canEditStep, role, peopl
                 <div className="vcenter" style={{gap:6}}>
                   {/* กรอบเวลา */}
                   <span style={{fontSize:11,color:s.days_custom?'var(--maroon)':'var(--ink-3)',fontWeight:s.days_custom?700:400}}
-                    title={s.days_custom ? `ปรับเฉพาะsubject (ค่าระบบ ${s.days_default} วัน)` : 'ค่าเริ่มต้นของระบบ'}>
+                    title={s.days_custom ? `ปรับเฉพาะเรื่อง (ค่าระบบ ${s.days_default} วัน)` : 'ค่าเริ่มต้นของระบบ'}>
                     {s.days_allowed} วัน{s.days_custom ? ' *' : ''}
                   </span>
 
@@ -1455,7 +1455,7 @@ function CaseTimeline({ steps = [], onRefresh, canEdit, canEditStep, role, peopl
                 </div>
               )}
 
-              {/* ปุ่ม + inline date (สิทธิ์to ขั้นตอน) */}
+              {/* ปุ่ม + inline date (สิทธิ์ต่อขั้นตอน) */}
               {canDo(s.step_key) && (() => {
                 // ขั้นก่อนหน้าต้องเสร็จก่อนจึงเริ่มได้ — ยกเว้น dir_admin ออกคำสั่ง (order) ข้ามได้
                 const prevDone = i === 0 || steps[i-1].ev_status === 'done';
@@ -1488,7 +1488,7 @@ function CaseTimeline({ steps = [], onRefresh, canEdit, canEditStep, role, peopl
                     <button className="btn btn-sm btn-ghost"
                       style={{fontSize:11,padding:'2px 8px',color:(s.step_key==='order'||s.step_key==='ga_order')?'var(--danger)':undefined}}
                       disabled={!!busy} onClick={()=>markStatus(s,'active')}>
-                      {(s.step_key==='order'||s.step_key==='ga_order') ? '↩ ยกเลิกคำสั่ง' : '↩ Back'}
+                      {(s.step_key==='order'||s.step_key==='ga_order') ? '↩ ยกเลิกคำสั่ง' : '↩ ย้อนกลับ'}
                     </button>
                   )}
                   {/* บันทึกวันเริ่มย้อนหลัง */}
@@ -1605,11 +1605,11 @@ function DeleteCaseModal({ c, onDeleted, onClose }) {
         </div>
         <div style={{padding:'20px 24px',display:'flex',flexDirection:'column',gap:14}}>
           <div style={{background:'rgba(200,30,30,.08)',border:'1px solid rgba(200,30,30,.25)',borderRadius:8,padding:'12px 14px',fontSize:14,lineHeight:1.6}}>
-            <b>คำเตือน:</b> การลบสำนวนไม่สามารถBackได้ ข้อมูล ไทม์ไลน์ และไฟล์แนบทั้งหมดจะถูกลบถาวร
+            <b>คำเตือน:</b> การลบสำนวนไม่สามารถย้อนกลับได้ ข้อมูล ไทม์ไลน์ และไฟล์แนบทั้งหมดจะถูกลบถาวร
           </div>
           <div style={{fontSize:14}}>
             <div style={{marginBottom:4}}>สำนวน: <b>{c.id}</b></div>
-            <div style={{marginBottom:14}}>subject: <span className="muted">{c.subject}</span></div>
+            <div style={{marginBottom:14}}>เรื่อง: <span className="muted">{c.subject}</span></div>
             <label style={{display:'block',marginBottom:6,fontWeight:500}}>
               พิมพ์ <b style={{color:'var(--danger)'}}>{confirmTarget}</b> เพื่อยืนยัน
             </label>
@@ -1646,7 +1646,7 @@ function CirculateCaseModal({ c, onClose, onDone }) {
   };
   const rows = [
     ['รหัสสำนวน', <b className="code">{c.id}</b>],
-    ['หัวข้อsubject', <b>{c.subject}</b>],
+    ['หัวข้อเรื่อง', <b>{c.subject}</b>],
     ['ช่องทาง / หน่วยงานที่ส่ง', c.channel || '—'],
     ['หน่วยงานที่เกี่ยวข้อง', c.agency || '—'],
     ['ระดับความเร่งด่วน', c.priority || 'ปกติ'],
@@ -1659,15 +1659,15 @@ function CirculateCaseModal({ c, onClose, onDone }) {
       <div className="modal" style={{maxWidth:620}}>
         <div className="modal-h">
           <div className="vcenter" style={{gap:8}}><Icon name="send" style={{width:18,height:18,color:'var(--maroon)'}}/>
-            <h3 style={{fontSize:17}}>{result ? 'เวียนหนังสือเรียบร้อย' : 'ยืนยันเวียนหนังสือsubjectนี้'}</h3></div>
+            <h3 style={{fontSize:17}}>{result ? 'เวียนหนังสือเรียบร้อย' : 'ยืนยันเวียนหนังสือเรื่องนี้'}</h3></div>
           <button className="icon-btn" disabled={busy} onClick={result ? () => onDone(result) : onClose}><Icon name="x"/></button>
         </div>
         <div className="modal-b" style={{display:'flex',flexDirection:'column',gap:14}}>
           {result ? (
-            <div className="notice notice-ok"><Icon name="checkCircle"/><div>แจ้งเตือนผู้ใช้ {result.notified} คนแล้ว · ทุกคนเปิดดูsubjectนี้ได้ที่เมนู "หนังสือเวียน"</div></div>
+            <div className="notice notice-ok"><Icon name="checkCircle"/><div>แจ้งเตือนผู้ใช้ {result.notified} คนแล้ว · ทุกคนเปิดดูเรื่องนี้ได้ที่เมนู "หนังสือเวียน"</div></div>
           ) : <>
-            <div className="notice notice-warn"><Icon name="send"/><div>ระบบจะส่งแจ้งเตือนถึง<b>ผู้ใช้ทุกคน</b> และทุกคนเปิดดูรายละเอียดและไฟล์แนบของsubjectนี้ได้ · เวียนได้ครั้งเดียวto subject</div></div>
-            {secret && <div className="notice notice-err"><Icon name="lock"/><div>subjectนี้เป็นชั้น<b>{(CLASS[c.cls] || CLASS.public).l}</b> — การเวียนจะเปิดเผยให้ผู้ใช้ทุกคนเห็น กรุณาตรวจสอบก่อนยืนยัน</div></div>}
+            <div className="notice notice-warn"><Icon name="send"/><div>ระบบจะส่งแจ้งเตือนถึง<b>ผู้ใช้ทุกคน</b> และทุกคนเปิดดูรายละเอียดและไฟล์แนบของเรื่องนี้ได้ · เวียนได้ครั้งเดียวต่อเรื่อง</div></div>
+            {secret && <div className="notice notice-err"><Icon name="lock"/><div>เรื่องนี้เป็นชั้น<b>{(CLASS[c.cls] || CLASS.public).l}</b> — การเวียนจะเปิดเผยให้ผู้ใช้ทุกคนเห็น กรุณาตรวจสอบก่อนยืนยัน</div></div>}
             <table className="table" style={{fontSize:14}}><tbody>
               {rows.map(([k, v]) => <tr key={k}><td className="muted" style={{width:'36%',verticalAlign:'top'}}>{k}</td><td style={{wordBreak:'break-word'}}>{v}</td></tr>)}
             </tbody></table>
@@ -1718,19 +1718,19 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
   const [hsReopenOpen, setHsReopenOpen] = useState(false);
   const [sendLetterOpen, setSendLetterOpen] = useState(false);
   const [approveOpen, setApproveOpen] = useState(false);
-  const [caseProposal, setCaseProposal] = useState(null); // ข้อเสนอรอพิจารณาของsubjectนี้ (dir_admin)
+  const [caseProposal, setCaseProposal] = useState(null); // ข้อเสนอรอพิจารณาของเรื่องนี้ (dir_admin)
   const [pdfModal, setPdfModal] = useState(null); // {url, filename}
   const [signFile, setSignFile] = useState(null);  // ลงนามในไฟล์ (ทดลอง) — {...file, _step} เมื่อลงนามตามคำขอ
-  const [signReq, setSignReq] = useState(null);    // ขอให้ลงนามto กันหลายคน (ทดลอง — ระยะ 2)
+  const [signReq, setSignReq] = useState(null);    // ขอให้ลงนามต่อกันหลายคน (ทดลอง — ระยะ 2)
   const [signReqKey, setSignReqKey] = useState(0);
-  const [splitBusy, setSplitBusy] = useState(false); // แยกsubjectย่อยของกลุ่มร่วมดำเนินการ
+  const [splitBusy, setSplitBusy] = useState(false); // แยกเรื่องย่อยของกลุ่มร่วมดำเนินการ
   const [bossMode, setBossMode] = useState(null);   // ผอ.สำนัก: 'external' | 'return'
   const [extAct, setExtAct] = useState(null);       // หัวหน้าธุรการ: 'dispatch' | 'sign' | 'return'
   const [memosVersion, setMemosVersion] = useState(0); // bump เพื่อให้แท็บการเกษียน refetch
   const bumpMemos = () => setMemosVersion(v => v + 1);
   const [loading, setLoading] = useState(!c || !(c.events));
 
-  // ดึงข้อเสนอรอพิจารณาของsubjectนี้ (สำหรับ ผอ.สำนัก อนุมัติ/แก้ไข)
+  // ดึงข้อเสนอรอพิจารณาของเรื่องนี้ (สำหรับ ผอ.สำนัก อนุมัติ/แก้ไข)
   useEffect(() => {
     if (role === 'dir_admin' || role === 'admin') {
       api.getAssignProposals(cid).then(rows => setCaseProposal((rows && rows[0]) || null)).catch(() => setCaseProposal(null));
@@ -1749,11 +1749,11 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
   const o = officerById(officers, c.assignee);
   const canAssign = role==="officer" || isDirLegal(role) || role==="dir_admin" || role==="admin";
   const isHeadSec = role==="head_secretary";
-  // ผู้ดูเป็นนิติกรผู้ดำเนินการของsubjectนี้หรือไม่ → ไม่มีอำนาจมอบหมายนิติกรคนอื่น
+  // ผู้ดูเป็นนิติกรผู้ดำเนินการของเรื่องนี้หรือไม่ → ไม่มีอำนาจมอบหมายนิติกรคนอื่น
   const myOid          = currentUser?.officer_id ? String(currentUser.officer_id) : null;
   const viewerIsLawyer = myOid && myOid === String(c.lawyer);
   const viewerIsClerk  = myOid && myOid === String(c.assignee);
-  // สายงานของsubject: general = กลุ่มบริหารทั่วไป (หัวหน้ากลุ่ม = หัวหน้าธุรการ ไม่เกี่ยวข้องกับนิติกร)
+  // สายงานของเรื่อง: general = กลุ่มบริหารทั่วไป (หัวหน้ากลุ่ม = หัวหน้าธุรการ ไม่เกี่ยวข้องกับนิติกร)
   const isGeneral    = c.work_track === 'general';
   const kAssign      = isGeneral ? 'ga_assign'       : 'assign';
   const kInvestigate = isGeneral ? 'ga_execute'      : 'investigate';
@@ -1761,12 +1761,12 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
   const kOrder       = isGeneral ? 'ga_order'        : 'order';
   const leadTitle    = isGeneral ? 'หัวหน้าธุรการ'      : 'ผอ.กลุ่ม';
   const workerTitle  = isGeneral ? 'เจ้าหน้าที่ธุรการ'   : 'นิติกร';
-  // หัวหน้ากลุ่มของสายsubjectนี้ (สาย general = head_secretary ทำหน้าที่แทน ผอ.กลุ่ม)
-  // ผอ.กลุ่มที่ผูกกลุ่มแล้ว จัดการได้เฉพาะsubjectของกลุ่มตน (กลุ่มร่วมดำเนินการ → ใช้subjectย่อยของกลุ่มตน)
+  // หัวหน้ากลุ่มของสายเรื่องนี้ (สาย general = head_secretary ทำหน้าที่แทน ผอ.กลุ่ม)
+  // ผอ.กลุ่มที่ผูกกลุ่มแล้ว จัดการได้เฉพาะเรื่องของกลุ่มตน (กลุ่มร่วมดำเนินการ → ใช้เรื่องย่อยของกลุ่มตน)
   const myLeadGroups = (currentUser?.leader_groups || []).map(g => g.name);
   const isGroupLead  = role==="admin" || (isGeneral && role==="head_secretary")
     || (isDirLegal(role) && (!myLeadGroups.length || myLeadGroups.includes(c.assigned_group)));
-  // กลุ่มร่วมดำเนินการที่ผู้ใช้เป็น ผอ.กลุ่ม (ไม่ใช่กลุ่มหลักของsubjectนี้)
+  // กลุ่มร่วมดำเนินการที่ผู้ใช้เป็น ผอ.กลุ่ม (ไม่ใช่กลุ่มหลักของเรื่องนี้)
   const myCoGroups   = c.parent_case_id ? [] : (c.co_groups || []).filter(g => myLeadGroups.includes(g) && g !== c.assigned_group);
   const childOf      = (g) => (c.children || []).find(k => k.assigned_group === g);
   const doCoSplit = async (g) => {
@@ -1800,16 +1800,16 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
   const _doneSteps  = (c.steps||[]).filter(s=>s.ev_status==='done').length;
   const slaProgress = c.status==='closed' ? 100 : (_totalSteps ? Math.round(_doneSteps/_totalSteps*100) : (c.progress||0));
 
-  // สิทธิ์กดปุ่ม เริ่ม/เสร็จแล้ว to ขั้นตอน SLA
+  // สิทธิ์กดปุ่ม เริ่ม/เสร็จแล้ว ต่อขั้นตอน SLA
   const canEditStep = (stepKey) => {
     if (role === 'admin') return true; // admin จัดการได้ทุกขั้น
-    // subjectปิดแล้ว (dir_admin ออกคำสั่งfinish) → ล็อกการแก้ไข
+    // เรื่องปิดแล้ว (dir_admin ออกคำสั่งเสร็จสิ้น) → ล็อกการแก้ไข
     // เฉพาะ dir_admin เท่านั้นที่ยกเลิกคำสั่ง (order) เพื่อเปิดให้แก้ไขใหม่ได้
     if (c.status === 'closed') {
       return role === 'dir_admin' && (stepKey === 'order' || stepKey === 'ga_order');
     }
     switch (stepKey) {
-      case 'receive':       // รับsubject
+      case 'receive':       // รับเรื่อง
       case 'propose_dir':   // เสนอ ผอ.สำนัก
         return role === 'head_secretary';
       case 'assign':        // มอบหมายนิติกร
@@ -1845,18 +1845,18 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
           <h1 style={{fontSize:22,lineHeight:1.45}}>{c.subject}</h1>
           {c.origin_case_id && <div className="vcenter" style={{gap:6,marginTop:8,padding:'6px 12px',background:'var(--surface-2)',borderRadius:8,fontSize:13,display:'inline-flex'}}>
             <Icon name="flag" style={{width:14,height:14,color:'var(--maroon)'}}/>
-            <span>subjectสืบเนื่องจาก <span className="code" style={{cursor:'pointer',color:'var(--maroon)'}} onClick={()=>onOpenCase && onOpenCase(c.origin_case_id)}>{c.origin_case_id}</span>{c.origin_subject ? ` — ${c.origin_subject}` : ''} (ดำเนินการเสร็จแล้ว)</span>
+            <span>เรื่องสืบเนื่องจาก <span className="code" style={{cursor:'pointer',color:'var(--maroon)'}} onClick={()=>onOpenCase && onOpenCase(c.origin_case_id)}>{c.origin_case_id}</span>{c.origin_subject ? ` — ${c.origin_subject}` : ''} (ดำเนินการเสร็จแล้ว)</span>
           </div>}
           {c.parent_case_id && <div className="vcenter" style={{gap:6,marginTop:8,padding:'6px 12px',background:'var(--surface-2)',borderRadius:8,fontSize:13,display:'inline-flex',flexWrap:'wrap'}}>
             <Icon name="users" style={{width:14,height:14,color:'var(--maroon)'}}/>
-            <span>subjectของกลุ่มร่วมดำเนินการ — แยกจากsubjectหลัก <span className="code" style={{cursor:'pointer',color:'var(--maroon)'}} onClick={()=>onOpenCase && onOpenCase(c.parent_case_id)}>{c.parent_case_id}</span>{c.parent_group ? ` (กลุ่มหลัก: ${c.parent_group})` : ''} · ดำเนินการแยกเป็นอิสระ รายงานตรงถึง ผอ.สำนัก</span>
+            <span>เรื่องของกลุ่มร่วมดำเนินการ — แยกจากเรื่องหลัก <span className="code" style={{cursor:'pointer',color:'var(--maroon)'}} onClick={()=>onOpenCase && onOpenCase(c.parent_case_id)}>{c.parent_case_id}</span>{c.parent_group ? ` (กลุ่มหลัก: ${c.parent_group})` : ''} · ดำเนินการแยกเป็นอิสระ รายงานตรงถึง ผอ.สำนัก</span>
           </div>}
           {myCoGroups.map(g => { const k = childOf(g); return (
             <div key={g} className="vcenter between" style={{gap:10,marginTop:8,padding:'8px 12px',background:'var(--info-soft, var(--surface-2))',border:'1px solid var(--line)',borderRadius:8,fontSize:13,flexWrap:'wrap'}}>
               <span className="vcenter" style={{gap:6}}><Icon name="users" style={{width:14,height:14,color:'var(--maroon)'}}/>
-                กลุ่มของท่าน (<b>{g}</b>) เป็นกลุ่มร่วมดำเนินการ — มอบหมายนิติกรและรายงานผลจากsubjectของกลุ่มท่านเอง</span>
-              {k ? <button className="btn btn-primary btn-sm" onClick={()=>onOpenCase && onOpenCase(k.id)}>เClose subjectของกลุ่ม ({k.id})</button>
-                 : <button className="btn btn-primary btn-sm" disabled={splitBusy} onClick={()=>doCoSplit(g)}>{splitBusy ? 'กำลังสร้าง…' : 'แยกเป็นsubjectของกลุ่ม'}</button>}
+                กลุ่มของท่าน (<b>{g}</b>) เป็นกลุ่มร่วมดำเนินการ — มอบหมายนิติกรและรายงานผลจากเรื่องของกลุ่มท่านเอง</span>
+              {k ? <button className="btn btn-primary btn-sm" onClick={()=>onOpenCase && onOpenCase(k.id)}>เปิดเรื่องของกลุ่ม ({k.id})</button>
+                 : <button className="btn btn-primary btn-sm" disabled={splitBusy} onClick={()=>doCoSplit(g)}>{splitBusy ? 'กำลังสร้าง…' : 'แยกเป็นเรื่องของกลุ่ม'}</button>}
             </div>); })}
           <div className="vcenter" style={{gap:8,marginTop:16,flexWrap:"wrap"}}>
             <PriBadge p={c.priority} full/>
@@ -1874,9 +1874,9 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
             </button>);
           })()}
           {c.circular_id
-            ? <span className="badge badge-ok" title="เวียนหนังสือsubjectนี้แล้ว — ผู้ใช้ทุกคนเปิดดูได้ที่เมนูหนังสือเวียน"><Icon name="send" style={{width:12,height:12}}/> เวียนหนังสือแล้ว</span>
-            : <button className="btn btn-outline" onClick={()=>setShowCirculate(true)} title="แจ้งเตือนผู้ใช้ทุกคนให้เข้ามาดูsubjectนี้">
-                <Icon name="send" style={{width:15,height:15}}/> เวียนหนังสือsubjectนี้
+            ? <span className="badge badge-ok" title="เวียนหนังสือเรื่องนี้แล้ว — ผู้ใช้ทุกคนเปิดดูได้ที่เมนูหนังสือเวียน"><Icon name="send" style={{width:12,height:12}}/> เวียนหนังสือแล้ว</span>
+            : <button className="btn btn-outline" onClick={()=>setShowCirculate(true)} title="แจ้งเตือนผู้ใช้ทุกคนให้เข้ามาดูเรื่องนี้">
+                <Icon name="send" style={{width:15,height:15}}/> เวียนหนังสือเรื่องนี้
               </button>}
           {role==="admin" &&
             <button className="btn btn-outline" style={{color:'var(--danger)',borderColor:'var(--danger)'}}
@@ -1896,14 +1896,14 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
             {tab==="memos" && <CaseMemosTab caseId={c.id} refresh={memosVersion}/>}
             {tab==="tasks" && <CaseTasksTab caseId={c.id} caseAssignee={c.assignee} officers={officers} currentUser={currentUser} role={role}/>}
             {tab==="info" && <>
-              <h3 style={{fontSize:15,marginBottom:10}}>เนื้อหาsubject</h3>
+              <h3 style={{fontSize:15,marginBottom:10}}>เนื้อหาเรื่อง</h3>
               <p className="muted" style={{lineHeight:1.7,fontSize:14.5}}>{c.detail}</p>
               <hr className="hr" style={{margin:"20px 0"}}/>
               <dl className="kv">
                 {c.orig_doc_no && <><dt>เลขหนังสือเดิม</dt><dd className="tnum">{c.orig_doc_no}</dd></>}
                 <dt>หน่วยงานเกี่ยวข้อง</dt><dd>{c.agency}</dd>
-                <dt>ช่องทางรับsubject</dt><dd>{c.channel}</dd>
-                <dt>วันที่รับsubject</dt><dd className="tnum">{thDate(c.received)}</dd>
+                <dt>ช่องทางรับเรื่อง</dt><dd>{c.channel}</dd>
+                <dt>วันที่รับเรื่อง</dt><dd className="tnum">{thDate(c.received)}</dd>
                 <dt>ครบกำหนด (SLA)</dt><dd className="tnum">{thDate(c.due)} <SLAText s={c.sla} full/></dd>
               </dl>
             </>}
@@ -1955,12 +1955,12 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
                       </a>
                     )}
                     {fileUrl && f.id && signCanSign(f) && (
-                      <button className="icon-btn" style={{width:30,height:30}} title={signed ? 'ลงนามto จากฉบับนี้ (ทดลอง)' : 'ลงนามพร้อมข้อสั่งการ (ทดลอง)'} onClick={()=>setSignFile(f)}>
+                      <button className="icon-btn" style={{width:30,height:30}} title={signed ? 'ลงนามต่อจากฉบับนี้ (ทดลอง)' : 'ลงนามพร้อมข้อสั่งการ (ทดลอง)'} onClick={()=>setSignFile(f)}>
                         <Icon name="stamp" style={{width:15,height:15,color:'var(--accent)'}}/>
                       </button>
                     )}
                     {fileUrl && f.id && signCanSign(f) && (
-                      <button className="icon-btn" style={{width:30,height:30}} title="ขอให้ลงนามto กันหลายคนตามลำดับ (ทดลอง)" onClick={()=>setSignReq(f)}>
+                      <button className="icon-btn" style={{width:30,height:30}} title="ขอให้ลงนามต่อกันหลายคนตามลำดับ (ทดลอง)" onClick={()=>setSignReq(f)}>
                         <Icon name="send" style={{width:15,height:15,color:'var(--accent)'}}/>
                       </button>
                     )}
@@ -1978,8 +1978,8 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
               onDone={async ()=>{ setSignReq(null); setSignReqKey(k => k + 1); try { setC(await api.getCase(c.id)); } catch {} }}/>}
             {tab==="timeline" && (canEditSla || c.sla_override) && (c.steps||[]).length > 0 && (
               <div className="vcenter between" style={{gap:8,marginBottom:10,flexWrap:'wrap'}}>
-                <span className="sm muted">{c.sla_override ? <><Icon name="clock" style={{width:13,height:13,verticalAlign:-2}}/> subjectนี้ใช้ SLA ที่ปรับเฉพาะsubject</> : 'ใช้ SLA ตามค่าเริ่มต้นของระบบ'}</span>
-                {canEditSla && <button className="btn btn-outline btn-sm" onClick={()=>setShowSla(true)}><Icon name="clock" style={{width:14,height:14}}/> ปรับ SLA subjectนี้</button>}
+                <span className="sm muted">{c.sla_override ? <><Icon name="clock" style={{width:13,height:13,verticalAlign:-2}}/> เรื่องนี้ใช้ SLA ที่ปรับเฉพาะเรื่อง</> : 'ใช้ SLA ตามค่าเริ่มต้นของระบบ'}</span>
+                {canEditSla && <button className="btn btn-outline btn-sm" onClick={()=>setShowSla(true)}><Icon name="clock" style={{width:14,height:14}}/> ปรับ SLA เรื่องนี้</button>}
               </div>
             )}
             {tab==="timeline" && !(c.children||[]).length && <CaseTimeline
@@ -1987,7 +1987,7 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
               onRefresh={()=>{ api.getCase(c.id).then(full=>setC(full)); }}
               canEditStep={canEditStep} role={role} people={c.position_people}/>}
             {tab==="timeline" && (c.children||[]).length > 0 && (() => {
-              // มอบหลายกลุ่ม: ขั้นก่อนแยกกลุ่มแสดงร่วมกัน แล้วแยกเส้นเวลาเป็น 1 เส้นto กลุ่ม
+              // มอบหลายกลุ่ม: ขั้นก่อนแยกกลุ่มแสดงร่วมกัน แล้วแยกเส้นเวลาเป็น 1 เส้นต่อกลุ่ม
               const all = c.steps || [];
               const sp  = all.find(s => s.step_key === 'propose_group' || s.step_key === 'ga_assign');
               const cut = sp ? sp.sort_order : -Infinity;
@@ -2057,10 +2057,10 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
               </div>
               : <div className="notice notice-warn"><Icon name="alert"/><div>ยังไม่ได้แต่งตั้งผู้สอบสวน</div></div>}
 
-            {/* หัวหน้าธุรการ: เกษียนsubjectเสนอ ผอ.สำนัก */}
+            {/* หัวหน้าธุรการ: เกษียนเรื่องเสนอ ผอ.สำนัก */}
             {isHeadSec && !c.assignee && !["closed","assigned","investigating","reporting"].includes(c.status) &&
               <button className="btn btn-primary btn-block" style={{marginTop:14}} onClick={()=>setShowPropose(true)}>
-                <Icon name="edit" style={{width:16,height:16}}/> เกษียนsubject
+                <Icon name="edit" style={{width:16,height:16}}/> เกษียนเรื่อง
               </button>}
 
             {/* เลขรับภายในกลุ่ม (หลังเกษียนถึงผู้อำนวยการกลุ่ม) */}
@@ -2069,7 +2069,7 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
               <div className="code" style={{fontSize:15,color:'var(--maroon)',fontWeight:700}}>{c.group_recv_no}</div>
             </div>}
 
-            {/* ผู้ดำเนินการ (เจ้าหน้าที่ส่งto ให้) */}
+            {/* ผู้ดำเนินการ (เจ้าหน้าที่ส่งต่อให้) */}
             {c.lawyer_name && <div style={{marginTop:14,paddingTop:14,borderTop:'1px solid var(--line)'}}>
               <div className="faint tiny" style={{marginBottom:8,textTransform:'uppercase',letterSpacing:'.04em'}}>{workerTitle}ผู้ดำเนินการ</div>
               <div className="vcenter" style={{gap:12}}>
@@ -2085,9 +2085,9 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
             {(role==="dir_admin" || role==="admin") && caseProposal && c.status!=="closed" &&
               <button className="btn btn-primary btn-block" style={{marginTop:14}} onClick={()=>setApproveOpen(true)}><Icon name="gavel" style={{width:16,height:16}}/> มอบหมายสั่งการ</button>}
 
-            {/* เจ้าหน้าที่ผู้รับผิดชอบ (clerk) เกษียนsubjectถึงผู้อำนวยการกลุ่ม — สายนิติการเท่านั้น */}
+            {/* เจ้าหน้าที่ผู้รับผิดชอบ (clerk) เกษียนเรื่องถึงผู้อำนวยการกลุ่ม — สายนิติการเท่านั้น */}
             {!isGeneral && o && c.status!=="closed" && viewerIsClerk && !c.group_recv_no &&
-              <button className="btn btn-outline btn-block" style={{marginTop:14}} onClick={()=>setForwardGroup(true)}><Icon name="flag" style={{width:16,height:16}}/> เกษียนsubject</button>}
+              <button className="btn btn-outline btn-block" style={{marginTop:14}} onClick={()=>setForwardGroup(true)}><Icon name="flag" style={{width:16,height:16}}/> เกษียนเรื่อง</button>}
 
             {/* สายบริหารทั่วไป: เจ้าหน้าที่ธุรการ (ผู้รับผิดชอบ) บันทึกร่างรายงาน (แก้ได้) แล้วส่งให้ ผอ.สำนัก */}
             {isGeneral && viewerIsClerk && c.status!=="closed" && !c.report_sent_at && <>
@@ -2102,23 +2102,23 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
             {!isGeneral && isGroupLead && c.status!=="closed" && (c.group_recv_no || c.assigned_group) && !c.lawyer_sent_at &&
               <button className="btn btn-primary btn-block" style={{marginTop:14}} onClick={()=>setAssignLawyer(true)}><Icon name="gavel" style={{width:16,height:16}}/> {c.lawyer_name ? ("เปลี่ยน"+workerTitle+"ผู้ดำเนินการ") : ("มอบหมาย"+workerTitle)}</button>}
 
-            {/* ส่งsubjectไปให้ผู้ดำเนินการ (ล็อกการเปลี่ยนหลังกดยืนยัน) — สายนิติการ */}
+            {/* ส่งเรื่องไปให้ผู้ดำเนินการ (ล็อกการเปลี่ยนหลังกดยืนยัน) — สายนิติการ */}
             {!isGeneral && isGroupLead && c.status!=="closed" && c.lawyer_name && !c.lawyer_sent_at &&
-              <button className="btn btn-outline btn-block" style={{marginTop:10,borderColor:'var(--ok)',color:'var(--ok)'}} onClick={()=>setSendLawyer(true)}><Icon name="send" style={{width:16,height:16}}/> ส่งsubjectไปให้{workerTitle}</button>}
+              <button className="btn btn-outline btn-block" style={{marginTop:10,borderColor:'var(--ok)',color:'var(--ok)'}} onClick={()=>setSendLawyer(true)}><Icon name="send" style={{width:16,height:16}}/> ส่งเรื่องไปให้{workerTitle}</button>}
 
             {/* หัวหน้ากลุ่ม: ผู้ดำเนินการส่งรายงานกลับมาแล้ว → ดูรายงาน — สายนิติการ */}
             {!isGeneral && c.has_report && isGroupLead &&
               <button className="btn btn-primary btn-block" style={{marginTop:14}} onClick={()=>setViewReportOpen(true)}><Icon name="checkCircle" style={{width:16,height:16}}/> {workerTitle}ส่งรายงานกลับมาแล้ว — คลิกเพื่อดูรายงาน</button>}
 
-            {/* แสดงสถานะเมื่อส่งsubjectให้ผู้ดำเนินการแล้ว แต่ยังไม่ได้รับรายงานกลับ — สายนิติการ */}
+            {/* แสดงสถานะเมื่อส่งเรื่องให้ผู้ดำเนินการแล้ว แต่ยังไม่ได้รับรายงานกลับ — สายนิติการ */}
             {!isGeneral && c.lawyer_sent_at && !c.has_report &&
-              <div className="notice notice-ok" style={{marginTop:14}}><Icon name="checkCircle"/><div>ส่งsubjectให้{workerTitle}ผู้ดำเนินการแล้ว — ล็อกการเปลี่ยน{workerTitle}</div></div>}
+              <div className="notice notice-ok" style={{marginTop:14}}><Icon name="checkCircle"/><div>ส่งเรื่องให้{workerTitle}ผู้ดำเนินการแล้ว — ล็อกการเปลี่ยน{workerTitle}</div></div>}
 
             {/* ผู้ดำเนินการ (นิติกร): ผอ.กลุ่มส่งรายงานกลับให้แก้ไข */}
             {viewerIsLawyer && c.revise_note && !c.report_sent_at &&
               <div className="notice notice-warn" style={{marginTop:14}}><Icon name="flag"/><div>
                 <b>{c.revise_note.title === 'ผอ.สำนักส่งกลับให้นิติกรแก้ไข' ? 'ผอ.สำนักส่งรายงานกลับให้แก้ไข'
-                   : c.revise_note.title === 'ถูกตีกลับให้แก้ไข — ส่งนิติกรแก้ไข' ? 'subjectถูกตีกลับให้แก้ไข'
+                   : c.revise_note.title === 'ถูกตีกลับให้แก้ไข — ส่งนิติกรแก้ไข' ? 'เรื่องถูกตีกลับให้แก้ไข'
                    : leadTitle + 'ส่งรายงานกลับให้แก้ไข'}</b>{c.revise_note.by ? ` (${c.revise_note.by})` : ''}
                 <div className="tiny muted" style={{marginTop:2}}>แก้ไขแล้วส่งรายงาน — รายงานจะเสนอตามขั้นตอนเดิม ({leadTitle} → ผอ.สำนัก)</div>
                 <div className="sm" style={{whiteSpace:'pre-wrap',marginTop:4}}>{c.revise_note.text}</div>
@@ -2134,7 +2134,7 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
             {viewerIsLawyer && c.report_sent_at &&
               <div className="notice notice-ok" style={{marginTop:14}}><Icon name="checkCircle"/><div>ส่งรายงานผลให้ {leadTitle}แล้ว</div></div>}
 
-            {/* สายนิติการ: ผอ.กลุ่ม ส่งรายงานผลกลับให้ธุรการ เพื่อเกษียนto  ผอ.สำนัก */}
+            {/* สายนิติการ: ผอ.กลุ่ม ส่งรายงานผลกลับให้ธุรการ เพื่อเกษียนต่อ ผอ.สำนัก */}
             {!isGeneral && isGroupLead && c.status!=="closed" && c.has_report && !investigateDone && <>
               <button className="btn btn-primary btn-block" style={{marginTop:14}} onClick={()=>setForwardUpOpen(true)}><Icon name="send" style={{width:16,height:16}}/> รายงานผู้อำนวยการสำนักนิติการ</button>
               {c.report_sent_at && <button className="btn btn-outline btn-block" style={{marginTop:10,borderColor:'var(--sla-a)',color:'var(--sla-a)'}} onClick={()=>setReviseOpen(true)}><Icon name="flag" style={{width:16,height:16}}/> ส่งกลับให้{workerTitle}แก้ไขรายงาน</button>}
@@ -2151,13 +2151,13 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
             {!isGeneral && isGroupLead && c.revise_note && !c.report_sent_at &&
               <div className="notice notice-warn" style={{marginTop:14}}><Icon name="flag"/><div>ส่งรายงานกลับให้ {c.lawyer_name || workerTitle} แก้ไขแล้ว — รอรายงานฉบับแก้ไข</div></div>}
 
-            {/* ธุรการ: เกษียนรายงานผลto  ผอ.สำนัก (เฉพาะสายนิติการ — หลัง ผอ.กลุ่มส่งกลับ) */}
+            {/* ธุรการ: เกษียนรายงานผลต่อ ผอ.สำนัก (เฉพาะสายนิติการ — หลัง ผอ.กลุ่มส่งกลับ) */}
             {!isGeneral && viewerIsClerk && c.status!=="closed" && investigateDone && !proposeBossStarted &&
               <button className="btn btn-primary btn-block" style={{marginTop:14}} onClick={()=>setClerkForwardOpen(true)}><Icon name="send" style={{width:16,height:16}}/> เกษียนรายงานถึง ผอ.สำนัก</button>}
 
-            {/* ธุรการ: เสนอรายงานto  ผอ.สำนัก เรียบร้อยแล้ว */}
+            {/* ธุรการ: เสนอรายงานต่อ ผอ.สำนัก เรียบร้อยแล้ว */}
             {!isGeneral && viewerIsClerk && investigateDone && proposeBossStarted &&
-              <div className="notice notice-ok" style={{marginTop:14}}><Icon name="checkCircle"/><div>ได้เสนอรายงานto ผู้อำนวยการสำนักเรียบร้อยแล้ว</div></div>}
+              <div className="notice notice-ok" style={{marginTop:14}}><Icon name="checkCircle"/><div>ได้เสนอรายงานต่อผู้อำนวยการสำนักเรียบร้อยแล้ว</div></div>}
 
             {/* ผอ.สำนัก: ได้รับรายงานผลคืนจากธุรการ → ดูรายงาน (เริ่มขั้นออกคำสั่งอัตโนมัติ) + สั่งการ */}
             {(role==="dir_admin" || role==="admin") && proposeBossStarted && c.status!=="closed" && !c.ext_sent_at && <>
@@ -2171,7 +2171,7 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
               </button>
               <button className="btn btn-outline btn-block" style={{marginTop:10}}
                 onClick={()=>setBossMode('return')} disabled={!c.lawyer}
-                title={c.lawyer ? '' : 'subjectนี้ยังไม่มีนิติกรผู้ดำเนินการ'}>
+                title={c.lawyer ? '' : 'เรื่องนี้ยังไม่มีนิติกรผู้ดำเนินการ'}>
                 <Icon name="flag" style={{width:16,height:16}}/> ส่งกลับให้นิติกรแก้ไข
               </button>
             </>}
@@ -2187,31 +2187,31 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
                 {!c.ext_dispatched_at && <button className="btn btn-primary btn-block" style={{marginTop:10}} onClick={()=>setExtAct('dispatch')}>
                   <Icon name="send" style={{width:16,height:16}}/> บันทึกส่งเอกสารออกจากสำนัก</button>}
                 <button className={"btn btn-block " + (c.ext_dispatched_at ? "btn-primary" : "btn-outline")} style={{marginTop:10}} onClick={()=>setExtAct('sign')}>
-                  <Icon name="checkCircle" style={{width:16,height:16}}/> บันทึกการลงนาม — finish</button>
+                  <Icon name="checkCircle" style={{width:16,height:16}}/> บันทึกการลงนาม — เสร็จสิ้น</button>
                 <button className="btn btn-outline btn-block" style={{marginTop:10,borderColor:'var(--sla-a)',color:'var(--sla-a)'}} onClick={()=>setExtAct('return')}>
                   <Icon name="flag" style={{width:16,height:16}}/> ถูกตีกลับให้แก้ไข — ส่งนิติกร</button>
               </>}
             </>}
             {c.sign_name && c.status==="closed" &&
               <div className="notice notice-ok" style={{marginTop:14}}><Icon name="checkCircle"/><div>
-                <b>ลงนามแล้ว — finish</b>
+                <b>ลงนามแล้ว — เสร็จสิ้น</b>
                 <div className="sm" style={{marginTop:4}}>{c.sign_name} · {c.sign_position}{c.sign_date ? ` · ${thDate(String(c.sign_date).slice(0,10))}` : ''}{c.ext_agency ? ` · ส่งถึง ${c.ext_agency}` : ''}</div>
               </div></div>}
 
-            {/* หัวหน้าธุรการ: หลังออกคำสั่งเสร็จ → เก็บsubject / ดำเนินการเป็นsubjectใหม่ */}
+            {/* หัวหน้าธุรการ: หลังออกคำสั่งเสร็จ → เก็บเรื่อง / ดำเนินการเป็นเรื่องใหม่ */}
             {role==="head_secretary" && c.status==="closed" && orderDone && !c.has_archive && <>
               <button className="btn btn-primary btn-block" style={{marginTop:14}} onClick={()=>setHsArchiveOpen(true)}>
-                <Icon name="checkCircle" style={{width:16,height:16}}/> เก็บsubject — finishการดำเนินงาน
+                <Icon name="checkCircle" style={{width:16,height:16}}/> เก็บเรื่อง — เสร็จสิ้นการดำเนินงาน
               </button>
               {!isGeneral && <button className="btn btn-outline btn-block" style={{marginTop:10}} onClick={()=>setHsReopenOpen(true)}>
-                <Icon name="flag" style={{width:16,height:16}}/> ดำเนินการเป็นsubjectใหม่
+                <Icon name="flag" style={{width:16,height:16}}/> ดำเนินการเป็นเรื่องใหม่
               </button>}
               <button className="btn btn-outline btn-block" style={{marginTop:10,borderColor:'var(--maroon)',color:'var(--maroon)'}} onClick={()=>setSendLetterOpen(true)}>
                 <Icon name="send" style={{width:16,height:16}}/> จัดทำหนังสือส่ง
               </button>
             </>}
             {role==="head_secretary" && c.has_archive &&
-              <div className="notice notice-ok" style={{marginTop:14}}><Icon name="checkCircle"/><div>subjectนี้ถูกจัดเก็บแล้ว</div></div>}
+              <div className="notice notice-ok" style={{marginTop:14}}><Icon name="checkCircle"/><div>เรื่องนี้ถูกจัดเก็บแล้ว</div></div>}
           </div>
 
           <div className="card card-pad">
@@ -2226,9 +2226,9 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
             <h3 style={{fontSize:15,marginBottom:12}}>ผู้ร้อง</h3>
             <dl className="kv" style={{gridTemplateColumns:"90px 1fr"}}>
               <dt>ชื่อ</dt><dd>{c.anon? <span className="badge badge-warn"><span className="dot"></span>ไม่ประสงค์ออกนาม</span> : c.complainant}</dd>
-              <dt>ติดto </dt><dd className="sm">{c.contact}</dd>
+              <dt>ติดต่อ</dt><dd className="sm">{c.contact}</dd>
             </dl>
-            {c.anon && <div className="notice notice-warn tiny" style={{marginTop:12,padding:"10px 12px"}}><Icon name="lock" style={{width:15,height:15}}/><div>ข้อมูลติดto ถูกปกปิดจากผู้ถูกร้อง เปิดเผยเฉพาะผู้รับผิดชอบ</div></div>}
+            {c.anon && <div className="notice notice-warn tiny" style={{marginTop:12,padding:"10px 12px"}}><Icon name="lock" style={{width:15,height:15}}/><div>ข้อมูลติดต่อถูกปกปิดจากผู้ถูกร้อง เปิดเผยเฉพาะผู้รับผิดชอบ</div></div>}
           </div>
         </div>
       </div>
@@ -2330,7 +2330,7 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
       }}/>}
       {forwardUpOpen && <ForwardUpModal c={c} noteLabel="ความเห็น/ข้อสั่งการ" requireExtra
         {...(isGeneral ? { info:'หัวหน้าธุรการเสนอรายงานผลตรงถึง ผอ.สำนัก (เริ่มขั้นเสนอผู้บังคับบัญชา)' }
-          : (!c.assignee || viewerIsClerk) ? { info:'เสนอรายงานผลจากนิติกรถึง ผอ.สำนัก โดยตรง (subjectที่ ผอ.สำนักส่งตรงถึงกลุ่ม — เริ่มขั้นเสนอผู้บังคับบัญชา)' } : {})}
+          : (!c.assignee || viewerIsClerk) ? { info:'เสนอรายงานผลจากนิติกรถึง ผอ.สำนัก โดยตรง (เรื่องที่ ผอ.สำนักส่งตรงถึงกลุ่ม — เริ่มขั้นเสนอผู้บังคับบัญชา)' } : {})}
         close={()=>setForwardUpOpen(false)} onDone={async ()=>{
         setForwardUpOpen(false);
         const fresh = await api.getCase(c.id); setC(fresh); bumpMemos();
@@ -2356,7 +2356,7 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
       {extAct === 'sign' && <SignRecordModal c={c} close={()=>setExtAct(null)}
         onDone={async ()=>{ setExtAct(null); const fresh = await api.getCase(c.id); setC(fresh); bumpMemos(); if (onRefresh) onRefresh(); }}/>}
       {extAct === 'return' && <ReviseReportModal c={c} officers={officers} close={()=>setExtAct(null)}
-        action="hs_returned" title="ถูกตีกลับให้แก้ไข — ส่งนิติกร" intro="subjectถูกตีกลับให้แก้ไข ส่งให้นิติกรแก้ไขโดยตรง"
+        action="hs_returned" title="ถูกตีกลับให้แก้ไข — ส่งนิติกร" intro="เรื่องถูกตีกลับให้แก้ไข ส่งให้นิติกรแก้ไขโดยตรง"
         onDone={async ()=>{ setExtAct(null); const fresh = await api.getCase(c.id); setC(fresh); bumpMemos(); if (onRefresh) onRefresh(); }}/>}
       {bossMode && <BossDecisionModal c={c} mode={bossMode} close={()=>setBossMode(null)} onDone={async ()=>{
         setBossMode(null);
@@ -2386,9 +2386,9 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
         return <StepDoneModal step={fakeStep} onConfirm={handleConfirm} onClose={()=>setOrderFormOpen(false)}/>;
       })()}
       {hsArchiveOpen && <ForwardUpModal c={c} close={()=>setHsArchiveOpen(false)}
-        action="hs_archive" title="เก็บsubject — finishการดำเนินงาน"
-        info="ยืนยันเก็บsubjectนี้เป็นfinishการดำเนินงาน" noteLabel="หมายเหตุ"
-        prefill={'เก็บsubject finishการดำเนินงาน'}
+        action="hs_archive" title="เก็บเรื่อง — เสร็จสิ้นการดำเนินงาน"
+        info="ยืนยันเก็บเรื่องนี้เป็นเสร็จสิ้นการดำเนินงาน" noteLabel="หมายเหตุ"
+        prefill={'เก็บเรื่อง เสร็จสิ้นการดำเนินงาน'}
         onDone={async ()=>{
           setHsArchiveOpen(false);
           const fresh = await api.getCase(c.id); setC(fresh); bumpMemos();
@@ -2400,9 +2400,9 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
         if (onRefresh) onRefresh();
       }}/>}
       {hsReopenOpen && <ForwardUpModal c={c} close={()=>setHsReopenOpen(false)}
-        action="hs_reopen" title="ดำเนินการเป็นsubjectใหม่"
-        info="นำsubjectกลับมาดำเนินการใหม่ — สถานะจะกลับเป็นรับsubjectเพื่อเริ่มกระบวนการอีกครั้ง" noteLabel="หมายเหตุ"
-        prefill={'นำกลับมาดำเนินการเป็นsubjectใหม่'}
+        action="hs_reopen" title="ดำเนินการเป็นเรื่องใหม่"
+        info="นำเรื่องกลับมาดำเนินการใหม่ — สถานะจะกลับเป็นรับเรื่องเพื่อเริ่มกระบวนการอีกครั้ง" noteLabel="หมายเหตุ"
+        prefill={'นำกลับมาดำเนินการเป็นเรื่องใหม่'}
         onDone={async ()=>{
           setHsReopenOpen(false);
           const fresh = await api.getCase(c.id); setC(fresh); bumpMemos();
@@ -2410,7 +2410,7 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
         }}/>}
       {clerkForwardOpen && <ForwardUpModal c={c} close={()=>setClerkForwardOpen(false)}
         action="clerk_forward" title="เกษียนรายงานถึง ผอ.สำนัก"
-        info="เกษียนรายงานผลจากกลุ่มto  ผอ.สำนัก (เริ่มขั้นเสนอผู้บังคับบัญชา)"
+        info="เกษียนรายงานผลจากกลุ่มต่อ ผอ.สำนัก (เริ่มขั้นเสนอผู้บังคับบัญชา)"
         prefill={'เรียน ผู้อำนวยการสำนักนิติการ\n'}
         onDone={async ()=>{
           setClerkForwardOpen(false);
@@ -2458,7 +2458,7 @@ function OfficerPicker({ items, value, onChange, placeholder = "พิมพ์�
       <div style={{flex:1,minWidth:0}}>
         <div className="between" style={{gap:8}}>
           <div className="ct">{picked.name}</div>
-          {picked.load !== undefined && <span className="badge" style={{flexShrink:0}}>{picked.load || 0} subjectในมือ</span>}
+          {picked.load !== undefined && <span className="badge" style={{flexShrink:0}}>{picked.load || 0} เรื่องในมือ</span>}
         </div>
         <div className="cd">{[picked.sub, picked.badge].filter(Boolean).join(" · ") || "—"}</div>
       </div>
@@ -2492,7 +2492,7 @@ function OfficerPicker({ items, value, onChange, placeholder = "พิมพ์�
                 <div style={{fontWeight:600,fontSize:13.5}}>{i.name}</div>
                 <div className="faint tiny" style={{whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{[i.sub, i.badge].filter(Boolean).join(" · ") || "—"}</div>
               </div>
-              {i.load !== undefined && <span className="badge" style={{fontSize:11,flexShrink:0}}>{i.load || 0} subject</span>}
+              {i.load !== undefined && <span className="badge" style={{fontSize:11,flexShrink:0}}>{i.load || 0} เรื่อง</span>}
             </div>
           ))}
         </div>
@@ -2502,7 +2502,7 @@ function OfficerPicker({ items, value, onChange, placeholder = "พิมพ์�
   );
 }
 
-/* ---------------- Modal มอบหมายนิติกร (clerk ส่งto ให้นิติกรในกลุ่ม) ---------------- */
+/* ---------------- Modal มอบหมายนิติกร (clerk ส่งต่อให้นิติกรในกลุ่ม) ---------------- */
 function AssignLawyerModal({ c, officers, close, onAssign }) {
   const wt = c.work_track === 'general' ? 'เจ้าหน้าที่ธุรการ' : 'นิติกร';
   const grp = c.assigned_group || null;
@@ -2534,12 +2534,12 @@ function AssignLawyerModal({ c, officers, close, onAssign }) {
           <div className="vcenter" style={{gap:6}}>
             <AiAssistButton id="assign_lawyer" title={'มอบหมาย' + wt + 'ผู้ดำเนินการ'} label="AI ช่วยพิจารณา"
               fields={[
-                { key:'officer', label: wt + 'ผู้ดำเนินการ', hint:'พิจารณาภาระงาน (subjectในมือ) และหน้าที่',
-                  options: pool.map(o => ({ value: String(o.id), label: `${o.name} — ${o.load || 0} subjectในมือ${o.duty ? ', ' + o.duty : ''}` })) },
+                { key:'officer', label: wt + 'ผู้ดำเนินการ', hint:'พิจารณาภาระงาน (เรื่องในมือ) และหน้าที่',
+                  options: pool.map(o => ({ value: String(o.id), label: `${o.name} — ${o.load || 0} เรื่องในมือ${o.duty ? ', ' + o.duty : ''}` })) },
                 { key:'note', label:'ข้อสั่งการ', hint:'ภาษาราชการ กระชับ ระบุสิ่งที่ต้องดำเนินการและกำหนดเวลา' },
               ]}
               values={{ officer: sel ? String(sel) : '', note }}
-              context={[`subject ${c.id}: ${c.subject || ''}`, c.cat && `ประเภท: ${c.cat}`, c.priority && `ความเร่งด่วน: ${c.priority}`, grp && `กลุ่มที่ได้รับมอบหมาย: ${grp}`,
+              context={[`เรื่อง ${c.id}: ${c.subject || ''}`, c.cat && `ประเภท: ${c.cat}`, c.priority && `ความเร่งด่วน: ${c.priority}`, grp && `กลุ่มที่ได้รับมอบหมาย: ${grp}`,
                 c.detail && `รายละเอียด: ${String(c.detail).slice(0, 3000)}`].filter(Boolean).join('\n')}
               apply={p => { if (p.officer !== undefined) { const o = pool.find(x => String(x.id) === String(p.officer)); if (o) setSel(o.id); } if (p.note !== undefined) setNote(p.note); }}/>
             <button className="icon-btn" onClick={close}><Icon name="x"/></button>
@@ -2548,7 +2548,7 @@ function AssignLawyerModal({ c, officers, close, onAssign }) {
         <div className="modal-b">
           <div className="notice notice-info" style={{marginBottom:16}}><Icon name="info"/><div>
             {grp
-              ? (fallback ? <>กลุ่มที่ได้รับมอบหมาย <b>{grp}</b> — ไม่พบ{wt}ในกลุ่ม จึงแสดงทั้งหมด</> : <>เลือก{wt}ในกลุ่ม <b>{grp}</b> เพื่อส่งsubjectto ให้ดำเนินการ</>)
+              ? (fallback ? <>กลุ่มที่ได้รับมอบหมาย <b>{grp}</b> — ไม่พบ{wt}ในกลุ่ม จึงแสดงทั้งหมด</> : <>เลือก{wt}ในกลุ่ม <b>{grp}</b> เพื่อส่งเรื่องต่อให้ดำเนินการ</>)
               : <>ยังไม่ได้ระบุกลุ่มที่ได้รับมอบหมาย — แสดง{wt}ทั้งหมด</>}
           </div></div>
           {pool.length === 0
@@ -2578,7 +2578,7 @@ function AssignLawyerModal({ c, officers, close, onAssign }) {
   );
 }
 
-/* ---------------- ผอ.กลุ่ม ส่งรายงานกลับให้แก้ไข — ค่าเริ่มต้นนิติกรคนเดิม เลือกคนอื่นดำเนินการto ได้ ---------------- */
+/* ---------------- ผอ.กลุ่ม ส่งรายงานกลับให้แก้ไข — ค่าเริ่มต้นนิติกรคนเดิม เลือกคนอื่นดำเนินการต่อได้ ---------------- */
 /* ---------------- ช่องแนบไฟล์หลายไฟล์ (อัปโหลดเข้าคลังสำนวนตอนกดส่ง) ---------------- */
 const ATTACH_EXT = ['pdf','jpg','jpeg','png','gif','webp','bmp','zip','docx','xlsx'];
 function AttachFilesField({ files, setFiles, disabled, onError, label = 'ไฟล์แนบ', hint }) {
@@ -2669,7 +2669,7 @@ function BossDecisionModal({ c, mode, close, onDone }) {
         <div className="modal-b">
           <div className="notice notice-info" style={{marginBottom:16}}><Icon name="info"/><div>
             {isExt
-              ? <>subjectจะส่งto ให้<b>หัวหน้าธุรการ</b>นำเอกสารส่งออกจากสำนัก เพื่อรอเลขาธิการคณะกรรมการการอาชีวศึกษาหรือผู้ทำหน้าที่แทนลงนาม — เมื่อบันทึกการลงนามแล้วsubjectจะfinish</>
+              ? <>เรื่องจะส่งต่อให้<b>หัวหน้าธุรการ</b>นำเอกสารส่งออกจากสำนัก เพื่อรอเลขาธิการคณะกรรมการการอาชีวศึกษาหรือผู้ทำหน้าที่แทนลงนาม — เมื่อบันทึกการลงนามแล้วเรื่องจะเสร็จสิ้น</>
               : <>ส่งรายงานกลับให้นิติกรผู้ดำเนินการ{c.lawyer_name ? <> (<b>{c.lawyer_name}</b>)</> : ''} แก้ไข<b>โดยตรง</b> ไม่ต้องผ่าน ผอ.กลุ่ม — รายงานฉบับแก้ไขจะเสนอตามขั้นตอนเดิม (ผอ.กลุ่ม → ผอ.สำนัก)</>}
           </div></div>
           {isExt && <div style={{display:'grid',gap:10,marginBottom:14}}>
@@ -2701,14 +2701,14 @@ function BossDecisionModal({ c, mode, close, onDone }) {
         <div className="modal-f">
           <button className="btn btn-outline" onClick={close} disabled={saving}>ยกเลิก</button>
           <button className="btn btn-primary" disabled={saving} onClick={submit}>
-            <Icon name="send" style={{width:16,height:16}}/> {saving ? 'กำลังส่ง…' : (isExt ? 'ส่งto หัวหน้าธุรการ' : 'ส่งกลับให้นิติกรแก้ไข')}</button>
+            <Icon name="send" style={{width:16,height:16}}/> {saving ? 'กำลังส่ง…' : (isExt ? 'ส่งต่อหัวหน้าธุรการ' : 'ส่งกลับให้นิติกรแก้ไข')}</button>
         </div>
       </div>
     </div>
   );
 }
 
-/* ---------------- หัวหน้าธุรการ: บันทึกการลงนาม (เลขาธิการ กอศ. หรือผู้ทำหน้าที่แทน) → finish ---------------- */
+/* ---------------- หัวหน้าธุรการ: บันทึกการลงนาม (เลขาธิการ กอศ. หรือผู้ทำหน้าที่แทน) → เสร็จสิ้น ---------------- */
 function SignRecordModal({ c, close, onDone }) {
   const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const [name, setName] = useState('');
@@ -2746,7 +2746,7 @@ function SignRecordModal({ c, close, onDone }) {
         </div>
         <div className="modal-b">
           <div className="notice notice-warn" style={{marginBottom:16}}><Icon name="alert"/><div>
-            เมื่อบันทึกการลงนามแล้ว subject/สำนวนนี้จะ<b>finishการดำเนินการ</b>{c.ext_agency ? <> · ส่งถึง <b>{c.ext_agency}</b></> : ''}
+            เมื่อบันทึกการลงนามแล้ว เรื่อง/สำนวนนี้จะ<b>เสร็จสิ้นการดำเนินการ</b>{c.ext_agency ? <> · ส่งถึง <b>{c.ext_agency}</b></> : ''}
           </div></div>
           <div style={{display:'grid',gap:12}}>
             <div><label style={lbl}>ผู้ลงนาม <span style={{color:'var(--danger)'}}>*</span></label>
@@ -2768,14 +2768,14 @@ function SignRecordModal({ c, close, onDone }) {
         </div>
         <div className="modal-f">
           <button className="btn btn-outline" onClick={close} disabled={saving}>ยกเลิก</button>
-          <button className="btn btn-primary" disabled={saving} onClick={submit}><Icon name="checkCircle" style={{width:16,height:16}}/> {saving ? 'กำลังบันทึก…' : 'บันทึก — finish'}</button>
+          <button className="btn btn-primary" disabled={saving} onClick={submit}><Icon name="checkCircle" style={{width:16,height:16}}/> {saving ? 'กำลังบันทึก…' : 'บันทึก — เสร็จสิ้น'}</button>
         </div>
       </div>
     </div>
   );
 }
 
-/* ---------------- หัวหน้าธุรการ: subjectรอส่งหน่วยงานภายนอก / รอลงนาม ---------------- */
+/* ---------------- หัวหน้าธุรการ: เรื่องรอส่งหน่วยงานภายนอก / รอลงนาม ---------------- */
 function ExternalSignQueue({ cases, openCase }) {
   const rows = (cases || []).filter(c => c.ext_sent_at && c.status !== 'closed' && c.status !== 'rejected')
     .sort((a, b) => String(a.ext_sent_at).localeCompare(String(b.ext_sent_at)));
@@ -2785,11 +2785,11 @@ function ExternalSignQueue({ cases, openCase }) {
       <div className="vcenter between" style={{padding:'14px 18px',borderBottom:'1px solid var(--line)'}}>
         <div className="vcenter" style={{gap:8}}><Icon name="send" style={{width:18,height:18,color:'var(--maroon)'}}/>
           <h3 style={{fontSize:15}}>ส่งรายงานหน่วยงานภายนอก — รอส่งออก / รอลงนาม</h3></div>
-        <span className="badge badge-warn">{rows.length} subject</span>
+        <span className="badge badge-warn">{rows.length} เรื่อง</span>
       </div>
       <div className="table-wrap">
         <table className="tbl">
-          <thead><tr><th>สำนวน</th><th>subject</th><th>ส่งถึง</th><th>สถานะ</th><th>สั่งเมื่อ</th><th></th></tr></thead>
+          <thead><tr><th>สำนวน</th><th>เรื่อง</th><th>ส่งถึง</th><th>สถานะ</th><th>สั่งเมื่อ</th><th></th></tr></thead>
           <tbody>
             {rows.map(c => (
               <tr key={c.id} onClick={()=>openCase(c.id)} style={{cursor:'pointer'}}>
@@ -2809,7 +2809,7 @@ function ExternalSignQueue({ cases, openCase }) {
   );
 }
 
-/* ---------------- รายงานผลรอ ผอ.สำนักพิจารณา (หน้าsubjectรอพิจารณา) ---------------- */
+/* ---------------- รายงานผลรอ ผอ.สำนักพิจารณา (หน้าเรื่องรอพิจารณา) ---------------- */
 function BossReportQueue({ cases, officers, openCase }) {
   const rows = (cases || []).filter(c => c.boss_since).sort((a, b) => String(a.boss_since).localeCompare(String(b.boss_since)));
   if (!rows.length) return null;
@@ -2818,11 +2818,11 @@ function BossReportQueue({ cases, officers, openCase }) {
       <div className="vcenter between" style={{padding:'14px 18px',borderBottom:'1px solid var(--line)'}}>
         <div className="vcenter" style={{gap:8}}><Icon name="file" style={{width:18,height:18,color:'var(--maroon)'}}/>
           <h3 style={{fontSize:15}}>รายงานผลรอพิจารณา</h3></div>
-        <span className="badge badge-warn">{rows.length} subject</span>
+        <span className="badge badge-warn">{rows.length} เรื่อง</span>
       </div>
       <div className="table-wrap">
         <table className="tbl">
-          <thead><tr><th>สำนวน</th><th>subject</th><th>กลุ่มงาน</th><th>นิติกร</th><th>เสนอเมื่อ</th><th></th></tr></thead>
+          <thead><tr><th>สำนวน</th><th>เรื่อง</th><th>กลุ่มงาน</th><th>นิติกร</th><th>เสนอเมื่อ</th><th></th></tr></thead>
           <tbody>
             {rows.map(c => {
               const lw = c.lawyer ? officerById(officers || [], c.lawyer) : null;
@@ -2880,12 +2880,12 @@ function ReviseReportModal({ c, officers, close, onDone, action='revise', title=
         </div>
         <div className="modal-b">
           <div className="notice notice-info" style={{marginBottom:16}}><Icon name="info"/><div>
-            {intro || 'ส่งรายงานกลับเพื่อแก้ไข'} — ร่างรายงานเดิมยังอยู่ให้แก้to ได้ · ค่าเริ่มต้นคือ{wt}คนเดิม{c.lawyer_name ? <> (<b>{c.lawyer_name}</b>)</> : ''} หรือเลือก{wt}คนอื่นให้ดำเนินการto 
+            {intro || 'ส่งรายงานกลับเพื่อแก้ไข'} — ร่างรายงานเดิมยังอยู่ให้แก้ต่อได้ · ค่าเริ่มต้นคือ{wt}คนเดิม{c.lawyer_name ? <> (<b>{c.lawyer_name}</b>)</> : ''} หรือเลือก{wt}คนอื่นให้ดำเนินการต่อ
           </div></div>
           <label style={{fontSize:13,fontWeight:600,display:'block',marginBottom:6}}>{wt}ผู้ดำเนินการ <span style={{color:'var(--danger)'}}>*</span></label>
           <OfficerPicker value={sel} onChange={setSel} placeholder={"พิมพ์ชื่อ" + wt + "เพื่อค้นหา…"}
             items={pool.map(o => ({ id: o.id, name: o.name + (String(o.id) === String(c.lawyer) ? ' (คนเดิม)' : ''), init: o.init, sub: o.duty || o.role, load: o.load || 0 }))}/>
-          {changed && <div className="tiny" style={{marginTop:6,color:'var(--sla-a)'}}>จะเปลี่ยนผู้ดำเนินการเป็นคนใหม่ — {c.lawyer_name || wt + 'คนเดิม'} จะได้รับแจ้งว่ามอบหมายให้ผู้อื่นดำเนินการto </div>}
+          {changed && <div className="tiny" style={{marginTop:6,color:'var(--sla-a)'}}>จะเปลี่ยนผู้ดำเนินการเป็นคนใหม่ — {c.lawyer_name || wt + 'คนเดิม'} จะได้รับแจ้งว่ามอบหมายให้ผู้อื่นดำเนินการต่อ</div>}
           <div style={{marginTop:16}}>
             <label style={{fontSize:13,fontWeight:600,display:'block',marginBottom:6}}>ประเด็นที่ต้องแก้ไข / ข้อสั่งการ <span style={{color:'var(--danger)'}}>*</span></label>
             <textarea className="input" rows={5} value={note} onChange={e=>setNote(e.target.value)}
@@ -2906,7 +2906,7 @@ function ReviseReportModal({ c, officers, close, onDone, action='revise', title=
   );
 }
 
-/* ---------------- Modal ยืนยันมอบหมายผู้ดำเนินการ (ผอ.สำนัก ส่งsubjectให้ clerk — ล็อก) ---------------- */
+/* ---------------- Modal ยืนยันมอบหมายผู้ดำเนินการ (ผอ.สำนัก ส่งเรื่องให้ clerk — ล็อก) ---------------- */
 function ConfirmAssignDoneModal({ c, officer, close, onConfirm }) {
   const [note, setNote] = useState(c.review_note || '');
   const [saving, setSaving] = useState(false);
@@ -2928,7 +2928,7 @@ function ConfirmAssignDoneModal({ c, officer, close, onConfirm }) {
         </div>
         <div className="modal-b">
           <div className="notice notice-warn" style={{marginBottom:14}}><Icon name="alert"/><div>
-            เมื่อส่งsubjectให้เจ้าหน้าที่แล้ว จะ<b>ไม่สามารถเปลี่ยนแปลงผู้ดำเนินการได้อีก</b> โปรดตรวจสอบให้แน่ใจก่อนยืนยัน
+            เมื่อส่งเรื่องให้เจ้าหน้าที่แล้ว จะ<b>ไม่สามารถเปลี่ยนแปลงผู้ดำเนินการได้อีก</b> โปรดตรวจสอบให้แน่ใจก่อนยืนยัน
           </div></div>
           {(officer || c.assigned_group) && <div style={{background:'var(--surface-2)',borderRadius:8,padding:'12px 14px'}}>
             {c.assigned_group && <div style={{marginBottom: officer?12:0, paddingBottom: officer?12:0, borderBottom: officer?'1px solid var(--line)':'none'}}>
@@ -3070,8 +3070,8 @@ function ReportResultModal({ c, close, onDone, action='report', title='ราย
                 inputHint="พิมพ์หรือพูดสาระสำคัญของผลการดำเนินการ เช่น ข้อเท็จจริงที่พบ สิ่งที่ได้ดำเนินการ ข้อเสนอ — AI จะเรียบเรียงเป็นบันทึกภาษาราชการ"
                 context={async () => {
                   let memos = null; try { memos = await api.getCaseMemos(c.id); } catch (e) {}
-                  return [`subject ${c.id}: ${c.subject || ''}`, c.agency && `หน่วยงานที่เกี่ยวข้อง: ${c.agency}`,
-                    c.detail && `รายละเอียดsubject: ${String(c.detail).slice(0, 3000)}`,
+                  return [`เรื่อง ${c.id}: ${c.subject || ''}`, c.agency && `หน่วยงานที่เกี่ยวข้อง: ${c.agency}`,
+                    c.detail && `รายละเอียดเรื่อง: ${String(c.detail).slice(0, 3000)}`,
                     memos && `ข้อความเกษียน/ข้อสั่งการ: ${JSON.stringify(memos).slice(0, 4000)}`].filter(Boolean).join('\n');
                 }}
                 apply={p => { if (p.note !== undefined) setNote(p.note); }}/>
@@ -3179,7 +3179,7 @@ function ReturnToDirModal({ c, close, onDone }) {
           <button className="icon-btn" onClick={close} disabled={saving}><Icon name="x"/></button>
         </div>
         <div className="modal-b">
-          <div className="notice notice-warn" style={{marginBottom:14}}><Icon name="alert"/><div>ส่งsubjectกลับให้ {lt} พิจารณาเปลี่ยนผู้ดำเนินการหรือแก้ข้อสั่งการ (จะปลดล็อกการเปลี่ยนผู้ดำเนินการ)</div></div>
+          <div className="notice notice-warn" style={{marginBottom:14}}><Icon name="alert"/><div>ส่งเรื่องกลับให้ {lt} พิจารณาเปลี่ยนผู้ดำเนินการหรือแก้ข้อสั่งการ (จะปลดล็อกการเปลี่ยนผู้ดำเนินการ)</div></div>
           <label style={{fontSize:13,fontWeight:600,display:'block',marginBottom:6}}>ข้อความเกษียนกลับ <span style={{color:'var(--danger)'}}>*</span></label>
           <textarea className="input" rows={6} value={note} onChange={e=>setNote(e.target.value)}
             style={{width:'100%',resize:'vertical',fontFamily:'inherit',lineHeight:1.7,fontSize:13}}/>
@@ -3196,7 +3196,7 @@ function ReturnToDirModal({ c, close, onDone }) {
 }
 
 /* ---------------- Modal เกษียนรายงานผลตามสายบังคับบัญชา ---------------- */
-function ForwardUpModal({ c, close, onDone, action='forward_up', title='รายงานผู้อำนวยการสำนักนิติการ', info='ส่งรายงานผลจากนิติกรกลับให้เจ้าหน้าที่ธุรการเจ้าของsubject เพื่อเกษียนto  ผอ.สำนัก', prefill='เรียน ผู้อำนวยการสำนักนิติการ\n', noteLabel='ความเห็น', requireExtra=false }) {
+function ForwardUpModal({ c, close, onDone, action='forward_up', title='รายงานผู้อำนวยการสำนักนิติการ', info='ส่งรายงานผลจากนิติกรกลับให้เจ้าหน้าที่ธุรการเจ้าของเรื่อง เพื่อเกษียนต่อ ผอ.สำนัก', prefill='เรียน ผู้อำนวยการสำนักนิติการ\n', noteLabel='ความเห็น', requireExtra=false }) {
   const [note, setNote] = useState(prefill);
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState('');
@@ -3222,7 +3222,7 @@ function ForwardUpModal({ c, close, onDone, action='forward_up', title='รา�
           <label style={{fontSize:13,fontWeight:600,display:'block',marginBottom:6}}>{noteLabel} <span style={{color:'var(--danger)'}}>*</span></label>
           <textarea className="input" rows={6} value={note} onChange={e=>setNote(e.target.value)}
             style={{width:'100%',resize:'vertical',fontFamily:'inherit',lineHeight:1.7,fontSize:13}}/>
-          {!noteOk && <div className="tiny" style={{color:'var(--danger)',marginTop:4}}>{requireExtra ? 'กรุณาพิมพ์' + noteLabel + 'to จากคำขึ้นต้น อย่างน้อย 3 ตัวอักษร' : 'กรุณาระบุข้อความอย่างน้อย 3 ตัวอักษร'}</div>}
+          {!noteOk && <div className="tiny" style={{color:'var(--danger)',marginTop:4}}>{requireExtra ? 'กรุณาพิมพ์' + noteLabel + 'ต่อจากคำขึ้นต้น อย่างน้อย 3 ตัวอักษร' : 'กรุณาระบุข้อความอย่างน้อย 3 ตัวอักษร'}</div>}
           {err && <div className="notice notice-danger" style={{marginTop:12}}><Icon name="alert"/><div>{err}</div></div>}
         </div>
         <div className="modal-f">
@@ -3279,7 +3279,7 @@ function SendLetterModal({ c, close, onDone }) {
           <button className="icon-btn" onClick={close} disabled={saving}><Icon name="x"/></button>
         </div>
         <div className="modal-b">
-          <div className="notice notice-info" style={{marginBottom:14}}><Icon name="info"/><div>ส่งหนังสือถึงผู้บริหารระดับสูง (เลขาธิการ / รองเลขาธิการ Vocational Education Commission) หรือหน่วยงานภายนอก — พิมพ์ชื่อหน่วยงานใหม่ได้ ระบบจะบันทึกไว้ใช้ครั้งto ไป</div></div>
+          <div className="notice notice-info" style={{marginBottom:14}}><Icon name="info"/><div>ส่งหนังสือถึงผู้บริหารระดับสูง (เลขาธิการ / รองเลขาธิการ สอศ.) หรือหน่วยงานภายนอก — พิมพ์ชื่อหน่วยงานใหม่ได้ ระบบจะบันทึกไว้ใช้ครั้งต่อไป</div></div>
           <div style={{marginBottom:14}}>
             <label style={{fontSize:13,fontWeight:600,display:'block',marginBottom:6}}>ส่งถึง <span style={{color:'var(--danger)'}}>*</span></label>
             <input className="input" list="send-letter-recipients" value={recipient}
@@ -3322,7 +3322,7 @@ function SendLetterModal({ c, close, onDone }) {
   );
 }
 
-/* ---------------- Modal ยืนยันการส่งsubjectให้นิติกร (ล็อกการเปลี่ยน) ---------------- */
+/* ---------------- Modal ยืนยันการส่งเรื่องให้นิติกร (ล็อกการเปลี่ยน) ---------------- */
 function SendToLawyerModal({ c, close, onConfirm }) {
   const [saving, setSaving] = useState(false);
   const submit = async () => {
@@ -3334,12 +3334,12 @@ function SendToLawyerModal({ c, close, onConfirm }) {
     <div className="overlay">
       <div className="modal" style={{maxWidth:440}} onClick={e=>e.stopPropagation()}>
         <div className="modal-h">
-          <div className="vcenter"><Icon name="send" style={{width:20,height:20,color:"var(--maroon)"}}/><h3 style={{fontSize:17}}>ยืนยันส่งsubjectให้นิติกร</h3></div>
+          <div className="vcenter"><Icon name="send" style={{width:20,height:20,color:"var(--maroon)"}}/><h3 style={{fontSize:17}}>ยืนยันส่งเรื่องให้นิติกร</h3></div>
           <button className="icon-btn" onClick={close} disabled={saving}><Icon name="x"/></button>
         </div>
         <div className="modal-b">
           <div className="notice notice-warn" style={{marginBottom:14}}><Icon name="alert"/><div>
-            เมื่อส่งsubjectแล้ว จะ<b>ไม่สามารถเปลี่ยนนิติกรผู้ดำเนินการได้อีก</b> โปรดตรวจสอบให้แน่ใจก่อนยืนยัน
+            เมื่อส่งเรื่องแล้ว จะ<b>ไม่สามารถเปลี่ยนนิติกรผู้ดำเนินการได้อีก</b> โปรดตรวจสอบให้แน่ใจก่อนยืนยัน
           </div></div>
           {c.lawyer_name && <div style={{background:'var(--surface-2)',borderRadius:8,padding:'12px 14px'}}>
             <div className="faint tiny" style={{marginBottom:6,textTransform:'uppercase',letterSpacing:'.04em'}}>นิติกรผู้ดำเนินการ</div>
@@ -3355,14 +3355,14 @@ function SendToLawyerModal({ c, close, onConfirm }) {
         </div>
         <div className="modal-f">
           <button className="btn btn-outline" onClick={close} disabled={saving}>ยกเลิก</button>
-          <button className="btn btn-primary" onClick={submit} disabled={saving}><Icon name="send" style={{width:16,height:16}}/> {saving?'กำลังส่ง…':'ยืนยันส่งsubject'}</button>
+          <button className="btn btn-primary" onClick={submit} disabled={saving}><Icon name="send" style={{width:16,height:16}}/> {saving?'กำลังส่ง…':'ยืนยันส่งเรื่อง'}</button>
         </div>
       </div>
     </div>
   );
 }
 
-/* ---------------- Modal เกษียนsubjectถึงผู้อำนวยการกลุ่ม ---------------- */
+/* ---------------- Modal เกษียนเรื่องถึงผู้อำนวยการกลุ่ม ---------------- */
 function ForwardToGroupModal({ c, close, onDone }) {
   const [preview, setPreview] = useState(null); // {recv_no, group_name, leader_name, has_prefix}
   const [loadErr, setLoadErr] = useState('');
@@ -3395,7 +3395,7 @@ function ForwardToGroupModal({ c, close, onDone }) {
     <div style={{position:'fixed',inset:0,background:'rgba(20,10,12,.55)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:300,padding:24}}>
       <div style={{background:'var(--surface)',borderRadius:12,width:'100%',maxWidth:480,maxHeight:'90vh',display:'flex',flexDirection:'column',boxShadow:'0 8px 40px rgba(0,0,0,.35)'}} onClick={e=>e.stopPropagation()}>
         <div style={{padding:'16px 20px',borderBottom:'1px solid var(--line)',display:'flex',alignItems:'center',justifyContent:'space-between',flexShrink:0}}>
-          <div className="vcenter"><Icon name="flag" style={{width:20,height:20,color:'var(--maroon)'}}/><h3 style={{margin:0,fontSize:16,marginLeft:8}}>เกษียนsubjectถึงผู้อำนวยการกลุ่ม</h3></div>
+          <div className="vcenter"><Icon name="flag" style={{width:20,height:20,color:'var(--maroon)'}}/><h3 style={{margin:0,fontSize:16,marginLeft:8}}>เกษียนเรื่องถึงผู้อำนวยการกลุ่ม</h3></div>
           <button className="icon-btn" onClick={close}><Icon name="x"/></button>
         </div>
 
@@ -3403,7 +3403,7 @@ function ForwardToGroupModal({ c, close, onDone }) {
           <div style={{padding:'32px 24px',textAlign:'center',display:'flex',flexDirection:'column',alignItems:'center',gap:16}}>
             {result.ok ? <>
               <div style={{width:60,height:60,borderRadius:'50%',background:'var(--ok-bg)',display:'grid',placeItems:'center'}}><Icon name="checkCircle" style={{width:30,height:30,color:'var(--ok)'}}/></div>
-              <div><div style={{fontWeight:700,fontSize:16}}>เกษียนsubjectสำเร็จ</div>
+              <div><div style={{fontWeight:700,fontSize:16}}>เกษียนเรื่องสำเร็จ</div>
                 <div className="muted sm" style={{marginTop:4}}>เลขรับภายในกลุ่ม <b className="code">{result.recv_no}</b></div></div>
               <button className="btn btn-primary" onClick={onDone}><Icon name="check" style={{width:15,height:15}}/> ปิด</button>
             </> : <>
@@ -3425,7 +3425,7 @@ function ForwardToGroupModal({ c, close, onDone }) {
             <div style={{padding:'16px 20px',display:'flex',flexDirection:'column',gap:14,overflowY:'auto',flex:1}}>
               {/* เลขรับที่จะได้รับ */}
               <div style={{background:'var(--surface-2)',borderRadius:8,padding:'12px 14px'}}>
-                <div className="faint tiny" style={{marginBottom:3}}>เลขรับภายในกลุ่ม {preview.group_name} ที่subjectนี้จะได้รับ</div>
+                <div className="faint tiny" style={{marginBottom:3}}>เลขรับภายในกลุ่ม {preview.group_name} ที่เรื่องนี้จะได้รับ</div>
                 <div style={{fontFamily:'monospace',fontWeight:700,fontSize:18,letterSpacing:'.04em',color:'var(--maroon)'}}>{preview.recv_no}</div>
                 {!preview.has_prefix && <div className="tiny" style={{color:'var(--warn)',marginTop:4}}>⚠ กลุ่มนี้ยังไม่ได้ตั้ง PREFIX — admin ตั้งได้ในจัดการกลุ่ม</div>}
                 {preview.leader_name && <div className="faint tiny" style={{marginTop:4}}>เสนอถึง: {preview.leader_name}</div>}
@@ -3449,7 +3449,7 @@ function ForwardToGroupModal({ c, close, onDone }) {
 }
 
 function AssignModal({ c, officers, close, onAssign }) {
-  // รายชื่อจากทะเบียนบุคลากร (officers ที่ active) — กลุ่มเดียวกับsubjectขึ้นก่อน
+  // รายชื่อจากทะเบียนบุคลากร (officers ที่ active) — กลุ่มเดียวกับเรื่องขึ้นก่อน
   const caseGroup = c?.group || c?.group_name || '';
   const allUsers = (officers || [])
     .filter(o => o.active === undefined || Number(o.active) === 1)
@@ -3486,12 +3486,12 @@ function AssignModal({ c, officers, close, onAssign }) {
   );
 }
 
-/* ---------------- นำเข้าsubjectจากเอกสาร ---------------- */
-/* ---- จัดการรายชื่อประเภทหน่วยงาน / หน่วยงานที่ส่งsubject ----
+/* ---------------- นำเข้าเรื่องจากเอกสาร ---------------- */
+/* ---- จัดการรายชื่อประเภทหน่วยงาน / หน่วยงานที่ส่งเรื่อง ----
    Admin + หัวหน้าธุรการ แก้/ลบได้ทุกรายการ · ผู้ใช้อื่นแก้/ลบได้เฉพาะรายการที่ตัวเองเพิ่ม (API ตรวจสิทธิ์ซ้ำ) */
 const CHANNEL_MGR_CFG = {
   typeCat: 'channel_type', itemCat: 'channel_item',
-  typeTitle: 'ประเภทหน่วยงาน', itemTitle: 'หน่วยงานที่ส่งsubject',
+  typeTitle: 'ประเภทหน่วยงาน', itemTitle: 'หน่วยงานที่ส่งเรื่อง',
   addType: 'เพิ่มประเภทหน่วยงาน…', pickType: 'เลือกประเภทหน่วยงานทางซ้าย', emptyItems: 'ยังไม่มีหน่วยงานในประเภทนี้',
   removeTypeNote: 'หน่วยงานในประเภทนี้จะไม่แสดงในรายการเลือกด้วย', hideOther: true,
 };
@@ -3585,7 +3585,7 @@ function ChannelManager({ initialType, page, cfg = CHANNEL_MGR_CFG }) {
   return (
     <div style={{display:"flex",flexDirection:"column",gap:12}}>
       {err && <div className="notice notice-err"><Icon name="alert"/><div>{err}</div></div>}
-      <div className="faint tiny">ผู้ดูแลระบบและหัวหน้าธุรการแก้ไข/ลบได้ทุกรายการ · ผู้ใช้อื่นแก้ไข/ลบได้เฉพาะรายการที่ตัวเองเพิ่ม · รายการที่ลบจะไม่แสดงในตัวเลือก แต่subjectเดิมยังเก็บชื่อไว้</div>
+      <div className="faint tiny">ผู้ดูแลระบบและหัวหน้าธุรการแก้ไข/ลบได้ทุกรายการ · ผู้ใช้อื่นแก้ไข/ลบได้เฉพาะรายการที่ตัวเองเพิ่ม · รายการที่ลบจะไม่แสดงในตัวเลือก แต่เรื่องเดิมยังเก็บชื่อไว้</div>
       <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) minmax(0,1fr)",gap:14}}>
         <div style={{border:"1px solid var(--line)",borderRadius:8,overflow:"hidden",display:"flex",flexDirection:"column",background:"var(--surface)"}}>
           <div className="sm" style={{fontWeight:600,padding:"8px 10px",background:"var(--surface-2)"}}>{cfg.typeTitle} <span className="faint" style={{fontWeight:400}}>({types.length})</span></div>
@@ -3618,26 +3618,26 @@ function ChannelManageModal({ initialType, onClose }) {
           <button className="icon-btn" onClick={onClose}><Icon name="x"/></button>
         </div>
         <div className="modal-b"><ChannelManager initialType={initialType}/></div>
-        <div className="modal-f"><button className="btn btn-primary" onClick={onClose}>finish</button></div>
+        <div className="modal-f"><button className="btn btn-primary" onClick={onClose}>เสร็จสิ้น</button></div>
       </div>
     </div>
   );
 }
 
 /* หน้าเมนู "ประเภท & รายชื่อหน่วยงาน" (admin + หัวหน้าธุรการ) */
-/* mode: "channel" = หน่วยงานที่ส่งsubject · "external" = หน่วยงานภายนอกที่ ผอ.สำนักส่งรายงานไป (แยกเป็นแท็บหลักคนละหน้า) */
+/* mode: "channel" = หน่วยงานที่ส่งเรื่อง · "external" = หน่วยงานภายนอกที่ ผอ.สำนักส่งรายงานไป (แยกเป็นแท็บหลักคนละหน้า) */
 function ChannelManagePage({ mode = 'channel' }) {
   const ext = mode === 'external';
   return (
     <div className="fade-in">
-      <PageHead title={ext ? "หน่วยงานภายนอก (ส่งรายงาน)" : "หน่วยงานที่ส่งsubject"}
-        sub={ext ? "ประเภทและรายชื่อหน่วยงานภายนอกที่ ผอ.สำนักส่งรายงานผลไป (มีหน่วยงานย่อยได้)" : "ประเภทและรายชื่อหน่วยงานที่ส่งsubjectเข้ามา (มีหน่วยงานย่อยได้)"}/>
+      <PageHead title={ext ? "หน่วยงานภายนอก (ส่งรายงาน)" : "หน่วยงานที่ส่งเรื่อง"}
+        sub={ext ? "ประเภทและรายชื่อหน่วยงานภายนอกที่ ผอ.สำนักส่งรายงานผลไป (มีหน่วยงานย่อยได้)" : "ประเภทและรายชื่อหน่วยงานที่ส่งเรื่องเข้ามา (มีหน่วยงานย่อยได้)"}/>
       {ext ? <ChannelManager key="ext" page cfg={EXT_AGENCY_MGR_CFG}/> : <ChannelManager key="ch" page/>}
     </div>
   );
 }
 
-/* ── SLA ตอนนำเข้าsubject: สรุปค่าที่กรอก (รวมวัน, วันครบกำหนดโดยประมาณ, ค่าที่ต่างจากระบบ) ── */
+/* ── SLA ตอนนำเข้าเรื่อง: สรุปค่าที่กรอก (รวมวัน, วันครบกำหนดโดยประมาณ, ค่าที่ต่างจากระบบ) ── */
 function slaSummary(sla, vals) {
   const steps = (sla && sla.steps) || [];
   const cap = !!(sla && sla.cap_to_system);
@@ -3677,7 +3677,7 @@ function ImportSlaPanel({ group, sla, vals, setVals }) {
         <span className="faint"> · ครบกำหนดประมาณ <b style={{color:'var(--ink)'}}>{thDate(info.dueIso)}</b></span></span>
     </div>
     <table className="tbl" style={{fontSize:13.5,margin:0}}>
-      <thead><tr><th>ขั้นตอน</th><th style={{width:90,textAlign:'center'}}>ค่าระบบ</th><th style={{width:130,textAlign:'center'}}>subjectนี้ (วัน)</th></tr></thead>
+      <thead><tr><th>ขั้นตอน</th><th style={{width:90,textAlign:'center'}}>ค่าระบบ</th><th style={{width:130,textAlign:'center'}}>เรื่องนี้ (วัน)</th></tr></thead>
       <tbody>{info.steps.map(s => {
         const v = parseInt(vals[s.step_key], 10);
         const diff = v !== s.days_allowed, isBad = editable && info.badKey(s);
@@ -3703,8 +3703,8 @@ function ImportSlaPanel({ group, sla, vals, setVals }) {
       <div className="vcenter between" style={{gap:10,flexWrap:'wrap',padding:'8px 14px',borderTop:'1px solid var(--line)'}}>
         <span className={'tiny ' + (info.bad ? '' : 'faint')} style={info.bad ? {color:'var(--danger)'} : undefined}>
           {info.cap
-            ? (info.bad ? 'จำนวนวันต้องอยู่ระหว่าง 1 วัน ถึงค่าของระบบ' : 'ปรับจำนวนวันของsubjectนี้ได้ ไม่เกินค่า SLA ของระบบ · บันทึกใน audit log')
-            : (info.bad ? 'จำนวนวันต้องอยู่ระหว่าง 1 ถึง 3650' : 'ปรับจำนวนวันของsubjectนี้ได้ (ไม่กระทบsubjectอื่น) · บันทึกใน audit log')}
+            ? (info.bad ? 'จำนวนวันต้องอยู่ระหว่าง 1 วัน ถึงค่าของระบบ' : 'ปรับจำนวนวันของเรื่องนี้ได้ ไม่เกินค่า SLA ของระบบ · บันทึกใน audit log')
+            : (info.bad ? 'จำนวนวันต้องอยู่ระหว่าง 1 ถึง 3650' : 'ปรับจำนวนวันของเรื่องนี้ได้ (ไม่กระทบเรื่องอื่น) · บันทึกใน audit log')}
         </span>
         {info.changed && <button type="button" className="btn btn-ghost btn-sm" onClick={reset}>คืนค่าระบบ</button>}
       </div>
@@ -3718,9 +3718,9 @@ function ImportSlaPanel({ group, sla, vals, setVals }) {
           border:'none',borderBottom: show ? '1px solid var(--line)' : 'none',cursor:'pointer',color:'inherit',textAlign:'left',font:'inherit'}}>
         <span className="vcenter" style={{gap:8,flexWrap:'wrap'}}>
           <Icon name="clock" style={{width:16,height:16,color:'var(--maroon)'}}/>
-          <b style={{fontSize:14}}>กรอบเวลา SLA ของsubjectนี้</b>
+          <b style={{fontSize:14}}>กรอบเวลา SLA ของเรื่องนี้</b>
           {info && info.changed
-            ? <span className="badge badge-maroon" style={{fontSize:11}}>ปรับเฉพาะsubject · รวม {info.total} วัน (ค่าระบบ {info.totalDef})</span>
+            ? <span className="badge badge-maroon" style={{fontSize:11}}>ปรับเฉพาะเรื่อง · รวม {info.total} วัน (ค่าระบบ {info.totalDef})</span>
             : <span className="badge badge-ok" style={{fontSize:11}}>ใช้ค่า SLA ตามค่าของระบบ{info ? ` · รวม ${info.total} วัน` : ''}</span>}
         </span>
         <span className="vcenter sm" style={{gap:4,color:'var(--maroon)',fontWeight:600,marginLeft:'auto'}}>
@@ -3798,7 +3798,7 @@ function ImportDocument({ back }) {
     finally { setSaving(false); }
   };
 
-  // SLA ตามกลุ่มงานที่เลือก (ขั้นตอน common + สายงานของกลุ่ม) และค่าที่ปรับเฉพาะsubjectนี้
+  // SLA ตามกลุ่มงานที่เลือก (ขั้นตอน common + สายงานของกลุ่ม) และค่าที่ปรับเฉพาะเรื่องนี้
   const [sla, setSla]         = useState(null);   // null | {loading} | {work_track, steps, can_edit, cap_to_system} | {error}
   const [slaVals, setSlaVals] = useState({});
   React.useEffect(() => {
@@ -3819,7 +3819,7 @@ function ImportDocument({ back }) {
     api.getNextCaseId().then(r=>setNextId(r.next_case_id||'')).catch(()=>{});
   }, []);
 
-  const aiItemRef = React.useRef(null);   // หน่วยงานที่ส่งsubjectที่ AI เสนอ — เลือกให้หลังโหลดรายการของประเภทนั้นเสร็จ
+  const aiItemRef = React.useRef(null);   // หน่วยงานที่ส่งเรื่องที่ AI เสนอ — เลือกให้หลังโหลดรายการของประเภทนั้นเสร็จ
   React.useEffect(() => {
     if (!d.channelType || d.channelType==='__other__') { setChannelItems([]); set("channelItem",""); return; }
     api.getChannelItems(d.channelType).then(rows=>{
@@ -3833,14 +3833,14 @@ function ImportDocument({ back }) {
   const aiFields = [
     { key:"origNo",      label:"เลขหนังสือเดิม", hint:"เลขที่หนังสือบนเอกสารต้นทาง เช่น ศธ 0601/1234" },
     { key:"channelType", label:"ประเภทหน่วยงานที่ส่ง", options: channelTypes.map(t=>t.name) },
-    { key:"channelItem", label:"หน่วยงานที่ส่งsubject", hint:"ชื่อหน่วยงานผู้ส่งตามรายการของประเภทที่เลือก", options: channelItems.length && d.channelType && d.channelType!=='__other__' ? channelItems.map(i=>i.name) : undefined },
+    { key:"channelItem", label:"หน่วยงานที่ส่งเรื่อง", hint:"ชื่อหน่วยงานผู้ส่งตามรายการของประเภทที่เลือก", options: channelItems.length && d.channelType && d.channelType!=='__other__' ? channelItems.map(i=>i.name) : undefined },
     { key:"priority",    label:"ระดับความเร่งด่วน", options:["ปกติ","ด่วน","ด่วนมาก","ด่วนที่สุด"] },
     { key:"cls",         label:"ชั้นความลับ", options: Object.entries(CLASS).map(([k,v])=>({value:k,label:v.l})) },
-    { key:"subject",     label:"หัวข้อsubject", hint:"สรุปsubjectสั้น กระชับ แบบภาษาราชการ" },
+    { key:"subject",     label:"หัวข้อเรื่อง", hint:"สรุปเรื่องสั้น กระชับ แบบภาษาราชการ" },
     { key:"group",       label:"กลุ่มงานที่รับผิดชอบ", options: groups.map(g=>g.name) },
     { key:"agency",      label:"หน่วยงาน/สถานศึกษาที่เกี่ยวข้อง" },
     { key:"detail",      label:"รายละเอียด", hint:"เนื้อหาโดยสรุปจากเอกสาร" },
-    { key:"complainant", label:"ชื่อผู้ร้อง/ต้นsubject", hint:"เว้นว่างถ้าไม่ปรากฏหรือนิรนาม" },
+    { key:"complainant", label:"ชื่อผู้ร้อง/ต้นเรื่อง", hint:"เว้นว่างถ้าไม่ปรากฏหรือนิรนาม" },
     { key:"address",     label:"ที่อยู่ผู้ร้อง" },
     { key:"contact",     label:"เบอร์โทร / อีเมลผู้ร้อง" },
   ];
@@ -3920,13 +3920,13 @@ function ImportDocument({ back }) {
   if (done) return (
     <div className="fade-in" style={{maxWidth:560,margin:"40px auto",textAlign:"center"}}>
       <div style={{width:76,height:76,borderRadius:"50%",background:"var(--ok-bg)",display:"grid",placeItems:"center",margin:"0 auto 18px"}}><Icon name="checkCircle" style={{width:38,height:38,color:"var(--ok)"}}/></div>
-      <h1 style={{fontSize:24}}>นำเข้าsubjectเรียบร้อย</h1>
+      <h1 style={{fontSize:24}}>นำเข้าเรื่องเรียบร้อย</h1>
       {createdId && <div style={{marginTop:8,fontFamily:'monospace',fontWeight:700,fontSize:18,color:'var(--maroon)',letterSpacing:'.04em'}}>{createdId}</div>}
-      <p className="muted" style={{marginTop:8}}>ระบบลงทะเบียนและแปลงเป็นสำนวนแล้ว พร้อมเสนอ Director, Legal Affairs Groupเพื่อมอบหมาย</p>
+      <p className="muted" style={{marginTop:8}}>ระบบลงทะเบียนและแปลงเป็นสำนวนแล้ว พร้อมเสนอ ผอ.กลุ่มนิติการเพื่อมอบหมาย</p>
       <div className="row" style={{justifyContent:"center",marginTop:22}}>
         <button className="btn btn-outline" onClick={()=>{ setDone(false); setStep(0); setCreatedId('');
           setD(s=>({...s, subject:"", detail:"", files:[], origNo:"", complainant:"", address:"", contact:"", agency:""}));
-          api.getNextCaseId().then(r=>setNextId(r.next_case_id||'')).catch(()=>{}); }}>นำเข้าsubjectใหม่</button>
+          api.getNextCaseId().then(r=>setNextId(r.next_case_id||'')).catch(()=>{}); }}>นำเข้าเรื่องใหม่</button>
         <button className="btn btn-primary" onClick={back}>กลับแดชบอร์ด</button>
       </div>
     </div>
@@ -3934,19 +3934,19 @@ function ImportDocument({ back }) {
 
   const STEPS = [
     { k:"source",  l:"ข้อมูลหนังสือ",   ic:"inbox",     sub:"แนบไฟล์ ต้นทาง กลุ่มงาน SLA" },
-    { k:"content", l:"รายละเอียดsubject", ic:"file",  sub:"หัวข้อ หน่วยงาน เนื้อหา" },
-    { k:"person",  l:"ผู้ร้อง & บันทึก", ic:"user",      sub:"ต้นsubject (ถ้ามี) แล้วบันทึก" },
+    { k:"content", l:"รายละเอียดเรื่อง", ic:"file",  sub:"หัวข้อ หน่วยงาน เนื้อหา" },
+    { k:"person",  l:"ผู้ร้อง & บันทึก", ic:"user",      sub:"ต้นเรื่อง (ถ้ามี) แล้วบันทึก" },
   ];
-  // ขั้นที่กรอกครบแล้ว (ใช้กำหนดว่ากดไปขั้นNext / คลิกหัวขั้นได้หรือไม่)
+  // ขั้นที่กรอกครบแล้ว (ใช้กำหนดว่ากดไปขั้นถัดไป / คลิกหัวขั้นได้หรือไม่)
   const stepOk = [!!(channelTypeFinal && d.group && !slaInfo.bad), !!d.subject.trim(), true];
   const canGo = (i) => stepOk.slice(0, i).every(Boolean);
-  const stepMsg = [!channelTypeFinal ? "กรุณาเลือกประเภทหน่วยงาน" : !d.group ? "กรุณาเลือกกลุ่มงาน" : "จำนวนวัน SLA ไม่ถูกต้อง", "กรุณาระบุหัวข้อsubject", ""][step];
+  const stepMsg = [!channelTypeFinal ? "กรุณาเลือกประเภทหน่วยงาน" : !d.group ? "กรุณาเลือกกลุ่มงาน" : "จำนวนวัน SLA ไม่ถูกต้อง", "กรุณาระบุหัวข้อเรื่อง", ""][step];
   const last = STEPS.length - 1;
 
   return (
     <div className="fade-in" style={{maxWidth:880}}>
       <button className="btn btn-ghost btn-sm" onClick={back} style={{marginBottom:12}}><Icon name="chevL" style={{width:16,height:16}}/> กลับ</button>
-      <PageHead title="นำเข้าsubjectจากเอกสาร" sub="ลงทะเบียนหนังสือราชการและsubjectที่รับมาจากหน่วยงานภายนอกLog in"/>
+      <PageHead title="นำเข้าเรื่องจากเอกสาร" sub="ลงทะเบียนหนังสือราชการและเรื่องที่รับมาจากหน่วยงานภายนอกเข้าสู่ระบบ"/>
 
       {/* ── แถบขั้นตอน ── */}
       <div className="card" style={{padding:"14px 18px",marginBottom:16,display:"flex",gap:8,flexWrap:"wrap",alignItems:"center"}}>
@@ -3977,11 +3977,11 @@ function ImportDocument({ back }) {
         <div className="vcenter between" style={{gap:10,flexWrap:"wrap"}}>
           <h3 style={{fontSize:16}} className="vcenter"><Icon name={STEPS[step].ic} style={{width:18,height:18,color:"var(--maroon)",marginRight:8}}/>ขั้นที่ {step + 1} · {STEPS[step].l}</h3>
           <div className="vcenter" style={{gap:8,flexWrap:"wrap"}}>
-            <AiAssistButton id="import_document" title="นำเข้าsubjectจากเอกสาร (ลงทะเบียนหนังสือ / เวียนหนังสือ)" fields={aiFields} values={{...d, files:undefined}} apply={aiApply}
+            <AiAssistButton id="import_document" title="นำเข้าเรื่องจากเอกสาร (ลงทะเบียนหนังสือ / เวียนหนังสือ)" fields={aiFields} values={{...d, files:undefined}} apply={aiApply}
               inputHint="วางข้อความจากหนังสือราชการ (เช่น คัดลอกจาก PDF) หรือพูดสรุปเนื้อหา — AI จะเสนอหัวข้อ กลุ่มงาน ความเร่งด่วน ชั้นความลับ และรายละเอียด"
               context={d.files.length ? "ไฟล์แนบ: " + d.files.map(f=>f.n).join(", ") : ""}
               files={d.files.map(f => ({ tmp: f.tmp, name: f.n }))}/>
-            {nextId && <span className="badge" title="รหัสsubjectที่จะได้รับเมื่อลงทะเบียน"><Icon name="hash" style={{width:12,height:12}}/> <span style={{fontFamily:"monospace",fontWeight:700,letterSpacing:".04em"}}>{nextId}</span></span>}
+            {nextId && <span className="badge" title="รหัสเรื่องที่จะได้รับเมื่อลงทะเบียน"><Icon name="hash" style={{width:12,height:12}}/> <span style={{fontFamily:"monospace",fontWeight:700,letterSpacing:".04em"}}>{nextId}</span></span>}
           </div>
         </div>
 
@@ -3992,7 +3992,7 @@ function ImportDocument({ back }) {
           <div className="dropzone" onClick={()=>fileRef.current.click()} style={{cursor:"pointer"}}>
             <Icon name="paperclip" style={{width:22,height:22,color:"var(--maroon)",margin:"0 auto 6px"}}/>
             <div style={{fontWeight:600,fontSize:14}}>{uploading ? "กำลังอัปโหลด…" : "คลิกเพื่อแนบไฟล์หนังสือ / รูปภาพเอกสาร"}</div>
-            <div className="tiny muted" style={{marginTop:4}}>PDF, รูปภาพ (JPG, PNG, GIF, WEBP), DOCX, XLSX — ไม่เกิน {maxUploadLabel()} to ไฟล์ · แนบแล้วกด "AI ช่วยกรอก" ให้ AI อ่านไฟล์และเสนอข้อมูลได้</div>
+            <div className="tiny muted" style={{marginTop:4}}>PDF, รูปภาพ (JPG, PNG, GIF, WEBP), DOCX, XLSX — ไม่เกิน {maxUploadLabel()} ต่อไฟล์ · แนบแล้วกด "AI ช่วยกรอก" ให้ AI อ่านไฟล์และเสนอข้อมูลได้</div>
           </div>
           {uploadErr && <div className="notice notice-warn" style={{margin:0}}><Icon name="alert"/><div>{uploadErr}</div></div>}
           {d.files.map((f,i)=>(
@@ -4007,7 +4007,7 @@ function ImportDocument({ back }) {
         {step === 0 && <>
           <div className="field"><label>เลขหนังสือเดิม <span className="faint" style={{fontWeight:400}}>(ไม่บังคับ)</span></label>
             <input className="input" value={d.origNo} onChange={e=>set("origNo",e.target.value)} placeholder="เช่น ศธ 0601/1234 — เลขทะเบียนเดิมของเอกสาร" maxLength={100}/>
-            <span className="hint">ใช้สืบค้นsubjectย้อนหลังได้จากเลขที่ปรากฏบนเอกสารต้นทาง</span></div>
+            <span className="hint">ใช้สืบค้นเรื่องย้อนหลังได้จากเลขที่ปรากฏบนเอกสารต้นทาง</span></div>
 
           <div className="form-grid" style={{gridTemplateColumns:"1fr 1fr",gap:14}}>
             <div className="field"><label className="vcenter between">
@@ -4030,7 +4030,7 @@ function ImportDocument({ back }) {
               )}
             </div>
 
-            <div className="field"><label>หน่วยงานที่ส่งsubject</label>
+            <div className="field"><label>หน่วยงานที่ส่งเรื่อง</label>
               <select className="select" value={d.channelItem} onChange={e=>{ set("channelItem",e.target.value); setNewItemName(""); }}
                 disabled={!d.channelType || typeIsOther}>
                 <option value="">{!d.channelType||typeIsOther ? "— เลือกประเภทก่อน —" : "— เลือก —"}</option>
@@ -4062,14 +4062,14 @@ function ImportDocument({ back }) {
               <option value="">— เลือกกลุ่มงาน —</option>
               {groups.map(g=><option key={g.id} value={g.name}>{g.name}</option>)}
             </select>
-            <span className="hint">กำหนดสายงานและกรอบเวลา SLA ของsubject</span></div>
+            <span className="hint">กำหนดสายงานและกรอบเวลา SLA ของเรื่อง</span></div>
           <ImportSlaPanel group={d.group} sla={sla} vals={slaVals} setVals={setSlaVals}/>
         </>}
 
-        {/* ── ขั้น 2: รายละเอียดsubject ── */}
+        {/* ── ขั้น 2: รายละเอียดเรื่อง ── */}
         {step === 1 && <>
-          <div className="field"><label>หัวข้อsubject <span className="req">*</span></label>
-            <input className="input" value={d.subject} onChange={e=>set("subject",e.target.value)} placeholder="สรุปsubjectจากเอกสาร" autoFocus/></div>
+          <div className="field"><label>หัวข้อเรื่อง <span className="req">*</span></label>
+            <input className="input" value={d.subject} onChange={e=>set("subject",e.target.value)} placeholder="สรุปเรื่องจากเอกสาร" autoFocus/></div>
           <div className="field"><label>หน่วยงาน/สถานศึกษาที่เกี่ยวข้อง</label>
             <input className="input" value={d.agency} onChange={e=>set("agency",e.target.value)} placeholder="เช่น วิทยาลัยเทคนิค..."/></div>
           <div className="field"><label>รายละเอียด</label>
@@ -4078,7 +4078,7 @@ function ImportDocument({ back }) {
 
         {/* ── ขั้น 3: ผู้ร้อง & บันทึก ── */}
         {step === 2 && <>
-          <div className="field"><label>ชื่อผู้ร้อง/ต้นsubject <span className="faint" style={{fontWeight:400}}>(ถ้ามี)</span></label>
+          <div className="field"><label>ชื่อผู้ร้อง/ต้นเรื่อง <span className="faint" style={{fontWeight:400}}>(ถ้ามี)</span></label>
             <input className="input" value={d.complainant} onChange={e=>set("complainant",e.target.value)} placeholder="ระบุ หรือเว้นว่างหากนิรนาม"/></div>
           <div className="form-grid" style={{gridTemplateColumns:"1fr 1fr",gap:14}}>
             <div className="field"><label>ที่อยู่</label>
@@ -4087,7 +4087,7 @@ function ImportDocument({ back }) {
               <input className="input" value={d.contact} onChange={e=>set("contact",e.target.value)} placeholder="0812345678 / email@example.com"/></div>
           </div>
           <div className="notice notice-info" style={{margin:0}}><Icon name="info"/><div className="sm">
-            <b>ลงทะเบียน & แปลงเป็นสำนวน</b> — ระบบออกเลขรับsubject แปลงเป็นสำนวน และเริ่มนับ SLA ·
+            <b>ลงทะเบียน & แปลงเป็นสำนวน</b> — ระบบออกเลขรับเรื่อง แปลงเป็นสำนวน และเริ่มนับ SLA ·
             <b> เวียนหนังสือ</b> — แจ้งเตือนผู้ใช้ทุกคนและเก็บไว้ในเมนู "หนังสือเวียน" (ไม่ออกเลขสำนวน) — ทั้งสองแบบมีหน้าสรุปให้ตรวจสอบก่อนยืนยัน
           </div></div>
         </>}
@@ -4097,12 +4097,12 @@ function ImportDocument({ back }) {
         {/* ── ปุ่มนำทาง ── */}
         <div className="vcenter between" style={{gap:10,flexWrap:"wrap",borderTop:"1px solid var(--line)",paddingTop:14}}>
           <button className="btn btn-outline" disabled={step === 0} onClick={()=>setStep(s => s - 1)}>
-            <Icon name="chevL" style={{width:15,height:15}}/> Back</button>
+            <Icon name="chevL" style={{width:15,height:15}}/> ย้อนกลับ</button>
           {step < last ? (
             <div className="vcenter" style={{gap:10}}>
               {!stepOk[step] && <span className="faint sm">{stepMsg}</span>}
               <button className="btn btn-primary" disabled={!stepOk[step]} onClick={()=>setStep(s => s + 1)}>
-                Next <Icon name="chevR" style={{width:15,height:15}}/></button>
+                ถัดไป <Icon name="chevR" style={{width:15,height:15}}/></button>
             </div>
           ) : (
             <div className="vcenter" style={{gap:10,flexWrap:"wrap"}}>
@@ -4119,28 +4119,28 @@ function ImportDocument({ back }) {
         const isCirc = showConfirm === 'circular';
         const rows = isCirc ? [
           ['เลขหนังสือเดิม', d.origNo.trim() || '—'],
-          ['หัวข้อsubject', <b>{d.subject}</b>],
+          ['หัวข้อเรื่อง', <b>{d.subject}</b>],
           ['ประเภทหน่วยงาน', channelTypeFinal || '—'],
-          ['หน่วยงานที่ส่งsubject', channelItemFinal || '—'],
+          ['หน่วยงานที่ส่งเรื่อง', channelItemFinal || '—'],
           ['หน่วยงาน/สถานศึกษาที่เกี่ยวข้อง', d.agency || '—'],
           ['ระดับความเร่งด่วน', d.priority],
           ['ผู้รับ', <b>ผู้ใช้ทุกคนในระบบ</b>],
         ] : [
-          ['รหัสsubjectที่จะได้รับ', nextId ? <b style={{fontFamily:'monospace',letterSpacing:'.04em'}}>{nextId}</b> : <span className="faint">ออกเลขอัตโนมัติ</span>],
+          ['รหัสเรื่องที่จะได้รับ', nextId ? <b style={{fontFamily:'monospace',letterSpacing:'.04em'}}>{nextId}</b> : <span className="faint">ออกเลขอัตโนมัติ</span>],
           ['เลขหนังสือเดิม', d.origNo.trim() || '—'],
-          ['หัวข้อsubject', <b>{d.subject}</b>],
+          ['หัวข้อเรื่อง', <b>{d.subject}</b>],
           ['กลุ่มงาน', d.group],
           ['ประเภทหน่วยงาน', channelTypeFinal],
-          ['หน่วยงานที่ส่งsubject', channelItemFinal || '—'],
+          ['หน่วยงานที่ส่งเรื่อง', channelItemFinal || '—'],
           ['หน่วยงาน/สถานศึกษาที่เกี่ยวข้อง', d.agency || '—'],
           ['ระดับความเร่งด่วน', d.priority],
           ['SLA รวม', slaInfo.steps.length
             ? <span><b className="tnum">{slaInfo.total} วัน</b> <span className="faint sm">· ครบกำหนดประมาณ {thDate(slaInfo.dueIso)}</span>
-                {slaInfo.changed && <span className="badge badge-maroon" style={{marginLeft:6,fontSize:11}}>ปรับเฉพาะsubject (ค่าระบบ {slaInfo.totalDef} วัน)</span>}</span>
+                {slaInfo.changed && <span className="badge badge-maroon" style={{marginLeft:6,fontSize:11}}>ปรับเฉพาะเรื่อง (ค่าระบบ {slaInfo.totalDef} วัน)</span>}</span>
             : '—'],
           ['ชั้นความลับ', (CLASS[d.cls] && CLASS[d.cls].l) || d.cls],
-          ['ผู้ร้อง/ต้นsubject', d.complainant || <span className="faint">ไม่ระบุ (นิรนาม)</span>],
-          ['ที่อยู่ / ติดto ', [d.address, d.contact].filter(Boolean).join(' · ') || '—'],
+          ['ผู้ร้อง/ต้นเรื่อง', d.complainant || <span className="faint">ไม่ระบุ (นิรนาม)</span>],
+          ['ที่อยู่ / ติดต่อ', [d.address, d.contact].filter(Boolean).join(' · ') || '—'],
         ];
         return (
           <div className="overlay">
@@ -4153,7 +4153,7 @@ function ImportDocument({ back }) {
               <div className="modal-b" style={{display:'flex',flexDirection:'column',gap:14}}>
                 {isCirc
                   ? <div className="notice notice-warn"><Icon name="send"/><div>เมื่อยืนยัน ระบบจะส่งแจ้งเตือนถึง<b>ผู้ใช้ทุกคน</b> และทุกคนเปิดอ่านหนังสือและไฟล์แนบได้ — กรุณาตรวจสอบว่าไม่มีข้อมูลลับ</div></div>
-                  : <div className="notice notice-info"><Icon name="info"/><div>เมื่อยืนยัน ระบบจะออกเลขรับsubject แปลงเป็นสำนวน และเริ่มนับ SLA ทันที</div></div>}
+                  : <div className="notice notice-info"><Icon name="info"/><div>เมื่อยืนยัน ระบบจะออกเลขรับเรื่อง แปลงเป็นสำนวน และเริ่มนับ SLA ทันที</div></div>}
                 <table className="table" style={{fontSize:14}}>
                   <tbody>
                     {rows.map(([k,v]) => (
