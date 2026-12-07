@@ -1488,7 +1488,7 @@ function CaseTimeline({ steps = [], onRefresh, canEdit, canEditStep, role, peopl
                     <button className="btn btn-sm btn-ghost"
                       style={{fontSize:11,padding:'2px 8px',color:(s.step_key==='order'||s.step_key==='ga_order')?'var(--danger)':undefined}}
                       disabled={!!busy} onClick={()=>markStatus(s,'active')}>
-                      {(s.step_key==='order'||s.step_key==='ga_order') ? '↩ ยกเลิกคำสั่ง' : '↩ ย้อนกลับ'}
+                      {(s.step_key==='order'||s.step_key==='ga_order') ? '↩ ยกเลิกคำสั่ง' : '↩ Back'}
                     </button>
                   )}
                   {/* บันทึกวันเริ่มย้อนหลัง */}
@@ -1605,7 +1605,7 @@ function DeleteCaseModal({ c, onDeleted, onClose }) {
         </div>
         <div style={{padding:'20px 24px',display:'flex',flexDirection:'column',gap:14}}>
           <div style={{background:'rgba(200,30,30,.08)',border:'1px solid rgba(200,30,30,.25)',borderRadius:8,padding:'12px 14px',fontSize:14,lineHeight:1.6}}>
-            <b>คำเตือน:</b> การลบสำนวนไม่สามารถย้อนกลับได้ ข้อมูล ไทม์ไลน์ และไฟล์แนบทั้งหมดจะถูกลบถาวร
+            <b>คำเตือน:</b> การลบสำนวนไม่สามารถBackได้ ข้อมูล ไทม์ไลน์ และไฟล์แนบทั้งหมดจะถูกลบถาวร
           </div>
           <div style={{fontSize:14}}>
             <div style={{marginBottom:4}}>สำนวน: <b>{c.id}</b></div>
@@ -3922,7 +3922,7 @@ function ImportDocument({ back }) {
       <div style={{width:76,height:76,borderRadius:"50%",background:"var(--ok-bg)",display:"grid",placeItems:"center",margin:"0 auto 18px"}}><Icon name="checkCircle" style={{width:38,height:38,color:"var(--ok)"}}/></div>
       <h1 style={{fontSize:24}}>นำเข้าsubjectเรียบร้อย</h1>
       {createdId && <div style={{marginTop:8,fontFamily:'monospace',fontWeight:700,fontSize:18,color:'var(--maroon)',letterSpacing:'.04em'}}>{createdId}</div>}
-      <p className="muted" style={{marginTop:8}}>ระบบลงทะเบียนและแปลงเป็นสำนวนแล้ว พร้อมเสนอ ผอ.Legal Affairs Groupเพื่อมอบหมาย</p>
+      <p className="muted" style={{marginTop:8}}>ระบบลงทะเบียนและแปลงเป็นสำนวนแล้ว พร้อมเสนอ Director, Legal Affairs Groupเพื่อมอบหมาย</p>
       <div className="row" style={{justifyContent:"center",marginTop:22}}>
         <button className="btn btn-outline" onClick={()=>{ setDone(false); setStep(0); setCreatedId('');
           setD(s=>({...s, subject:"", detail:"", files:[], origNo:"", complainant:"", address:"", contact:"", agency:""}));
@@ -3937,7 +3937,7 @@ function ImportDocument({ back }) {
     { k:"content", l:"รายละเอียดsubject", ic:"file",  sub:"หัวข้อ หน่วยงาน เนื้อหา" },
     { k:"person",  l:"ผู้ร้อง & บันทึก", ic:"user",      sub:"ต้นsubject (ถ้ามี) แล้วบันทึก" },
   ];
-  // ขั้นที่กรอกครบแล้ว (ใช้กำหนดว่ากดไปขั้นถัดไป / คลิกหัวขั้นได้หรือไม่)
+  // ขั้นที่กรอกครบแล้ว (ใช้กำหนดว่ากดไปขั้นNext / คลิกหัวขั้นได้หรือไม่)
   const stepOk = [!!(channelTypeFinal && d.group && !slaInfo.bad), !!d.subject.trim(), true];
   const canGo = (i) => stepOk.slice(0, i).every(Boolean);
   const stepMsg = [!channelTypeFinal ? "กรุณาเลือกประเภทหน่วยงาน" : !d.group ? "กรุณาเลือกกลุ่มงาน" : "จำนวนวัน SLA ไม่ถูกต้อง", "กรุณาระบุหัวข้อsubject", ""][step];
@@ -4097,12 +4097,12 @@ function ImportDocument({ back }) {
         {/* ── ปุ่มนำทาง ── */}
         <div className="vcenter between" style={{gap:10,flexWrap:"wrap",borderTop:"1px solid var(--line)",paddingTop:14}}>
           <button className="btn btn-outline" disabled={step === 0} onClick={()=>setStep(s => s - 1)}>
-            <Icon name="chevL" style={{width:15,height:15}}/> ย้อนกลับ</button>
+            <Icon name="chevL" style={{width:15,height:15}}/> Back</button>
           {step < last ? (
             <div className="vcenter" style={{gap:10}}>
               {!stepOk[step] && <span className="faint sm">{stepMsg}</span>}
               <button className="btn btn-primary" disabled={!stepOk[step]} onClick={()=>setStep(s => s + 1)}>
-                ถัดไป <Icon name="chevR" style={{width:15,height:15}}/></button>
+                Next <Icon name="chevR" style={{width:15,height:15}}/></button>
             </div>
           ) : (
             <div className="vcenter" style={{gap:10,flexWrap:"wrap"}}>
