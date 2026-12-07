@@ -11,7 +11,7 @@
 
 define('MAIL_ENABLED',   false);                              // เปลี่ยนเป็น true เมื่อตั้งค่า SMTP แล้ว
 define('MAIL_FROM',      'noreply@vec.cgts.th');
-define('MAIL_FROM_NAME', 'ระบบรับsubjectร้องเรียน Vocational Education Commission');
+define('MAIL_FROM_NAME', 'Complaint Submission System Vocational Education Commission');
 define('MAIL_CHARSET',   'UTF-8');
 
 // token สำหรับเรียก cron ผ่าน HTTP GET /api/cron.php?token=xxx
