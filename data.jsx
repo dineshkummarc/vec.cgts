@@ -504,8 +504,8 @@ const DEFAULT_ROLE_LABELS = {
   dir_legal2:       'ผอ.กลุ่มนิติกรรมสัญญาและคดี',
   dir_legal3:       'ผอ.กลุ่มวินัย อุทธรณ์ ร้องทุกข์',
   dir_admin:        'ผอ.' + officeName(),
-  secretary:        'เลขาธิการ สอศ.',
-  deputy_secretary: 'รองเลขาธิการ สอศ.',
+  secretary:        'เลขาธิการ Vocational Education Commission',
+  deputy_secretary: 'รองเลขาธิการ Vocational Education Commission',
   admin:            'ผู้ดูแลระบบ',
 };
 const ROLE_ORDER = ['officer','clerk','head_secretary','dir_legal','dir_legal2','dir_legal3','dir_admin','secretary','deputy_secretary','admin'];
