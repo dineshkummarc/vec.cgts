@@ -148,7 +148,7 @@ def front_cover(doc):
     sec = doc.sections[0]
     sec.different_first_page_header_footer = True
     cover_footer(sec.first_page_footer, [
-        ('สำนักนิติการ สำนักงานคณะกรรมการการอาชีวศึกษา', 18, True),
+        ('สำนักนิติการ Office of the Vocational Education Commission', 18, True),
         (f'เอกสารเลขที่ {DOC_NO}  ·  แก้ไขครั้งที่ {REV}  ·  วันที่มีผล {EFF}', 14, False),
         ('', 10, False),
     ])
@@ -191,7 +191,7 @@ def preface(doc):
         p = para(doc, text.replace('|', '\u200b'), 16, align=J, after=10)
         p.paragraph_format.first_line_indent = Cm(1.25)
         p.paragraph_format.line_spacing = 1.15
-    for i, t in enumerate(('สำนักนิติการ', 'สำนักงานคณะกรรมการการอาชีวศึกษา', 'ธันวาคม 2569')):
+    for i, t in enumerate(('สำนักนิติการ', 'Office of the Vocational Education Commission', 'ธันวาคม 2569')):
         para(doc, t, 16, i == 0, WD_ALIGN_PARAGRAPH.CENTER, before=24 if i == 0 else 0, after=0,
              indent=8.0, keep=i < 2)
 
@@ -209,7 +209,7 @@ def back_cover(doc, blank_before=False):
         p.add_run().add_break(WD_BREAK.PAGE)
         doc.add_paragraph().paragraph_format.space_after = Pt(0)   # ย่อหน้าบนหน้าปกหลัง (ต้องมี ไม่งั้น Word ไม่สร้างหน้า)
     cover_footer(bg_ftr, [
-        ('ระบบบริหารจัดการงานนิติการ  สำนักนิติการ สำนักงานคณะกรรมการการอาชีวศึกษา  |  ปีงบประมาณ ๒๕๗๐', 14, True),
+        ('ระบบบริหารจัดการงานนิติการ  สำนักนิติการ Office of the Vocational Education Commission  |  ปีงบประมาณ ๒๕๗๐', 14, True),
         ('', 10, False),
     ], WD_ALIGN_PARAGRAPH.CENTER)
     page_bg(bg_hdr, COVER_BACK)
@@ -257,7 +257,7 @@ def setup(doc):
     fp2 = sec.footer.add_paragraph()
     fp2.alignment = WD_ALIGN_PARAGRAPH.CENTER
     fp2.paragraph_format.space_after = Pt(0)
-    add_runs(fp2, f'คู่มือการใช้งานระบบ CGTS  ·  {DOC_NO} แก้ไขครั้งที่ {REV}  ·  สำนักงานคณะกรรมการการอาชีวศึกษา', 12,
+    add_runs(fp2, f'คู่มือการใช้งานระบบ CGTS  ·  {DOC_NO} แก้ไขครั้งที่ {REV}  ·  Office of the Vocational Education Commission', 12,
              color=RGBColor(0x77, 0x77, 0x77))
 
 def print_settings(doc):
@@ -287,7 +287,7 @@ def build(blank_before_back=False):
         ('เลขที่เอกสาร', DOC_NO),
         ('แก้ไขครั้งที่', f'{REV} (ปรับปรุงทั้งฉบับให้ตรงกับระบบปัจจุบัน แทนฉบับ ก.ค. 2569)'),
         ('วันที่มีผล', EFF),
-        ('ผู้จัดทำ', 'สำนักนิติการ สำนักงานคณะกรรมการการอาชีวศึกษา'),
+        ('ผู้จัดทำ', 'สำนักนิติการ Office of the Vocational Education Commission'),
         ('ผู้ใช้เอกสาร', 'ผู้ใช้ทุกบทบาท: ผู้ร้องเรียน หัวหน้าธุรการ ผอ.สำนัก ผอ.กลุ่ม นิติกร เจ้าหน้าที่ธุรการ ผู้บริหาร และผู้ดูแลระบบ'),
         ('เอกสารที่เกี่ยวข้อง', 'CGTS-WI-01 ผังงานการดำเนินเรื่องและสำนวน (ISO 5807) · CGTS-UM-02 คู่มือการลงนามเอกสาร (ทดลอง)'),
         ('จัดทำจาก', 'การทำงานจริงของระบบ CGTS ณ วันที่จัดทำ'),
@@ -728,7 +728,7 @@ def build(blank_before_back=False):
         ('audit log', 'บันทึกการใช้งานของทุกผู้ใช้ (ใคร ทำอะไร เมื่อไร จาก IP ใด)'),
         ('PDPA', 'พระราชบัญญัติคุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562'),
         ('PAdES', 'มาตรฐานลายมือชื่อดิจิทัลในไฟล์ PDF'),
-        ('สอศ.', 'สำนักงานคณะกรรมการการอาชีวศึกษา'),
+        ('สอศ.', 'Office of the Vocational Education Commission'),
     ], [4.4, 11.6], 15)
 
     # ───────────────── บันทึกการปรับปรุง
