@@ -151,7 +151,7 @@ function SlaSettingsPage({ currentUser }) {
                           {canEdit ? (
                             <input type="text" className="input"
                               style={{padding:"5px 10px",fontSize:13,width:"100%"}}
-                              placeholder="เช่น ตาม พ.ร.บ. / ระเบียบ สอศ."
+                              placeholder="เช่น ตาม พ.ร.บ. / ระเบียบ Vocational Education Commission"
                               value={d.note}
                               onChange={e => setField(row.track, row.cat, 'note', e.target.value)}/>
                           ) : (
