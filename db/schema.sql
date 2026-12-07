@@ -77,14 +77,14 @@ CREATE TABLE IF NOT EXISTS role_labels (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ----------------------------------------------------------------
--- cases: สำนวน/เรื่องร้องเรียน
+-- cases: สำนวน/subjectร้องเรียน
 -- ----------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS cases (
   id            VARCHAR(20)  NOT NULL,
   track_token   CHAR(10)     DEFAULT NULL UNIQUE,
   reg_number    VARCHAR(50)  DEFAULT '—',
   orig_doc_no   VARCHAR(100) DEFAULT NULL,   -- เลขหนังสือเดิม (เลขทะเบียนของเอกสารต้นทาง) — ช่วยสืบค้น
-  sla_override  TEXT         DEFAULT NULL,   -- SLA เฉพาะเรื่อง: JSON {step_key: วัน} (ว่าง = ใช้ค่าเริ่มต้นของระบบ)
+  sla_override  TEXT         DEFAULT NULL,   -- SLA เฉพาะsubject: JSON {step_key: วัน} (ว่าง = ใช้ค่าเริ่มต้นของระบบ)
   subject       TEXT         NOT NULL,
   track         ENUM('discipline','legal','general') DEFAULT NULL,
   cat           VARCHAR(100) DEFAULT NULL,
@@ -106,7 +106,7 @@ CREATE TABLE IF NOT EXISTS cases (
   lawyer_note   TEXT         DEFAULT NULL,   -- ข้อสั่งการถึงนิติกรผู้ดำเนินการ
   lawyer_note_by INT         DEFAULT NULL,
   lawyer_note_at DATETIME    DEFAULT NULL,
-  lawyer_sent_at DATETIME    DEFAULT NULL,   -- ส่งเรื่องให้นิติกรแล้ว (ล็อก)
+  lawyer_sent_at DATETIME    DEFAULT NULL,   -- ส่งsubjectให้นิติกรแล้ว (ล็อก)
   report_note   TEXT         DEFAULT NULL,   -- บันทึกรายงานผลของนิติกร
   report_sent_at DATETIME    DEFAULT NULL,
   sla           ENUM('g','a','r') NOT NULL DEFAULT 'g',
@@ -114,8 +114,8 @@ CREATE TABLE IF NOT EXISTS cases (
   received_date DATE         DEFAULT NULL,
   due_date      DATE         DEFAULT NULL,
   created_by    INT          DEFAULT NULL,   -- user id ที่สร้าง (NULL = ประชาชน)
-  origin_case_id VARCHAR(20) DEFAULT NULL,   -- เรื่องสืบเนื่องจากสำนวนเดิม
-  parent_case_id VARCHAR(20) DEFAULT NULL,   -- เรื่องย่อยของกลุ่มร่วมดำเนินการ → เรื่องหลัก
+  origin_case_id VARCHAR(20) DEFAULT NULL,   -- subjectสืบเนื่องจากสำนวนเดิม
+  parent_case_id VARCHAR(20) DEFAULT NULL,   -- subjectย่อยของกลุ่มร่วมดำเนินการ → subjectหลัก
   ext_agency     VARCHAR(400) DEFAULT NULL,  -- หน่วยงานภายนอกที่ส่งรายงานไป (ผอ.สำนักเลือก — "หน่วยงาน › หน่วยงานย่อย")
   ext_sent_at    DATETIME     DEFAULT NULL,  -- ผอ.สำนักสั่งส่งรายงานให้หน่วยงานภายนอก (ส่งto หัวหน้าธุรการ)
   ext_dispatched_at DATETIME  DEFAULT NULL,  -- หัวหน้าธุรการนำเอกสารส่งออกจากสำนักแล้ว (รอลงนาม)
