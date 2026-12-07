@@ -1,6 +1,6 @@
 <?php
 /**
- * install.php — ตัวช่วยติดตั้งระบบรับเรื่องร้องเรียน–ร้องทุกข์ สอศ.
+ * install.php — ตัวช่วยติดตั้งระบบรับsubjectร้องเรียน–ร้องทุกข์ สอศ.
  * เรียกใช้ครั้งเดียว แล้วลบหรือ block ไฟล์นี้
  */
 
@@ -434,7 +434,7 @@ function headStyles(): void { ?>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ติดตั้งระบบ — สอศ. ระบบรับเรื่องร้องเรียน</title>
+<title>ติดตั้งระบบ — สอศ. ระบบรับsubjectร้องเรียน</title>
 <?php headStyles() ?>
 </head>
 <body>
@@ -448,7 +448,7 @@ function headStyles(): void { ?>
       <circle cx="32" cy="32" r="22" fill="#7A1E2A" opacity=".18"/>
       <path d="M32 10 L38 26 L54 26 L41 36 L46 52 L32 43 L18 52 L23 36 L10 26 L26 26 Z" fill="#7A1E2A" opacity=".7"/>
     </svg>
-    <h1>ติดตั้งระบบรับเรื่องร้องเรียน–ร้องทุกข์</h1>
+    <h1>ติดตั้งระบบรับsubjectร้องเรียน–ร้องทุกข์</h1>
     <p>Office of the Vocational Education Commission (สอศ.)</p>
   </div>
 
@@ -549,7 +549,7 @@ function headStyles(): void { ?>
   <div id="page3" class="card" style="display:none">
     <div class="success-icon">✅</div>
     <div class="success-title">ติดตั้งสำเร็จ!</div>
-    <div class="success-sub">ระบบรับเรื่องร้องเรียน–ร้องทุกข์ พร้อมใช้งาน</div>
+    <div class="success-sub">ระบบรับsubjectร้องเรียน–ร้องทุกข์ พร้อมใช้งาน</div>
 
     <div class="section-title" style="margin-top:8px">👤 บัญชีผู้ใช้งานระบบ</div>
     <table class="accounts">
