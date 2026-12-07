@@ -211,7 +211,7 @@ function PublicHome({ go }) {
   const features = [
     { ic:"shieldCheck", t:"ยื่นได้อย่างมั่นใจ", d:"เลือกยืนยันตัวตนด้วยบัญชี Google เพื่อความน่าเชื่อถือ หรือยื่นแบบไม่ประสงค์ออกนามก็ได้" },
     { ic:"lock", t:"ปลอดภัยตามมาตรฐาน", d:"ข้อมูลและไฟล์แนบถูกเข้ารหัส ป้องกันสแปม และเข้าถึงได้เฉพาะเจ้าหน้าที่ผู้รับผิดชอบ" },
-    { ic:"search", t:"ติดตามได้ทุกขั้นตอน", d:"รับรหัสติดตาม (Ticket) ทันทีหลังยื่นsubject ตรวจสอบสถานะการดำเนินงานได้ตลอดเวลา" },
+    { ic:"search", t:"ติดตามได้ทุกขั้นตอน", d:"รับTracking Code (Ticket) ทันทีหลังยื่นsubject ตรวจสอบสถานะการดำเนินงานได้ตลอดเวลา" },
   ];
   const process = [
     { t:"ยื่นsubject", d:"กรอกแบบฟอร์มและแนบหลักฐาน ยืนยันความยินยอม PDPA" },
@@ -582,7 +582,7 @@ function Step4({ data }) {
   const typeLabel = {complaint:"ร้องเรียน",grievance:"ร้องทุกข์",tip:"แจ้งเบาะแส"}[data.type];
   return (
     <div className="grid" style={{gap:20}}>
-      <div className="notice notice-info"><Icon name="info"/><div>โปรดตรวจทานข้อมูลก่อนยืนยัน เมื่อยื่นแล้วระบบจะออกรหัสติดตาม (Ticket) และส่งอีเมลยืนยันให้ท่าน</div></div>
+      <div className="notice notice-info"><Icon name="info"/><div>โปรดตรวจทานข้อมูลก่อนยืนยัน เมื่อยื่นแล้วระบบจะออกTracking Code (Ticket) และส่งอีเมลยืนยันให้ท่าน</div></div>
       <dl className="kv">
         <dt>วิธีการยื่น</dt><dd>{data.identity==="named"?"ระบุตัวตน":"ไม่ประสงค์ออกนาม"}</dd>
         <dt>ประเภทsubject</dt><dd>{typeLabel}</dd>
@@ -691,7 +691,7 @@ function TrackStatus({ go, preset }) {
 
       <div className="card card-pad">
         <div className="grid" style={{gridTemplateColumns:"1.2fr 1fr auto",gap:12,alignItems:"flex-end"}}>
-          <div className="field"><label>รหัสติดตาม (Ticket)</label>
+          <div className="field"><label>Tracking Code (Ticket)</label>
             <input className="input" placeholder="เช่น A3F8C20D91" value={code} onChange={e=>setCode(e.target.value.toUpperCase())} /></div>
           <div className="field"><label>อีเมลที่ใช้ยื่นsubject</label>
             <input className="input" placeholder="you@email.com" value={email} onChange={e=>setEmail(e.target.value)} /></div>
