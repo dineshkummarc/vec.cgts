@@ -396,10 +396,10 @@ function ComplaintForm({ go }) {
 
       <div className="between" style={{marginTop:22}}>
         <button className="btn btn-outline" onClick={()=> step===0 ? go("home") : setStep(step-1)}>
-          <Icon name="chevL" style={{width:16,height:16}}/> {step===0?"ยกเลิก":"ย้อนกลับ"}
+          <Icon name="chevL" style={{width:16,height:16}}/> {step===0?"ยกเลิก":"Back"}
         </button>
         {step<3
-          ? <button className="btn btn-primary" disabled={!canNext()} onClick={()=>setStep(step+1)}>ถัดไป <Icon name="chevR" style={{width:16,height:16}}/></button>
+          ? <button className="btn btn-primary" disabled={!canNext()} onClick={()=>setStep(step+1)}>Next <Icon name="chevR" style={{width:16,height:16}}/></button>
           : <button className="btn btn-primary" disabled={!canNext()||submitting} onClick={submit}>
               {submitting ? <LoadingSpinner/> : <><Icon name="send" style={{width:16,height:16}}/> ยืนยันยื่นsubject</>}
             </button>}
