@@ -131,25 +131,25 @@ $fmt  = fn($c) => implode('-', str_split($c, 4));
       <dt>Digital signature</dt><dd><?= h($dg['level'] ?? 'PAdES') ?> · <?= h($dg['subject_cn'] ?? '-') ?><?= ($dg['mode'] ?? '') === 'org' ? ' (Agency Digital Seal)' : '' ?>
         <div class="muted">Issued by <?= h($dg['issuer_cn'] ?? '-') ?><?= !empty($dg['self_signed']) ? 'Type Test Certificate - self-signed (Not issued by a certificate authority)' : '' ?></div>
         <?php if (!empty($dg['tsa_time'])): ?><div class="muted">Timestamp from TSA: <?= h(th_dt($dg['tsa_time'])) ?></div><?php endif; ?>
-        <div class="muted">ตรวจลายเซ็นในไฟล์ได้ด้วย Adobe Acrobat Reader (แผงลายเซ็น)</div></dd>
+        <div class="muted">You can also check signatures in a file using Adobe Acrobat Reader (Signatures panel).</div></dd>
 <?php endif; ?>
       <dt>SHA-256</dt><dd class="mono"><?= h($doc['sha256']) ?></dd>
     </dl>
   </div>
 
   <div class="card">
-    <h1 style="font-size:17px">เทียบไฟล์ที่ได้รับ</h1>
-    <div class="muted">เลือกไฟล์ที่ได้รับมาเพื่อตรวจว่าตรงกับฉบับที่ลงนามในระบบหรือไม่ — ระบบคำนวณค่า SHA-256 แล้วลบไฟล์ทันที ไม่จัดเก็บ</div>
+    <h1 style="font-size:17px">Compare the received files</h1>
+    <div class="muted">Select the received file to verify whether it matches the version signed in the system — the system calculates the SHA-256 hash and immediately deletes the file; it is not stored.</div>
 <?php if ($check): ?>
-    <div class="status <?= $check['ok'] ? 'ok' : 'bad' ?>" style="margin-top:12px"><div><b><?= $check['ok'] ? 'ตรงกัน' : 'ไม่ตรงกัน' ?></b><?= h($check['msg']) ?>
+    <div class="status <?= $check['ok'] ? 'ok' : 'bad' ?>" style="margin-top:12px"><div><b><?= $check['ok'] ? 'corresponding' : 'Do not match' ?></b><?= h($check['msg']) ?>
       <?php if (!empty($check['hash'])): ?><div class="mono" style="margin-top:4px;color:var(--muted)">ไฟล์ที่ตรวจ: <?= h($check['hash']) ?></div><?php endif; ?></div></div>
 <?php endif; ?>
     <form class="row" method="post" enctype="multipart/form-data" action="?c=<?= h($code) ?>">
       <input type="file" name="file" accept=".pdf,image/*" required>
-      <button type="submit">เทียบไฟล์</button>
+      <button type="submit">Compare files</button>
     </form>
   </div>
-  <div class="muted" style="text-align:center">ลายมือชื่ออิเล็กทรอนิกส์ตาม พ.ร.บ.ว่าด้วยธุรกรรมทางอิเล็กทรอนิกส์ — ระบบทดลอง</div>
+  <div class="muted" style="text-align:center">Electronic Signatures under the Electronic Transactions Act — Pilot System</div>
 <?php endif; ?>
 </div>
 </body>
