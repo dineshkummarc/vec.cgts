@@ -3922,7 +3922,7 @@ function ImportDocument({ back }) {
       <div style={{width:76,height:76,borderRadius:"50%",background:"var(--ok-bg)",display:"grid",placeItems:"center",margin:"0 auto 18px"}}><Icon name="checkCircle" style={{width:38,height:38,color:"var(--ok)"}}/></div>
       <h1 style={{fontSize:24}}>นำเข้าเรื่องเรียบร้อย</h1>
       {createdId && <div style={{marginTop:8,fontFamily:'monospace',fontWeight:700,fontSize:18,color:'var(--maroon)',letterSpacing:'.04em'}}>{createdId}</div>}
-      <p className="muted" style={{marginTop:8}}>ระบบลงทะเบียนและแปลงเป็นสำนวนแล้ว พร้อมเสนอ ผอ.กลุ่มนิติการเพื่อมอบหมาย</p>
+      <p className="muted" style={{marginTop:8}}>ระบบลงทะเบียนและแปลงเป็นสำนวนแล้ว พร้อมเสนอ ผอ.Legal Affairs Groupเพื่อมอบหมาย</p>
       <div className="row" style={{justifyContent:"center",marginTop:22}}>
         <button className="btn btn-outline" onClick={()=>{ setDone(false); setStep(0); setCreatedId('');
           setD(s=>({...s, subject:"", detail:"", files:[], origNo:"", complainant:"", address:"", contact:"", agency:""}));
