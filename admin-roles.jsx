@@ -329,7 +329,7 @@ function SystemSettingsPage({ tab: fixedTab }) {
         {tab === 'security' && <>
         <h3 style={{fontSize:15,marginBottom:16}}>การลงชื่อเข้าใช้</h3>
         <div className="field">
-          <label>จำนวนอุปกรณ์สูงสุดที่ลงชื่อเข้าใช้พร้อมกันได้ (ต่อผู้ใช้)</label>
+          <label>จำนวนอุปกรณ์สูงสุดที่ลงชื่อเข้าใช้พร้อมกันได้ (to ผู้ใช้)</label>
           <div className="vcenter" style={{gap:8}}>
             <input className="input" style={{width:90,fontWeight:600}} type="number" min="1" max="20"
               value={maxSess} onChange={e=>setMaxSess(e.target.value.replace(/\D/g,'').slice(0,2))}/>
@@ -346,7 +346,7 @@ function SystemSettingsPage({ tab: fixedTab }) {
         {tab === 'upload' && <>
         <h3 style={{fontSize:15,marginBottom:16}}>ไฟล์อัปโหลด</h3>
         <div className="field">
-          <label>ขนาดไฟล์อัปโหลดสูงสุด (ต่อไฟล์)</label>
+          <label>ขนาดไฟล์อัปโหลดสูงสุด (to ไฟล์)</label>
           <div className="vcenter" style={{gap:8}}>
             <input className="input" style={{width:90,fontWeight:600}} type="number" min="1" max="500"
               value={maxUp} onChange={e=>setMaxUp(e.target.value.replace(/\D/g,'').slice(0,3))}/>
@@ -376,7 +376,7 @@ function SystemSettingsPage({ tab: fixedTab }) {
           <div className="faint tiny" style={{marginTop:4}}>ใช้ตัวอักษรภาษาอังกฤษหรือตัวเลข ไม่มีขีด (-) จะเพิ่มให้อัตโนมัติ</div>
         </div>
         <div className="field">
-          <label>เลขลำดับถัดไป <span className="faint" style={{fontWeight:400}}>(ปล่อยว่าง = ต่อจากเลขล่าสุดอัตโนมัติ)</span></label>
+          <label>เลขลำดับถัดไป <span className="faint" style={{fontWeight:400}}>(ปล่อยว่าง = to จากเลขล่าสุดอัตโนมัติ)</span></label>
           <div className="vcenter" style={{gap:8}}>
             <input className="input" style={{width:120,fontFamily:'monospace',fontWeight:600}} type="number" min="1"
               value={nextSeq} placeholder="อัตโนมัติ"
