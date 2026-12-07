@@ -77,7 +77,7 @@ function ForceChangePassword({ user, onDone, onLogout }) {
   );
 }
 
-/* ---------------- ความปลอดภัยบัญชี: 2FA + อุปกรณ์ที่เข้าสู่ระบบ ---------------- */
+/* ---------------- ความปลอดภัยบัญชี: 2FA + อุปกรณ์ที่Log in ---------------- */
 function SessionList({ sessions, onRevoke, busyId }) {
   if (!sessions.length) return <div className="faint sm">ไม่มีเซสชันที่ใช้งานอยู่</div>;
   return (
@@ -89,7 +89,7 @@ function SessionList({ sessions, onRevoke, busyId }) {
             <div style={{minWidth:0}}>
               <div className="sm" style={{fontWeight:600}}>{describeUA(s.user_agent)}
                 {s.current && <span className="badge badge-ok" style={{marginLeft:8}}>เครื่องนี้</span>}</div>
-              <div className="tiny faint">IP {s.ip || "—"} · เข้าสู่ระบบ {s.created_at} · ใช้งานล่าสุด {s.last_seen}</div>
+              <div className="tiny faint">IP {s.ip || "—"} · Log in {s.created_at} · ใช้งานล่าสุด {s.last_seen}</div>
             </div>
           </div>
           {!s.current && onRevoke && (
@@ -282,7 +282,7 @@ function AccountSecurityModal({ user, onClose }) {
                 {st.totp_enabled ? <span className="badge badge-ok">เปิดใช้งาน</span> : <span className="badge">ปิดอยู่</span>}
               </div>
               <div className="sm muted" style={{marginBottom:10}}>
-                ใช้แอป Google Authenticator, Microsoft Authenticator หรือแอปที่รองรับ TOTP สร้างรหัส 6 หลักเพื่อยืนยันทุกครั้งที่เข้าสู่ระบบ
+                ใช้แอป Google Authenticator, Microsoft Authenticator หรือแอปที่รองรับ TOTP สร้างรหัส 6 หลักเพื่อยืนยันทุกครั้งที่Log in
               </div>
               {st.supported && !st.totp_enabled && !impersonating && <AuthAppLinks/>}
               {!st.supported && <div className="notice notice-warn"><Icon name="alert"/><div>ฐานข้อมูลยังไม่รองรับ 2FA — ผู้ดูแลระบบต้องอัปเดตโครงสร้างฐานข้อมูลที่หน้า "ตั้งค่าระบบ"</div></div>}
@@ -348,7 +348,7 @@ function AccountSecurityModal({ user, onClose }) {
             {/* ---- อุปกรณ์ ---- */}
             <section>
               <div className="vcenter between" style={{marginBottom:8}}>
-                <h4 style={{fontSize:15,margin:0}}>อุปกรณ์ที่เข้าสู่ระบบ</h4>
+                <h4 style={{fontSize:15,margin:0}}>อุปกรณ์ที่Log in</h4>
                 {others > 0 && !impersonating && <button className="btn btn-outline btn-sm" disabled={busy} onClick={revokeOthers}>ออกจากระบบอุปกรณ์อื่นทั้งหมด</button>}
               </div>
               <div className="sm muted" style={{marginBottom:10}}>หากพบอุปกรณ์ที่ไม่รู้จัก ให้กด "ออกจากระบบ" แล้วเปลี่ยนpasswordทันที</div>
@@ -363,7 +363,7 @@ function AccountSecurityModal({ user, onClose }) {
                     {Array.from({ length: st.max_sessions.system }, (_, i) => i + 1).map(n =>
                       <option key={n} value={String(n)}>{n} อุปกรณ์</option>)}
                   </select>
-                  <span className="tiny faint">เมื่อเข้าสู่ระบบเกินจำนวน อุปกรณ์ที่ไม่ได้ใช้งานนานที่สุดจะถูกออกจากระบบอัตโนมัติ · ผู้ดูแลระบบกำหนดไว้ไม่เกิน {st.max_sessions.system} อุปกรณ์</span>
+                  <span className="tiny faint">เมื่อLog inเกินจำนวน อุปกรณ์ที่ไม่ได้ใช้งานนานที่สุดจะถูกออกจากระบบอัตโนมัติ · ผู้ดูแลระบบกำหนดไว้ไม่เกิน {st.max_sessions.system} อุปกรณ์</span>
                 </div>
               )}
             </section>
@@ -393,7 +393,7 @@ function AdminLogin({ go, onLogin }) {
       if (user && user.require_2fa) { setNeed2fa(true); setOtp(""); setPassword(""); return; }
       onLogin(user);
     } catch(err) {
-      setError(err.message || "เข้าสู่ระบบไม่สำเร็จ");
+      setError(err.message || "Log inไม่สำเร็จ");
     } finally {
       setLoading(false);
     }
@@ -455,7 +455,7 @@ function AdminLogin({ go, onLogin }) {
             {useRecovery ? "ใช้รหัสจากแอปแทน" : "ไม่มีโทรศัพท์? ใช้รหัสสำรอง"}
           </button>
           <button type="button" className="btn btn-ghost btn-block" onClick={() => { setNeed2fa(false); setOtp(""); setError(""); }}>
-            <Icon name="chevL" style={{width:16,height:16}}/> กลับไปหน้าเข้าสู่ระบบ
+            <Icon name="chevL" style={{width:16,height:16}}/> กลับไปหน้าLog in
           </button>
         </form>
         ) : (
@@ -479,7 +479,7 @@ function AdminLogin({ go, onLogin }) {
               </div>
             </div>
             <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={loading}>
-              {loading ? <LoadingSpinner/> : <><Icon name="lock" style={{width:16,height:16}}/> เข้าสู่ระบบ</>}
+              {loading ? <LoadingSpinner/> : <><Icon name="lock" style={{width:16,height:16}}/> Log in</>}
             </button>
           </div>
           <button type="button" className="btn btn-ghost btn-block" style={{marginTop:16}} onClick={()=>go("home")}><Icon name="chevL" style={{width:16,height:16}}/> Return to the People's Page</button>
@@ -1268,7 +1268,7 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
   };
   const nav    = navFor(role, counts, user);
   /* รีเฟรชหน้า (F5 / สลับบทบาท) → คงหน้าจอโหลดแบบโลโก้to จนข้อมูลชุดแรกพร้อม แทน skeleton
-     (เข้าสู่ระบบใหม่จากฟอร์ม → แสดง skeleton ตามปกติ) */
+     (Log inใหม่จากฟอร์ม → แสดง skeleton ตามปกติ) */
   const [bootHold] = useState(() => !!window.__INITIAL_USER__ && !window.__CGTS_BOOTED__);
   useEffect(() => { if (!loading) window.__CGTS_BOOTED__ = true; }, [loading]);
   /* แท็บล่าสุดของแต่ละกลุ่มเมนู Admin — กลับมาที่กลุ่มเดิมจะเปิดแท็บที่ดูค้างไว้ */
@@ -1929,7 +1929,7 @@ function ReportCenter({ role }) {
   // ── Audit & PDPA ──
   const auditHtml = () => {
     if (!audit) return '<p>ไม่สามารถโหลดข้อมูล audit ได้</p>';
-    const actLabel = { view_case:'เปิดดูสำนวน', update_case:'แก้ไขสำนวน', create_case:'สร้างสำนวน', login:'เข้าสู่ระบบ',
+    const actLabel = { view_case:'เปิดดูสำนวน', update_case:'แก้ไขสำนวน', create_case:'สร้างสำนวน', login:'Log in',
       event_update:'อัปเดตขั้นตอน', event_create:'สร้างขั้นตอน', approve_proposal:'อนุมัติข้อเสนอ', propose_case:'เสนอมอบหมาย',
       case_closed:'Close subject', case_reopen:'เClose subjectใหม่' };
     return `
