@@ -4,8 +4,8 @@
    - SignFileModal         : วางกล่องลงนาม (ข้อสั่งการ + ลายเซ็น + ชื่อ ตำแหน่ง วันที่) บนหน้าเอกสาร แล้วบันทึกเป็น "ฉบับลงนาม"
    - orderSignedFiles      : เรียงไฟล์ให้ฉบับลงนามอยู่ใต้ต้นฉบับ
    ระยะ 2:
-   - SignRequestModal / CaseSignRequests / SignQueuePage : ขอให้ลงนามต่อกันหลายคนตามลำดับ (api/sign_requests.php)
-   - กล่องลงนามมี QR + รหัสตรวจสอบ → verify.php?c=  · จำตำแหน่งกล่องล่าสุด · วางต่อใต้กล่องของผู้ลงนามก่อนหน้า
+   - SignRequestModal / CaseSignRequests / SignQueuePage : ขอให้ลงนามto กันหลายคนตามลำดับ (api/sign_requests.php)
+   - กล่องลงนามมี QR + รหัสตรวจสอบ → verify.php?c=  · จำตำแหน่งกล่องล่าสุด · วางto ใต้กล่องของผู้ลงนามก่อนหน้า
    ระยะ 3:
    - ลายเซ็นดิจิทัล PAdES: เบราว์เซอร์เพิ่มช่องลายเซ็นสำรอง (signAddSigPlaceholder) แล้วเซิร์ฟเวอร์ลงนามด้วยใบรับรอง
      (api/_pades.php — กุญแจส่วนตัวไม่ออกจากเซิร์ฟเวอร์) · DsigPersonalCard (ใบรับรองของฉัน) · DigitalSignSettingsPage (admin)
@@ -40,7 +40,7 @@ function signLoadLib(key) {
       if (key === 'pdfjs') g.GlobalWorkerOptions.workerSrc = lib.worker;
       res(g);
     };
-    s.onerror = () => { delete _signLibLoading[key]; rej(new Error(key === 'qr' ? 'โหลดไลบรารี QR ไม่ได้ — ตรวจสอบการเชื่อมต่ออินเทอร์เน็ต' : 'โหลดไลบรารีจัดการ PDF ไม่ได้ — ตรวจสอบการเชื่อมต่ออินเทอร์เน็ต')); };
+    s.onerror = () => { delete _signLibLoading[key]; rej(new Error(key === 'qr' ? 'โหลดไลบรารี QR ไม่ได้ — ตรวจสอบการเชื่อมto อินเทอร์เน็ต' : 'โหลดไลบรารีจัดการ PDF ไม่ได้ — ตรวจสอบการเชื่อมto อินเทอร์เน็ต')); };
     document.head.appendChild(s);
   });
   return _signLibLoading[key];
@@ -752,7 +752,7 @@ function SignFileModal({ file, currentUser, onClose, onDone, prior = [], request
 
   const boxH = stamp && view.w ? (box.w * view.w * stamp.aspect) / view.h : 0;
   const priorHere = prior.filter(p => !isPdf || (p.page || 1) === page);
-  // ลงนามต่อจากผู้อื่น: วางกล่องต่อใต้กล่องล่าสุดในหน้านั้นครั้งแรกที่รู้ขนาดกล่อง
+  // ลงนามto จากผู้อื่น: วางกล่องto ใต้กล่องล่าสุดในหน้านั้นครั้งแรกที่รู้ขนาดกล่อง
   useEffect(() => {
     if (placedRef.current || !boxH || !priorHere.length) return;
     placedRef.current = true;
@@ -954,7 +954,7 @@ function SignFileModal({ file, currentUser, onClose, onDone, prior = [], request
     </div>, document.body);
 }
 
-/* ═════════════════════ ระยะ 2: ขอให้ลงนามต่อกันหลายคนตามลำดับ ═════════════════════ */
+/* ═════════════════════ ระยะ 2: ขอให้ลงนามto กันหลายคนตามลำดับ ═════════════════════ */
 const SIGN_STEP_LABEL = {
   waiting:   { l:'รอคิว',      c:'',             ic:'clock' },
   pending:   { l:'รอลงนาม',    c:'badge-warn',   ic:'stamp' },
@@ -1022,7 +1022,7 @@ function SignRequestModal({ file, onClose, onDone }) {
       <div className="modal" style={{maxWidth:640,width:'100%'}}>
         <div className="modal-h">
           <div style={{minWidth:0}}>
-            <h3 style={{margin:0,fontSize:17}}>ขอให้ลงนามต่อกันตามลำดับ <span className="badge" style={{fontSize:11,marginLeft:6}}>ทดลอง</span></h3>
+            <h3 style={{margin:0,fontSize:17}}>ขอให้ลงนามto กันตามลำดับ <span className="badge" style={{fontSize:11,marginLeft:6}}>ทดลอง</span></h3>
             <div className="sm muted" style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{file.n}</div>
           </div>
           <button className="icon-btn" onClick={onClose} disabled={busy}><Icon name="x"/></button>
@@ -1030,8 +1030,8 @@ function SignRequestModal({ file, onClose, onDone }) {
         <div className="modal-b" style={{display:'flex',flexDirection:'column',gap:14}}>
           {err && <div className="notice notice-err"><Icon name="alert"/><div>{err}</div></div>}
           <div className="notice notice-info"><Icon name="info"/><div className="sm">
-            ผู้ลงนามคนแรกได้รับแจ้งเตือนทันที เมื่อลงนามแล้วระบบส่งต่อคนถัดไปตามลำดับ แต่ละคนลงนามต่อบนฉบับล่าสุด
-            และกล่องลงนามจะถูกวางต่อใต้กล่องของคนก่อนหน้าโดยอัตโนมัติ — ผู้ลงนามส่งคืนพร้อมเหตุผลได้</div></div>
+            ผู้ลงนามคนแรกได้รับแจ้งเตือนทันที เมื่อลงนามแล้วระบบส่งto คนถัดไปตามลำดับ แต่ละคนลงนามto บนฉบับล่าสุด
+            และกล่องลงนามจะถูกวางto ใต้กล่องของคนก่อนหน้าโดยอัตโนมัติ — ผู้ลงนามส่งคืนพร้อมเหตุผลได้</div></div>
           <div className="field">
             <label>ลำดับผู้ลงนาม ({picked.length}/10)</label>
             {picked.length === 0 && <div className="sm muted">ยังไม่ได้เลือก — เลือกจากรายชื่อด้านล่าง</div>}
