@@ -1867,7 +1867,7 @@ function ReportCenter({ role }) {
       <h2 class="sec">ภาพรวมประจำเดือน ${monthName}</h2>
       <div class="cards">
         <div class="kpi"><div class="n">${s.monthNew}</div><div class="l">รับเข้าใหม่ (เดือนนี้)</div></div>
-        <div class="kpi"><div class="n">${s.open}</div><div class="l">อยู่ระหว่างดำเนินการ</div></div>
+        <div class="kpi"><div class="n">${s.open}</div><div class="l">In progress</div></div>
         <div class="kpi"><div class="n">${s.closed}</div><div class="l">เสร็จสิ้น (สะสม)</div></div>
         <div class="kpi"><div class="n">${s.overdue}</div><div class="l">เกินกำหนด</div></div>
       </div>
@@ -1890,7 +1890,7 @@ function ReportCenter({ role }) {
     return `
       <h2 class="sec">สรุปผลการดำเนินงาน ไตรมาสที่ ${q}/${new Date().getFullYear()+543}</h2>
       <div class="cards">
-        <div class="kpi"><div class="n">${s.total}</div><div class="l">subjectทั้งหมด</div></div>
+        <div class="kpi"><div class="n">${s.total}</div><div class="l">All subjects</div></div>
         <div class="kpi"><div class="n">${s.closed}</div><div class="l">เสร็จสิ้น</div></div>
         <div class="kpi"><div class="n">${s.total? Math.round(s.closed/s.total*100):0}%</div><div class="l">อัตราเสร็จสิ้น</div></div>
       </div>
