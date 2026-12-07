@@ -23,7 +23,7 @@
 <rect class="term" x="195" y="42" width="170" height="38" rx="19"/><text class="tb" x="280" y="66" text-anchor="middle">เริ่ม — ประชาชน</text>
 <polygon class="sh" points="196,100 380,100 364,144 180,144"/><text class="t" x="280" y="126" text-anchor="middle">กรอกแบบฟอร์มร้องเรียนออนไลน์</text>
 <rect class="sh" x="180" y="162" width="200" height="46" rx="4"/><text class="t" x="280" y="181" text-anchor="middle">ระบบออกรหัสติดตาม (track_token)</text><text class="t" x="280" y="197" text-anchor="middle">+ ส่งอีเมลยืนยัน</text>
-<rect class="sh" x="180" y="226" width="200" height="44" rx="4"/><text class="t" x="280" y="244" text-anchor="middle">ธุรการคัดกรอง / ตรวจสแปม</text><text class="t" x="280" y="260" text-anchor="middle">จัดประเภทsubject</text>
+<rect class="sh" x="180" y="226" width="200" height="44" rx="4"/><text class="t" x="280" y="244" text-anchor="middle">ธุรการคัดกรอง / ตรวจสแปม</text><text class="t" x="280" y="260" text-anchor="middle">จัดCategory/Subject</text>
 <polygon class="dec" points="280,290 360,336 280,382 200,336"/><text class="dt" x="280" y="340" text-anchor="middle">รับsubject?</text>
 <rect class="term" x="40" y="316" width="120" height="40" rx="20"/><text class="t" x="100" y="341" text-anchor="middle">ยุติ / ปฏิเสธ</text>
 

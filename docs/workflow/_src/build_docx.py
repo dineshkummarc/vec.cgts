@@ -462,7 +462,7 @@ def build():
     para(doc, '', after=40)
     para(doc, 'วิธีปฏิบัติงาน (Work Instruction)', 20, True, WD_ALIGN_PARAGRAPH.CENTER, color=MAROON, after=6)
     para(doc, 'ผังงานการดำเนินsubjectและสำนวน', 30, True, WD_ALIGN_PARAGRAPH.CENTER, after=2)
-    para(doc, 'จำแนกตามประเภทsubject จนสิ้นสุดกระบวนการ', 22, False, WD_ALIGN_PARAGRAPH.CENTER, after=2)
+    para(doc, 'จำแนกตามCategory/Subject จนสิ้นสุดกระบวนการ', 22, False, WD_ALIGN_PARAGRAPH.CENTER, after=2)
     para(doc, 'ระบบติดตามsubjectร้องเรียนและสำนวน (CGTS) — สำนักนิติการ', 18, False, WD_ALIGN_PARAGRAPH.CENTER, after=24)
     para(doc, 'สัญลักษณ์ผังงานตาม ISO 5807:1985  ·  รูปแบบเอกสารควบคุมตาม ISO 9001:2015 ข้อ 7.5', 16, False,
          WD_ALIGN_PARAGRAPH.CENTER, after=30, color=RGBColor(0x55, 0x55, 0x55))
@@ -532,7 +532,7 @@ def build():
     set_col_widths(t, [3.8, 5.0, 7.2])
     para(doc, '', after=2)
 
-    heading(doc, '7. ประเภทsubjectและผังงานที่เกี่ยวข้อง', 1)
+    heading(doc, '7. Category/Subjectและผังงานที่เกี่ยวข้อง', 1)
     table(doc, ['ประเภท', 'ลักษณะsubject', 'เส้นทางผังงาน', 'จุดสิ้นสุด'], TYPES, [1.6, 5.0, 5.4, 4.0], 15, center_cols=(0,))
 
     # ── 8 ผังงาน
