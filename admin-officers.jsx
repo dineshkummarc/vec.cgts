@@ -601,7 +601,7 @@ function OfficerManagePage({ roleLabels }) {
                     </td>
                     <td className="sm muted">{o.group_name}</td>
                     <td className="sm">{o.init}</td>
-                    <td className="sm muted">{o.load} เรื่อง</td>
+                    <td className="sm muted">{o.load} subject</td>
                     <td>
                       {o.active
                         ? <IconTip ic="checkCircle" tone="ok" label="ปฏิบัติงาน" desc="รับมอบหมายงานได้ตามปกติ"/>
