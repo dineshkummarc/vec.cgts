@@ -6,7 +6,7 @@
  * การเปลี่ยนแปลง:
  *   1. สร้างตาราง todo_items (รายการที่ต้องทำ สำหรับ admin)
  *   2. เพิ่ม ENUM role: secretary, deputy_secretary
- *   3. เพิ่มผู้ใช้ เลขาธิการ และ รองเลขาธิการ สอศ. (ถ้ายังไม่มี)
+ *   3. เพิ่มผู้ใช้ เลขาธิการ และ รองเลขาธิการ Vocational Education Commission (ถ้ายังไม่มี)
  *   4. สร้างตาราง sla_settings พร้อมข้อมูลเริ่มต้น
  */
 
@@ -129,8 +129,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'migra
               ('officer',          'เจ้าหน้าที่นิติการ / ธุรการ'),
               ('dir_legal',        'ผอ.Legal Affairs Group'),
               ('dir_admin',        'ผอ.สำนักนิติการ'),
-              ('secretary',        'เลขาธิการ สอศ.'),
-              ('deputy_secretary', 'รองเลขาธิการ สอศ.'),
+              ('secretary',        'เลขาธิการ Vocational Education Commission'),
+              ('deputy_secretary', 'รองเลขาธิการ Vocational Education Commission'),
               ('admin',            'ผู้ดูแลระบบ')
             ON DUPLICATE KEY UPDATE label=VALUES(label)
         ");
@@ -238,7 +238,7 @@ $allDone = $status['todo'] && $status['enum'] && $status['users'] >= 4 && $statu
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Migration 2026-06-19 — สอศ.</title>
+<title>Migration 2026-06-19 — Vocational Education Commission</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -398,7 +398,7 @@ $allDone = $status['todo'] && $status['enum'] && $status['users'] >= 4 && $statu
             รองเลขาธิการ: <b>นายวิทวัส ปัญจมะวัต</b> (<code>withawat</code>),
               <b>นายสง่า แต่เชื้อสาย</b> (<code>sanga</code>),
               <b>นายณรงค์ชัย เจริญรุจิทรัพย์</b> (<code>narongchai</code>)<br>
-            <span style="font-size:12px;color:var(--warn)">รหัสผ่านเริ่มต้น: <code>password</code> — กรุณาเปลี่ยนหลังเข้าสู่ระบบ</span>
+            <span style="font-size:12px;color:var(--warn)">passwordเริ่มต้น: <code>password</code> — กรุณาเปลี่ยนหลังเข้าสู่ระบบ</span>
           </div>
           <span class="step-badge <?= $status['users'] >= 4 ? 'badge-done' : 'badge-pending' ?>">
             <?= $status['users'] >= 4 ? "✓ มีผู้ใช้ {$status['users']} บัญชีแล้ว" : "⏳ พบ {$status['users']} บัญชี (ต้องการ 4)" ?>
