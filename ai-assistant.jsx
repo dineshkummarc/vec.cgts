@@ -3,7 +3,7 @@
    - AiChatWidget      ปุ่มลอย + หน้าต่างแชต (พิมพ์/พูด) พร้อม tool calling
    - AiAssistButton    ปุ่ม "AI ช่วยกรอก" ในแบบฟอร์ม (เสนอค่า + ข้อเสนอแนะประกอบการตัดสินใจ)
    - useAiForm         ลงทะเบียนแบบฟอร์มที่เปิดอยู่ ให้แชตกรอกให้ได้ (fill_form)
-   - AiSettingsPage    ตั้งค่าการเชื่อมto  LLM (admin)
+   - AiSettingsPage    ตั้งค่าการเชื่อมต่อ LLM (admin)
    ความปลอดภัย: เครื่องมือทุกตัวรันในเบราว์เซอร์ผ่าน api{} เดิม → ผ่าน require_auth และสิทธิ์ตามบทบาทของผู้ใช้
    API key อยู่ฝั่งเซิร์ฟเวอร์เท่านั้น (api/ai_chat.php เป็น proxy)
    ============================================================ */
@@ -102,7 +102,7 @@ function useAiSpeech(onText) {
     };
     r.onerror = (e) => {
       const m = { 'not-allowed': 'ไม่ได้รับอนุญาตให้ใช้ไมโครโฟน — กรุณาอนุญาตในเบราว์เซอร์', 'service-not-allowed': 'ไม่ได้รับอนุญาตให้ใช้ไมโครโฟน (ต้องเปิดผ่าน https)',
-                  'no-speech': 'ไม่ได้ยินเสียง — ลองพูดใหม่อีกครั้ง', 'audio-capture': 'ไม่พบไมโครโฟน', 'network': 'บริการแปลงเสียงเชื่อมto ไม่ได้' }[e.error];
+                  'no-speech': 'ไม่ได้ยินเสียง — ลองพูดใหม่อีกครั้ง', 'audio-capture': 'ไม่พบไมโครโฟน', 'network': 'บริการแปลงเสียงเชื่อมต่อไม่ได้' }[e.error];
       if (m) setError(m);
     };
     r.onend = () => { setListening(false); setInterim(''); };
@@ -200,9 +200,9 @@ function aiFormPayload(spec) {
 
 /* ---------------- เครื่องมือ (รันผ่าน api{} เดิม — สิทธิ์ตามผู้ใช้) ---------------- */
 const AI_TOOL_LABEL = {
-  search_cases:'ค้นหาsubject', get_case:'อ่านรายละเอียดsubject', get_case_memos:'อ่านข้อความเกษียน', case_statistics:'สรุปสถิติsubject',
+  search_cases:'ค้นหาเรื่อง', get_case:'อ่านรายละเอียดเรื่อง', get_case_memos:'อ่านข้อความเกษียน', case_statistics:'สรุปสถิติเรื่อง',
   list_officers:'ดูรายชื่อบุคลากร', list_groups:'ดูกลุ่มงาน', list_circulars:'ดูหนังสือเวียน', list_notifications:'ดูการแจ้งเตือน',
-  get_sla_steps:'ดูขั้นตอน SLA', list_todos:'ดูรายการที่ต้องทำ', create_todo:'เพิ่มรายการที่ต้องทำ', open_case:'เปิดหน้าsubject',
+  get_sla_steps:'ดูขั้นตอน SLA', list_todos:'ดูรายการที่ต้องทำ', create_todo:'เพิ่มรายการที่ต้องทำ', open_case:'เปิดหน้าเรื่อง',
   open_page:'เปิดหน้า', list_pending_proposals:'ดูข้อเสนอรอพิจารณา', fill_form:'กรอกแบบฟอร์ม',
 };
 const AI_SLA_TH = { g:'ทันกำหนด', a:'ใกล้ครบกำหนด', r:'เกินกำหนด' };
@@ -233,7 +233,7 @@ function aiFuzzyScore(qGrams, text) {
   const tg = aiGrams(text); let n = 0; qGrams.forEach(x => { if (tg.has(x)) n++; });
   return n;
 }
-// เรียงsubjectตามความคล้ายกับข้อความ (ใช้เมื่อค้นแบบตรงตัวไม่เจอ / เตรียมบริบทให้โมเดลที่เรียกเครื่องมือไม่เก่ง)
+// เรียงเรื่องตามความคล้ายกับข้อความ (ใช้เมื่อค้นแบบตรงตัวไม่เจอ / เตรียมบริบทให้โมเดลที่เรียกเครื่องมือไม่เก่ง)
 function aiFuzzyCases(cases, q, limit = 5, minScore = 3) {
   const qg = aiGrams(q);
   return (cases || []).map(c => ({ c, s: aiFuzzyScore(qg, [c.subject, c.id, c.agency, c.orig_doc_no, c.reg].join(' ')) }))
@@ -256,7 +256,7 @@ async function aiRunTool(name, a, env) {
       const lim = Math.min(Math.max(parseInt(a.limit) || 15, 1), 40);
       if (kw && !rows.length) {   // ไม่พบแบบตรงตัว → ค้นแบบคล้าย (สะกดต่าง/ไม่เว้นวรรค)
         const fz = aiFuzzyCases(cs.filter(c => (!a.status || c.status === a.status) && (!a.overdue_only || c.sla === 'r')), kw, lim);
-        if (fz.length) return { total_visible: cs.length, matched: fz.length, note: 'ไม่พบคำค้นแบบตรงตัว — แสดงsubjectที่ชื่อใกล้เคียง', cases: fz.map(c => brief(c, offs)) };
+        if (fz.length) return { total_visible: cs.length, matched: fz.length, note: 'ไม่พบคำค้นแบบตรงตัว — แสดงเรื่องที่ชื่อใกล้เคียง', cases: fz.map(c => brief(c, offs)) };
       }
       return { total_visible: cs.length, matched: rows.length, cases: rows.slice(0, lim).map(c => brief(c, offs)) };
     }
@@ -313,9 +313,9 @@ async function aiRunTool(name, a, env) {
     }
     case 'create_test_cases': {
       const list = (Array.isArray(a.cases) ? a.cases : []).filter(c => c && String(c.subject || '').trim()).slice(0, 20);
-      if (!list.length) return { error: 'ต้องระบุรายการสำนวนอย่างน้อย 1 subject' };
+      if (!list.length) return { error: 'ต้องระบุรายการสำนวนอย่างน้อย 1 เรื่อง' };
       const tag = s => String(s).includes('(ทดสอบ)') ? String(s).trim() : '(ทดสอบ) ' + String(s).trim();
-      const ok = await env.confirm(`สร้างสำนวนทดสอบ ${list.length} subject (เลขลงท้าย -TEST)\n` + list.map(c => '• ' + tag(c.subject)).join('\n'));
+      const ok = await env.confirm(`สร้างสำนวนทดสอบ ${list.length} เรื่อง (เลขลงท้าย -TEST)\n` + list.map(c => '• ' + tag(c.subject)).join('\n'));
       if (!ok) return { cancelled: true, message: 'ผู้ใช้ยกเลิก' };
       const created = [], failed = [];
       for (const c of list) {
@@ -335,7 +335,7 @@ async function aiRunTool(name, a, env) {
     case 'delete_all_test_data': {
       const info = await api.getTestCases();
       if (!info.count && !info.group_receipts) return { ok: true, deleted: 0, message: 'ไม่มีข้อมูลทดสอบในระบบ' };
-      const ok = await env.confirm(`ลบสำนวนทดสอบทั้งหมด ${info.count} subject (เลข -TEST) พร้อมไฟล์ ไทม์ไลน์ การแจ้งเตือน และเลขรับกลุ่มของsubjectทดสอบ\nข้อมูลจริงจะไม่ถูกแตะต้อง — ลบแล้วกู้คืนไม่ได้`);
+      const ok = await env.confirm(`ลบสำนวนทดสอบทั้งหมด ${info.count} เรื่อง (เลข -TEST) พร้อมไฟล์ ไทม์ไลน์ การแจ้งเตือน และเลขรับกลุ่มของเรื่องทดสอบ\nข้อมูลจริงจะไม่ถูกแตะต้อง — ลบแล้วกู้คืนไม่ได้`);
       if (!ok) return { cancelled: true, message: 'ผู้ใช้ยกเลิก' };
       const r = await api.purgeTestData();
       env.cache.cases = null; env.dataChanged && env.dataChanged();
@@ -362,7 +362,7 @@ async function aiRunTool(name, a, env) {
 /* ================================================================
    หน้าต่างแชต (ปุ่มลอย)
    ================================================================ */
-/* รหัสsubjectที่ผู้ใช้มีสิทธิ์เห็น (id → หัวข้อ) — ใช้ทำปุ่ม "เClose subject" ใต้คำตอบ เฉพาะรหัสที่มีอยู่จริง */
+/* รหัสเรื่องที่ผู้ใช้มีสิทธิ์เห็น (id → หัวข้อ) — ใช้ทำปุ่ม "เปิดเรื่อง" ใต้คำตอบ เฉพาะรหัสที่มีอยู่จริง */
 const aiKnownCases = new Map();
 function aiRememberCases(cs) { (cs || []).forEach(c => c && c.id && aiKnownCases.set(String(c.id), c.subject || '')); }
 function aiCaseRefs(text) {
@@ -372,8 +372,8 @@ function aiCaseRefs(text) {
 }
 
 /* ข้อมูลอ้างอิงที่แนบไปกับคำถาม (ดึงผ่าน API ตามสิทธิ์ผู้ใช้) — ให้โมเดลที่ไม่รองรับ/ไม่ค่อยเรียกเครื่องมือยังตอบจากข้อมูลจริงได้ */
-/** คำสำคัญจากคำถาม — ตัดคำสั่ง/คำเชื่อมที่ไม่ใช่เนื้อหา เช่น "ค้นหาสำนวนsubjectชู้สาวให้หน่อย" → ["ชู้สาว"] */
-const AI_STOPWORDS = ['ช่วยค้นหา','ช่วยหา','ค้นหา','ขอดู','แสดง','รายการ','สำนวน','subjectที่','subject','หนังสือ','ทั้งหมด','ให้หน่อย','หน่อย','เกี่ยวกับ','เกี่ยวข้องกับ','เกี่ยวข้อง','อะไรบ้าง','บ้าง','ครับ','ค่ะ','ด้วย','ตอนนี้','ในระบบ','please'];
+/** คำสำคัญจากคำถาม — ตัดคำสั่ง/คำเชื่อมที่ไม่ใช่เนื้อหา เช่น "ค้นหาสำนวนเรื่องชู้สาวให้หน่อย" → ["ชู้สาว"] */
+const AI_STOPWORDS = ['ช่วยค้นหา','ช่วยหา','ค้นหา','ขอดู','แสดง','รายการ','สำนวน','เรื่องที่','เรื่อง','หนังสือ','ทั้งหมด','ให้หน่อย','หน่อย','เกี่ยวกับ','เกี่ยวข้องกับ','เกี่ยวข้อง','อะไรบ้าง','บ้าง','ครับ','ค่ะ','ด้วย','ตอนนี้','ในระบบ','please'];
 function aiKeywords(q) {
   let s = ' ' + String(q || '').toLowerCase().replace(/[?!,.:;"'()\[\]{}]/g, ' ') + ' ';
   for (const w of [...AI_STOPWORDS].sort((a, b) => b.length - a.length)) s = s.split(w).join(' ');
@@ -439,7 +439,7 @@ function AiChatWidget({ user, pages, currentView, currentCaseId, onNavigate, onO
   useEffect(() => { try { sessionStorage.setItem(storeKey, JSON.stringify(msgs.slice(-60))); } catch (e) {} }, [msgs]);
   useEffect(() => { if (bodyRef.current) bodyRef.current.scrollTop = bodyRef.current.scrollHeight; }, [msgs, busy, status, open, confirmReq]);
   useEffect(() => { if (open && inputRef.current) inputRef.current.focus(); }, [open]);
-  // บทสนทนาเดิม (sessionStorage) → โหลดรายชื่อsubjectเพื่อให้ปุ่มเClose subjectแสดงได้
+  // บทสนทนาเดิม (sessionStorage) → โหลดรายชื่อเรื่องเพื่อให้ปุ่มเปิดเรื่องแสดงได้
   const [, setKnownTick] = useState(0);
   useEffect(() => { if (open && !aiKnownCases.size) api.getCases().then(cs => { aiRememberCases(cs); setKnownTick(t => t + 1); }).catch(() => {}); }, [open]);
   useEffect(() => { const f = () => setOpen(true); window.addEventListener('cgts-ai-open', f); return () => window.removeEventListener('cgts-ai-open', f); }, []);
@@ -494,7 +494,7 @@ function AiChatWidget({ user, pages, currentView, currentCaseId, onNavigate, onO
   const clear = () => { if (busy) return; setMsgs([]); setErr(''); };
   const suggestions = activeForm
     ? ['ช่วยกรอกแบบฟอร์มนี้จากข้อมูลที่มี', 'ควรตรวจสอบอะไรก่อนบันทึกแบบฟอร์มนี้']
-    : ['สรุปsubjectที่เกินกำหนด SLA', 'สถิติAll subjectsของฉัน', 'subjectที่ยังไม่ได้มอบหมายมีอะไรบ้าง'];
+    : ['สรุปเรื่องที่เกินกำหนด SLA', 'สถิติเรื่องทั้งหมดของฉัน', 'เรื่องที่ยังไม่ได้มอบหมายมีอะไรบ้าง'];
 
   return (
     <>
@@ -520,7 +520,7 @@ function AiChatWidget({ user, pages, currentView, currentCaseId, onNavigate, onO
             {msgs.length === 0 && (
               <div className="ai-empty">
                 <div style={{fontWeight:600,marginBottom:4}}>สวัสดีครับ คุณ{(user && user.display_name) || ''}</div>
-                <div className="faint sm">ถามsubjectในระบบ ให้ช่วยสรุป ค้นหา หรือช่วยกรอกแบบฟอร์มได้ — ผู้ช่วยเข้าถึงข้อมูลได้เท่าที่สิทธิ์ของคุณอนุญาต</div>
+                <div className="faint sm">ถามเรื่องในระบบ ให้ช่วยสรุป ค้นหา หรือช่วยกรอกแบบฟอร์มได้ — ผู้ช่วยเข้าถึงข้อมูลได้เท่าที่สิทธิ์ของคุณอนุญาต</div>
                 {activeForm && <div className="badge badge-maroon" style={{marginTop:10}}><Icon name="edit" style={{width:12,height:12}}/> แบบฟอร์มที่เปิดอยู่: {activeForm.title}</div>}
                 <div style={{display:'flex',flexDirection:'column',gap:6,marginTop:12}}>
                   {suggestions.map(s => <button type="button" key={s} className="ai-sugg" onClick={() => send(s)}>{s}</button>)}
@@ -542,7 +542,7 @@ function AiChatWidget({ user, pages, currentView, currentCaseId, onNavigate, onO
                     <div className="ai-refs">
                       {refs.map(id => (
                         <button type="button" key={id} className="ai-ref" title={aiKnownCases.get(id) || id} onClick={() => onOpenCase(id)}>
-                          <Icon name="eye" style={{width:13,height:13}}/> เClose subject <b>{id}</b>
+                          <Icon name="eye" style={{width:13,height:13}}/> เปิดเรื่อง <b>{id}</b>
                           {aiKnownCases.get(id) && <span className="ai-ref-sub">{aiKnownCases.get(id)}</span>}
                         </button>
                       ))}
@@ -722,7 +722,7 @@ function AiSettingsPage({ embedded }) {
     try { await aiApi.adminUpdate(p.id, { active: !p.active }); changed(); } catch (e) { alert(e.message); }
   };
   const remove = async (p) => {
-    if (!confirm(`ลบการเชื่อมto  "${p.name}"?`)) return;
+    if (!confirm(`ลบการเชื่อมต่อ "${p.name}"?`)) return;
     try { await aiApi.adminDelete(p.id); changed(); } catch (e) { alert(e.message); }
   };
   const quickTest = async (p) => {
@@ -733,26 +733,26 @@ function AiSettingsPage({ embedded }) {
   const fmt = ts => ts ? new Date(String(ts).replace(' ', 'T')).toLocaleString('th-TH', { dateStyle:'medium', timeStyle:'short' }) : '';
 
   const aiInfo = <>API key เก็บเข้ารหัสฝั่งเซิร์ฟเวอร์และไม่ถูกส่งไปยังเบราว์เซอร์ · ผู้ช่วยเรียกข้อมูลผ่าน API เดิมของระบบด้วยสิทธิ์ของผู้ใช้แต่ละคน ·
-        ข้อความสนทนาและข้อมูลที่ผู้ช่วยอ่านจะถูกส่งไปยังผู้ให้บริการที่เลือก — ควรเลือกผู้ให้บริการที่สอดคล้องกับนโยบายPersonal Data Protection (PDPA) ของหน่วยงาน</>;
+        ข้อความสนทนาและข้อมูลที่ผู้ช่วยอ่านจะถูกส่งไปยังผู้ให้บริการที่เลือก — ควรเลือกผู้ให้บริการที่สอดคล้องกับนโยบายคุ้มครองข้อมูลส่วนบุคคล (PDPA) ของหน่วยงาน</>;
   return (
     <div className="fade-in">
       {embedded ? (
         <div className="between" style={{gap:12,marginBottom:14,flexWrap:'wrap'}}>
-          <div className="muted sm">เชื่อมto ผู้ให้บริการ LLM สำหรับผู้ช่วย AI — เปิด/ปิดได้ทีละการเชื่อมto  และเลือกโมเดลที่อนุญาตให้ผู้ใช้เลือก<InfoTip>{aiInfo}</InfoTip></div>
-          <button type="button" className="btn btn-primary btn-sm" onClick={() => setEdit({})}><Icon name="plus" style={{width:15,height:15}}/> เพิ่มการเชื่อมto </button>
+          <div className="muted sm">เชื่อมต่อผู้ให้บริการ LLM สำหรับผู้ช่วย AI — เปิด/ปิดได้ทีละการเชื่อมต่อ และเลือกโมเดลที่อนุญาตให้ผู้ใช้เลือก<InfoTip>{aiInfo}</InfoTip></div>
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => setEdit({})}><Icon name="plus" style={{width:15,height:15}}/> เพิ่มการเชื่อมต่อ</button>
         </div>
       ) : (
-        <PageHead title="ตั้งค่าระบบ — ผู้ช่วย AI" sub="เชื่อมto ผู้ให้บริการ LLM สำหรับผู้ช่วย AI — เปิด/ปิดได้ทีละการเชื่อมto  และเลือกโมเดลที่อนุญาตให้ผู้ใช้เลือก" info={aiInfo}>
-          <button type="button" className="btn btn-primary" onClick={() => setEdit({})}><Icon name="plus" style={{width:16,height:16}}/> เพิ่มการเชื่อมto </button>
+        <PageHead title="ตั้งค่าระบบ — ผู้ช่วย AI" sub="เชื่อมต่อผู้ให้บริการ LLM สำหรับผู้ช่วย AI — เปิด/ปิดได้ทีละการเชื่อมต่อ และเลือกโมเดลที่อนุญาตให้ผู้ใช้เลือก" info={aiInfo}>
+          <button type="button" className="btn btn-primary" onClick={() => setEdit({})}><Icon name="plus" style={{width:16,height:16}}/> เพิ่มการเชื่อมต่อ</button>
         </PageHead>
       )}
       {err && <div className="notice notice-err" style={{marginBottom:12}}><Icon name="alert"/><div>{err}</div></div>}
       {list === null ? <SkeletonRows rows={3}/> : list.length === 0 ? (
         <div className="card card-pad" style={{textAlign:'center',padding:40}}>
           <Icon name="sparkle" style={{width:34,height:34,color:'var(--maroon)',margin:'0 auto 10px'}}/>
-          <div style={{fontWeight:600}}>ยังไม่มีการเชื่อมto  AI</div>
+          <div style={{fontWeight:600}}>ยังไม่มีการเชื่อมต่อ AI</div>
           <div className="faint sm" style={{marginTop:4}}>เพิ่ม OpenRouter, Google AI Studio, ThaiLLM หรือเซิร์ฟเวอร์ OpenAI-compatible อื่น ๆ</div>
-          <button type="button" className="btn btn-primary" style={{marginTop:14}} onClick={() => setEdit({})}><Icon name="plus" style={{width:16,height:16}}/> เพิ่มการเชื่อมto </button>
+          <button type="button" className="btn btn-primary" style={{marginTop:14}} onClick={() => setEdit({})}><Icon name="plus" style={{width:16,height:16}}/> เพิ่มการเชื่อมต่อ</button>
         </div>
       ) : (
         <div style={{display:'grid',gap:12}}>
@@ -769,7 +769,7 @@ function AiSettingsPage({ embedded }) {
                 <div className="sm" style={{marginTop:8}}>
                   โมเดลที่เปิดให้เลือก: {p.enabled_models.length
                     ? p.enabled_models.slice(0, 6).map(m => { const cb = AI_CAP_BADGE[(p.model_caps || {})[m]]; return <span key={m} className="badge badge-info" style={{fontSize:11,marginRight:4}}>{m}{m === p.default_model ? ' ★' : ''}{cb ? ' · ' + cb.l : ''}</span>; })
-                    : <span style={{color:'var(--danger)'}}>ยังไม่ได้เลือก — ผู้ใช้จะยังไม่เห็นการเชื่อมto นี้</span>}
+                    : <span style={{color:'var(--danger)'}}>ยังไม่ได้เลือก — ผู้ใช้จะยังไม่เห็นการเชื่อมต่อนี้</span>}
                   {p.enabled_models.length > 6 && <span className="faint tiny">+{p.enabled_models.length - 6}</span>}
                 </div>
                 {p.last_test_at && <div className="tiny" style={{marginTop:6,color: p.last_test_ok ? 'var(--ok)' : 'var(--danger)'}}>
@@ -778,7 +778,7 @@ function AiSettingsPage({ embedded }) {
               <div className="vcenter" style={{gap:6,flexWrap:'wrap'}}>
                 <label className="vcenter" style={{gap:6,cursor:'pointer',fontSize:13,marginRight:6}}>
                   <input type="checkbox" checked={p.active} onChange={() => toggle(p)}/> เปิดใช้งาน</label>
-                <button type="button" className="btn btn-outline btn-sm" disabled={testing === p.id} onClick={() => quickTest(p)}><Icon name="plug" style={{width:14,height:14}}/> {testing === p.id ? 'Testing… : 'Test connection '}</button>
+                <button type="button" className="btn btn-outline btn-sm" disabled={testing === p.id} onClick={() => quickTest(p)}><Icon name="plug" style={{width:14,height:14}}/> {testing === p.id ? 'กำลังทดสอบ…' : 'ทดสอบการเชื่อมต่อ'}</button>
                 <button type="button" className="btn btn-outline btn-sm" onClick={() => setEdit(p)}><Icon name="edit" style={{width:14,height:14}}/> แก้ไข / เลือกโมเดล</button>
                 <button type="button" className="btn btn-ghost btn-sm" onClick={() => remove(p)} title="ลบ"><Icon name="trash" style={{width:14,height:14}}/></button>
               </div>
@@ -878,7 +878,7 @@ function AiProviderModal({ prov, onClose, onSaved }) {
       <div className="modal" style={{maxWidth:760}}>
         <div className="modal-h">
           <div className="vcenter" style={{gap:8}}><Icon name="plug" style={{width:20,height:20,color:'var(--maroon)'}}/>
-            <h3 style={{fontSize:17}}>{isNew && !id ? 'เพิ่มการเชื่อมto  AI' : 'แก้ไขการเชื่อมto  AI'}</h3></div>
+            <h3 style={{fontSize:17}}>{isNew && !id ? 'เพิ่มการเชื่อมต่อ AI' : 'แก้ไขการเชื่อมต่อ AI'}</h3></div>
           <button type="button" className="icon-btn" onClick={onClose} disabled={!!busy}><Icon name="x"/></button>
         </div>
         <div className="modal-b" style={{display:'flex',flexDirection:'column',gap:14}}>
@@ -896,7 +896,7 @@ function AiProviderModal({ prov, onClose, onSaved }) {
           )}
           {(preset !== '' || !isNew || id) && <>
             <div className="form-grid" style={{gridTemplateColumns:'1fr 1fr',gap:12}}>
-              <div className="field" style={{margin:0}}><label>ชื่อการเชื่อมto  <span className="req">*</span></label>
+              <div className="field" style={{margin:0}}><label>ชื่อการเชื่อมต่อ <span className="req">*</span></label>
                 <input className="input" value={f.name} onChange={e => set('name', e.target.value)} placeholder="เช่น OpenRouter (หน่วยงาน)"/></div>
               <div className="field" style={{margin:0}}><label>ชนิด API</label>
                 <select className="select" value={f.type} onChange={e => set('type', e.target.value)}>
@@ -925,7 +925,7 @@ function AiProviderModal({ prov, onClose, onSaved }) {
               <div className="vcenter between" style={{gap:10,flexWrap:'wrap'}}>
                 <div><b>โมเดล</b> <span className="faint sm">— เลือกโมเดลที่อนุญาตให้ผู้ใช้เลือกในหน้าต่างแชต</span></div>
                 <button type="button" className="btn btn-outline btn-sm" onClick={doTest} disabled={busy === 'test' || !(f.base_url.trim() || f.type === 'gemini')}>
-                  <Icon name="plug" style={{width:14,height:14}}/> {busy === 'test' ? 'Testing… : 'Test connection '}</button>
+                  <Icon name="plug" style={{width:14,height:14}}/> {busy === 'test' ? 'กำลังทดสอบ…' : 'ทดสอบการเชื่อมต่อ'}</button>
               </div>
               {test && <div className={"notice " + (test.ok ? "notice-ok" : "notice-err")} style={{margin:'10px 0 0'}}><Icon name={test.ok ? 'checkCircle' : 'alert'}/><div className="sm">{test.msg}</div></div>}
               {models.length > 0 && <>
@@ -948,12 +948,12 @@ function AiProviderModal({ prov, onClose, onSaved }) {
                   {shown.length > 400 && <div className="faint tiny" style={{padding:8}}>แสดง 400 รายการแรก — พิมพ์ค้นหาเพื่อกรอง</div>}
                 </div>
               </>}
-              {models.length === 0 && !test && <div className="faint sm" style={{marginTop:8}}>กด "Test connection " เพื่อดึงรายชื่อโมเดลจากผู้ให้บริการ</div>}
+              {models.length === 0 && !test && <div className="faint sm" style={{marginTop:8}}>กด "ทดสอบการเชื่อมต่อ" เพื่อดึงรายชื่อโมเดลจากผู้ให้บริการ</div>}
               {extra.length > 0 && <div className="tiny" style={{marginTop:6}}>เปิดไว้แต่ไม่พบในรายการล่าสุด: {extra.map(m => <span key={m} className="badge" style={{fontSize:11,marginRight:4,cursor:'pointer'}} onClick={() => toggleM(m)} title="คลิกเพื่อเอาออก">{m} ✕</span>)}</div>}
               {enabled.length > 0 && (
                 <div style={{marginTop:12}}>
                   <div className="sm" style={{fontWeight:600}}>ความสามารถของโมเดลที่เลือก</div>
-                  <div className="faint tiny" style={{marginBottom:6}}>ระบบเดาจากชื่อโมเดลให้ก่อน — แก้ได้ · โมเดล OCR จะไม่แสดงในหน้าต่างแชต แต่ใช้ถอดข้อความจากรูป/เอกสารสแกนที่แนบ ก่อนส่งให้โมเดลแชตวิเคราะห์ (ใช้กับโมเดลแชตทุกการเชื่อมto )</div>
+                  <div className="faint tiny" style={{marginBottom:6}}>ระบบเดาจากชื่อโมเดลให้ก่อน — แก้ได้ · โมเดล OCR จะไม่แสดงในหน้าต่างแชต แต่ใช้ถอดข้อความจากรูป/เอกสารสแกนที่แนบ ก่อนส่งให้โมเดลแชตวิเคราะห์ (ใช้กับโมเดลแชตทุกการเชื่อมต่อ)</div>
                   <div style={{border:'1px solid var(--line)',borderRadius:8,maxHeight:220,overflowY:'auto'}}>
                     {enabled.map(m => (
                       <div key={m} className="vcenter ai-model-row" style={{gap:8}}>
@@ -976,7 +976,7 @@ function AiProviderModal({ prov, onClose, onSaved }) {
                         {chatEnabled.map(m => <option key={m} value={m}>{m}</option>)}
                       </select>
                     </div>
-                  ) : <div className="faint tiny" style={{marginTop:8}}>การเชื่อมto นี้มีเฉพาะโมเดล OCR — จะไม่แสดงในหน้าต่างแชต แต่ใช้อ่านไฟล์แนบให้โมเดลแชตของการเชื่อมto อื่น</div>}
+                  ) : <div className="faint tiny" style={{marginTop:8}}>การเชื่อมต่อนี้มีเฉพาะโมเดล OCR — จะไม่แสดงในหน้าต่างแชต แต่ใช้อ่านไฟล์แนบให้โมเดลแชตของการเชื่อมต่ออื่น</div>}
                 </div>
               )}
             </div>
