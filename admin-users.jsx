@@ -1058,8 +1058,8 @@ const AUDIT_ACTION_LABELS = {
   circular_create:'สร้างหนังสือเวียน', circular_view:'เปิดดูหนังสือเวียน', circular_delete:'ลบหนังสือเวียน',
   testdata_delete_case:'ลบเรื่องทดสอบ', testdata_reset_main_seq:'รีเซ็ตเลขรับหลัก', testdata_reset_group_seq:'รีเซ็ตเลขรับกลุ่ม',
   ai_chat:'ใช้ผู้ช่วย AI (แชท)', ai_form_assist:'ใช้ AI ช่วยกรอกฟอร์ม',
-  ai_provider_create:'เพิ่มการเชื่อมต่อ AI', ai_provider_update:'แก้ไขการเชื่อมต่อ AI', ai_provider_delete:'ลบการเชื่อมต่อ AI',
-  ai_provider_test:'ทดสอบการเชื่อมต่อ AI', ai_provider_ping:'ตรวจสอบการเชื่อมต่อ AI',
+  ai_provider_create:'เพิ่มการเชื่อมto  AI', ai_provider_update:'แก้ไขการเชื่อมto  AI', ai_provider_delete:'ลบการเชื่อมto  AI',
+  ai_provider_test:'ทดสอบการเชื่อมto  AI', ai_provider_ping:'ตรวจสอบการเชื่อมto  AI',
   audit_log_view:'เปิดดูบันทึกการใช้งาน', audit_log_export:'ส่งออกบันทึกการใช้งาน',
 };
 const AUDIT_GROUP_LABELS = {
@@ -1190,7 +1190,7 @@ function AuditLogPage({ role, openCase }) {
           <span className="sm muted tnum">
             {loading ? 'กำลังโหลด…' : total ? `แสดง ${first.toLocaleString('th-TH')}–${last.toLocaleString('th-TH')} จาก ${total.toLocaleString('th-TH')} รายการ` : 'ไม่พบรายการ'}
           </span>
-          <label className="sm muted vcenter" style={{gap:6}}>แถวต่อหน้า
+          <label className="sm muted vcenter" style={{gap:6}}>แถวto หน้า
             <select className="input" style={{width:80, padding:'4px 8px'}} value={perPage} onChange={e=>{ setPerPage(Number(e.target.value)); setPage(1); }}>
               {[25,50,100,200].map(n => <option key={n} value={n}>{n}</option>)}
             </select>
