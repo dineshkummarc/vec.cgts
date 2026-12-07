@@ -105,7 +105,7 @@ function ProgressModal({ task, onDone, onClose }) {
   );
 }
 
-/* -------- modal: เสนอส่งต่องาน -------- */
+/* -------- modal: เสนอส่งto งาน -------- */
 function CompleteTaskModal({ task, officers, onDone, onClose }) {
   const [propOfficer, setPropOfficer] = useState('');
   const [nextDue, setNextDue]         = useState('');
@@ -299,7 +299,7 @@ function TaskCard({ task, proposal, isMyTask, canReview, officers, onRefresh }) 
             <Icon name="edit" style={{width:13,height:13}}/> บันทึกความคืบหน้า
           </button>
           <button className="btn btn-primary btn-sm" onClick={()=>setModal('complete')}>
-            <Icon name="checkCircle" style={{width:13,height:13}}/> เสร็จแล้ว / เสนอส่งต่อ
+            <Icon name="checkCircle" style={{width:13,height:13}}/> เสร็จแล้ว / เสนอส่งto 
           </button>
         </div>
       )}
@@ -338,7 +338,7 @@ function CaseTasksTab({ caseId, caseAssignee, officers, currentUser, role }) {
   const proposals = data?.proposals || [];
   const canManage = ['admin','dir_legal','dir_legal2','dir_legal3','dir_admin'].includes(role);
 
-  // map proposal ล่าสุดต่อ from_task_no
+  // map proposal ล่าสุดto  from_task_no
   const propByFrom = {};
   for (const p of proposals) {
     if (!propByFrom[p.from_task_no] || p.id > propByFrom[p.from_task_no].id) propByFrom[p.from_task_no] = p;
