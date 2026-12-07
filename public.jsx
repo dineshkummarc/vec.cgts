@@ -50,7 +50,7 @@ function PubFooter() {
           <img src="assets/ovec-logo.svg" style={{width:42,height:42}} alt=""/>
           <div>
             <div className="t1" style={{fontSize:14}}>Office of the Vocational Education Commission</div>
-            <div className="t2">ถนนราชดำเนินนอก เขตดุสิต กรุงเทพมหานคร 10300</div>
+            <div className="t2">Ratchadamnoen Nok Road, Dusit District, Bangkok 10300</div>
           </div>
         </div>
         <div style={{maxWidth:420}}>
