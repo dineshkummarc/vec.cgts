@@ -6,7 +6,7 @@
  * การเปลี่ยนแปลง:
  *   1. สร้างตาราง todo_items (รายการที่ต้องทำ สำหรับ admin)
  *   2. เพิ่ม ENUM role: secretary, deputy_secretary
- *   3. เพิ่มผู้ใช้ เลขาธิการ และ รองเลขาธิการ Vocational Education Commission (ถ้ายังไม่มี)
+ *   3. เพิ่มผู้ใช้ เลขาธิการ และ รองเลขาธิการ สอศ. (ถ้ายังไม่มี)
  *   4. สร้างตาราง sla_settings พร้อมข้อมูลเริ่มต้น
  */
 
@@ -36,7 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'migra
 
     try {
         $pdo = getDB();
-        $log[] = ['ok' => true, 'msg' => 'เชื่อมto ฐานข้อมูล ' . DB_NAME . ' สำเร็จ'];
+        $log[] = ['ok' => true, 'msg' => 'เชื่อมต่อฐานข้อมูล ' . DB_NAME . ' สำเร็จ'];
 
         /* ---- ขั้นตอนที่ 1: ตาราง todo_items ---- */
         $pdo->exec("
@@ -127,10 +127,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'migra
         $pdo->exec("
             INSERT INTO role_labels (role, label) VALUES
               ('officer',          'เจ้าหน้าที่นิติการ / ธุรการ'),
-              ('dir_legal',        'Director, Legal Affairs Group'),
-              ('dir_admin',        'Director of the Legal Affairs Office'),
-              ('secretary',        'เลขาธิการ Vocational Education Commission'),
-              ('deputy_secretary', 'รองเลขาธิการ Vocational Education Commission'),
+              ('dir_legal',        'ผอ.กลุ่มนิติการ'),
+              ('dir_admin',        'ผอ.สำนักนิติการ'),
+              ('secretary',        'เลขาธิการ สอศ.'),
+              ('deputy_secretary', 'รองเลขาธิการ สอศ.'),
               ('admin',            'ผู้ดูแลระบบ')
             ON DUPLICATE KEY UPDATE label=VALUES(label)
         ");
@@ -238,7 +238,7 @@ $allDone = $status['todo'] && $status['enum'] && $status['users'] >= 4 && $statu
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Migration 2026-06-19 — Vocational Education Commission</title>
+<title>Migration 2026-06-19 — สอศ.</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -333,7 +333,7 @@ $allDone = $status['todo'] && $status['enum'] && $status['users'] >= 4 && $statu
     </div>
     <div>
       <h1>Migration 2026-06-19</h1>
-      <p>Complaint Submission System–ร้องทุกข์ · Office of the Vocational Education Commission</p>
+      <p>ระบบรับเรื่องร้องเรียน–ร้องทุกข์ · สำนักงานคณะกรรมการการอาชีวศึกษา</p>
     </div>
   </div>
 
@@ -341,7 +341,7 @@ $allDone = $status['todo'] && $status['enum'] && $status['users'] >= 4 && $statu
   <!-- Already applied -->
   <div class="notice notice-ok">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" style="flex-shrink:0;margin-top:1px"><path d="M22 11.5V12a10 10 0 1 1-5.9-9.1M22 4L12 14.1l-3-3"/></svg>
-    <div><b>อัปเดตfinishแล้ว</b> — ตรวจสอบแล้วพบว่าการเปลี่ยนแปลงทั้งหมดถูกนำไปใช้กับฐานข้อมูลแล้ว
+    <div><b>อัปเดตเสร็จสิ้นแล้ว</b> — ตรวจสอบแล้วพบว่าการเปลี่ยนแปลงทั้งหมดถูกนำไปใช้กับฐานข้อมูลแล้ว
     <br>ควรลบหรือ block ไฟล์ <code>migration.php</code> เพื่อความปลอดภัย</div>
   </div>
   <?php endif; ?>
@@ -379,7 +379,7 @@ $allDone = $status['todo'] && $status['enum'] && $status['users'] >= 4 && $statu
           <div class="step-title">เพิ่ม <code>role</code> ใหม่ใน ENUM</div>
           <div class="step-desc">เพิ่ม <code>secretary</code> และ <code>deputy_secretary</code>
             เข้าไปใน <code>users.role</code><br>
-            บทบาทเหมือน Director of the Legal Affairs Office แยกประเภทรองรับสิทธิ์ในอนาคต</div>
+            บทบาทเหมือน ผอ.สำนักนิติการ แยกประเภทรองรับสิทธิ์ในอนาคต</div>
           <span class="step-badge <?= $status['enum'] ? 'badge-done' : 'badge-pending' ?>">
             <?= $status['enum'] ? '✓ มี ENUM นี้แล้ว' : '⏳ ยังไม่ได้เพิ่ม' ?>
           </span>
@@ -398,7 +398,7 @@ $allDone = $status['todo'] && $status['enum'] && $status['users'] >= 4 && $statu
             รองเลขาธิการ: <b>นายวิทวัส ปัญจมะวัต</b> (<code>withawat</code>),
               <b>นายสง่า แต่เชื้อสาย</b> (<code>sanga</code>),
               <b>นายณรงค์ชัย เจริญรุจิทรัพย์</b> (<code>narongchai</code>)<br>
-            <span style="font-size:12px;color:var(--warn)">passwordเริ่มต้น: <code>password</code> — กรุณาเปลี่ยนหลังLog in</span>
+            <span style="font-size:12px;color:var(--warn)">รหัสผ่านเริ่มต้น: <code>password</code> — กรุณาเปลี่ยนหลังเข้าสู่ระบบ</span>
           </div>
           <span class="step-badge <?= $status['users'] >= 4 ? 'badge-done' : 'badge-pending' ?>">
             <?= $status['users'] >= 4 ? "✓ มีผู้ใช้ {$status['users']} บัญชีแล้ว" : "⏳ พบ {$status['users']} บัญชี (ต้องการ 4)" ?>
@@ -416,7 +416,7 @@ $allDone = $status['todo'] && $status['enum'] && $status['users'] >= 4 && $statu
           <div class="step-desc">
             ตั้งค่าระยะเวลา SLA (จำนวนวัน) สำหรับแต่ละสายงานและหมวดงาน<br>
             ค่าเริ่มต้น 8 หมวด: งานร้องเรียน/วินัย/อุทธรณ์/ร้องทุกข์ และ ระเบียบ/สัญญา/คดี/ละเมิด<br>
-            ปรับได้โดย <b>Director, Legal Affairs Group</b> และ <b>ผู้ดูแลระบบ</b> ในเมนู "ตั้งค่า SLA"
+            ปรับได้โดย <b>ผอ.กลุ่มนิติการ</b> และ <b>ผู้ดูแลระบบ</b> ในเมนู "ตั้งค่า SLA"
           </div>
           <span class="step-badge <?= $status['sla'] >= 8 ? 'badge-done' : 'badge-pending' ?>">
             <?= $status['sla'] >= 8 ? "✓ มีข้อมูล {$status['sla']} หมวดแล้ว" : "⏳ พบ {$status['sla']} หมวด (ต้องการ 8)" ?>
@@ -501,7 +501,7 @@ $allDone = $status['todo'] && $status['enum'] && $status['users'] >= 4 && $statu
         <div>ฐานข้อมูลเป็นเวอร์ชันล่าสุดแล้ว ไม่จำเป็นต้องรันซ้ำ</div>
       </div>
       <div class="btn-row">
-        <a href="index.php" class="btn btn-primary ml-auto">Log in →</a>
+        <a href="index.php" class="btn btn-primary ml-auto">เข้าสู่ระบบ →</a>
       </div>
     <?php else: ?>
       <div class="notice notice-warn">
@@ -559,12 +559,12 @@ async function runMigration() {
     } else {
       logBox.innerHTML += '<div class="l-err" style="margin-top:8px">❌ เกิดข้อผิดพลาด — ตรวจสอบข้อความข้างบน</div>';
       btn.disabled = false;
-      txt.textContent = '🔄 'Try again';
+      txt.textContent = '🔄 ลองใหม่';
     }
   } catch (e) {
     logBox.innerHTML += `<div class="l-err">✗ ${esc(e.message)}</div>`;
     btn.disabled = false;
-    txt.textContent = '🔄 'Try again';
+    txt.textContent = '🔄 ลองใหม่';
   }
 }
 
