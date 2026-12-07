@@ -71,7 +71,7 @@ function SlaSettingsPage({ currentUser }) {
       <PageHead title="ตั้งค่า SLA" sub="กำหนดระยะเวลาดำเนินการสูงสุด (วัน) สำหรับแต่ละสายงานและหมวดงาน"
         info={<>
           <b>SLA (Service Level Agreement)</b> คือจำนวนวันสูงสุดที่แต่ละประเภทงานควรแล้วเสร็จ
-          นับจากวันรับเรื่อง ระบบจะใช้ค่านี้คำนวณ <b>วันครบกำหนด</b> และแสดงสัญญาณไฟจราจร
+          นับจากวันรับsubject ระบบจะใช้ค่านี้คำนวณ <b>วันครบกำหนด</b> และแสดงสัญญาณไฟจราจร
           <span style={{display:"flex",gap:6,marginTop:6,flexWrap:"wrap"}}>
             <span className="sla sla-g">● ตามกำหนด</span>
             <span className="sla sla-a">● ใกล้ครบ</span>
