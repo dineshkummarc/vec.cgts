@@ -915,7 +915,7 @@ if ($method === 'POST') {
                         . (dirname($_SERVER['SCRIPT_NAME'] ?? '', 2)) . '/?view=track&ticket=' . urlencode($displayToken);
             $html = '<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body style="font-family:sans-serif;background:#f5f4f2;margin:0;padding:32px 0">'
                   . '<div style="max-width:520px;margin:0 auto;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,.08)">'
-                  . '<div style="background:#7a1e2e;padding:24px 28px"><h1 style="color:#fff;margin:0;font-size:20px">ระบบบริหารงานนิติการ · สอศ.</h1></div>'
+                  . '<div style="background:#7a1e2e;padding:24px 28px"><h1 style="color:#fff;margin:0;font-size:20px">Legal Affairs Management System · สอศ.</h1></div>'
                   . '<div style="padding:28px">'
                   . '<p style="margin:0 0 8px;font-size:15px">ระบบได้รับเรื่องของท่านเรียบร้อยแล้ว</p>'
                   . '<p style="margin:0 0 20px;color:#666;font-size:14px">กรุณาบันทึกรหัสติดตามด้านล่างไว้ เพื่อใช้ตรวจสอบสถานะเรื่องของท่าน</p>'
