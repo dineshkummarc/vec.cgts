@@ -376,13 +376,13 @@ function SystemSettingsPage({ tab: fixedTab }) {
           <div className="faint tiny" style={{marginTop:4}}>ใช้ตัวอักษรภาษาอังกฤษหรือตัวเลข ไม่มีขีด (-) จะเพิ่มให้อัตโนมัติ</div>
         </div>
         <div className="field">
-          <label>เลขลำดับถัดไป <span className="faint" style={{fontWeight:400}}>(ปล่อยว่าง = to จากเลขล่าสุดอัตโนมัติ)</span></label>
+          <label>เลขลำดับNext <span className="faint" style={{fontWeight:400}}>(ปล่อยว่าง = to จากเลขล่าสุดอัตโนมัติ)</span></label>
           <div className="vcenter" style={{gap:8}}>
             <input className="input" style={{width:120,fontFamily:'monospace',fontWeight:600}} type="number" min="1"
               value={nextSeq} placeholder="อัตโนมัติ"
               onChange={e=>setNextSeq(e.target.value.replace(/\D/g,''))}
             />
-            {preview && <span className="faint sm">รหัสถัดไป: <b style={{fontFamily:'monospace',color:'var(--maroon)'}}>{preview}</b></span>}
+            {preview && <span className="faint sm">รหัสNext: <b style={{fontFamily:'monospace',color:'var(--maroon)'}}>{preview}</b></span>}
           </div>
           <div className="faint tiny" style={{marginTop:4}}>ใช้ครั้งเดียว — หลังออกเลขแล้วจะกลับเป็นอัตโนมัติ</div>
         </div>
@@ -461,7 +461,7 @@ function TestDataPage({ cases = [], onChanged }) {
     setMainBusy(true); setErr('');
     try {
       const r = await api.testDataAction({ action:'reset_main_seq', next_seq: parseInt(mainNext,10), password: mainPw });
-      flash(`ตั้งเลขทะเบียนหลักถัดไป: ${r.next_id}`);
+      flash(`ตั้งเลขทะเบียนหลักNext: ${r.next_id}`);
       setMainNext(''); setMainPw(''); load();
     } catch(e) { setErr(e.message); }
     setMainBusy(false);
@@ -488,7 +488,7 @@ function TestDataPage({ cases = [], onChanged }) {
 
       <div className="card card-pad" style={{marginBottom:18,borderLeft:'3px solid var(--danger)'}}>
         <h3 style={{fontSize:15,marginBottom:6,color:'var(--danger)'}}><Icon name="alert" style={{width:16,height:16}}/> ลบsubjectทดสอบ (หลายsubjectพร้อมกัน)</h3>
-        <div className="notice notice-danger" style={{marginBottom:12}}><Icon name="alert"/><div>การดำเนินการนี้<b>มีความเสี่ยงสูงและไม่สามารถย้อนกลับได้</b> — จะลบสำนวน ไฟล์ ไทม์ไลน์ การเกษียน การแจ้งเตือน และเลขรับกลุ่มที่เกี่ยวข้องทั้งหมด</div></div>
+        <div className="notice notice-danger" style={{marginBottom:12}}><Icon name="alert"/><div>การดำเนินการนี้<b>มีความเสี่ยงสูงและไม่สามารถBackได้</b> — จะลบสำนวน ไฟล์ ไทม์ไลน์ การเกษียน การแจ้งเตือน และเลขรับกลุ่มที่เกี่ยวข้องทั้งหมด</div></div>
         <input className="input" value={q} onChange={e=>setQ(e.target.value)} placeholder="ค้นหา รหัส / ชื่อsubject…" style={{maxWidth:340,marginBottom:10}}/>
         <div className="table-wrap" style={{maxHeight:360,overflowY:'auto',border:'1px solid var(--line)',borderRadius:8}}>
           <table className="tbl">
@@ -532,9 +532,9 @@ function TestDataPage({ cases = [], onChanged }) {
 
       <div className="card card-pad" style={{marginBottom:18}}>
         <h3 style={{fontSize:15,marginBottom:10}}>เลขทะเบียนหนังสือหลัก (ระบบ)</h3>
-        <div className="faint sm" style={{marginBottom:10}}>รูปแบบ {info.main.prefix}XXXX · เลขล่าสุดในระบบ: <b className="tnum">{String(info.main.max_seq).padStart(4,'0')}</b>{info.main.next_override ? ` · ตั้งเลขถัดไปไว้: ${String(info.main.next_override).padStart(4,'0')}` : ''}</div>
+        <div className="faint sm" style={{marginBottom:10}}>รูปแบบ {info.main.prefix}XXXX · เลขล่าสุดในระบบ: <b className="tnum">{String(info.main.max_seq).padStart(4,'0')}</b>{info.main.next_override ? ` · ตั้งเลขNextไว้: ${String(info.main.next_override).padStart(4,'0')}` : ''}</div>
         <div className="vcenter" style={{gap:8,flexWrap:'wrap'}}>
-          <input className="input" type="number" min="1" value={mainNext} onChange={e=>setMainNext(e.target.value)} placeholder="เลขถัดไป" style={{width:120}}/>
+          <input className="input" type="number" min="1" value={mainNext} onChange={e=>setMainNext(e.target.value)} placeholder="เลขNext" style={{width:120}}/>
           <input className="input" type="password" value={mainPw} onChange={e=>setMainPw(e.target.value)} placeholder="password admin" style={{width:200}}/>
           <button className="btn btn-primary" disabled={mainBusy || !mainNext || !mainPw} onClick={saveMainSeq}>{mainBusy?'กำลังบันทึก…':'บันทึก'}</button>
         </div>
@@ -550,10 +550,10 @@ function TestDataPage({ cases = [], onChanged }) {
                 <div key={g.id} className="between" style={{gap:12,flexWrap:'wrap',padding:'10px 0',borderBottom:'1px solid var(--line)'}}>
                   <div style={{minWidth:200}}>
                     <div style={{fontWeight:600}}>{g.name}</div>
-                    <div className="faint tiny">{g.recv_prefix || '(ยังไม่ตั้ง prefix)'} · เลขล่าสุด {String(g.max_seq).padStart(5,'0')}{g.next_override ? ` · ตั้งถัดไป ${String(g.next_override).padStart(5,'0')}` : ''}</div>
+                    <div className="faint tiny">{g.recv_prefix || '(ยังไม่ตั้ง prefix)'} · เลขล่าสุด {String(g.max_seq).padStart(5,'0')}{g.next_override ? ` · ตั้งNext ${String(g.next_override).padStart(5,'0')}` : ''}</div>
                   </div>
                   <div className="vcenter" style={{gap:8}}>
-                    <input className="input" type="number" min="1" value={grpNext[g.id]||''} onChange={e=>setGrpNext(s=>({...s,[g.id]:e.target.value}))} placeholder="เลขถัดไป" style={{width:110}}/>
+                    <input className="input" type="number" min="1" value={grpNext[g.id]||''} onChange={e=>setGrpNext(s=>({...s,[g.id]:e.target.value}))} placeholder="เลขNext" style={{width:110}}/>
                     <button className="btn btn-outline btn-sm" disabled={grpBusy===g.id || !grpNext[g.id] || !grpPw} onClick={()=>saveGroupSeq(g.id)}>{grpBusy===g.id?'…':'บันทึก'}</button>
                   </div>
                 </div>
@@ -718,7 +718,7 @@ function BackupPage({ currentUser, onChanged }) {
           {rOver
             ? <b>โหมดเขียนทับ:</b>
             : 'ค่าเริ่มต้น:'} {rOver
-              ? ' subjectที่มีเลขซ้ำจะถูกลบและแทนที่ด้วยข้อมูลจากไฟล์สำรอง (ไม่สามารถย้อนกลับได้)'
+              ? ' subjectที่มีเลขซ้ำจะถูกลบและแทนที่ด้วยข้อมูลจากไฟล์สำรอง (ไม่สามารถBackได้)'
               : ' subjectที่มีเลขซ้ำอยู่แล้วจะถูกข้าม เพิ่มเฉพาะsubjectใหม่'}
         </div></div>
 
