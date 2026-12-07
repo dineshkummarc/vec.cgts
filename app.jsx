@@ -19,7 +19,7 @@ function useTheme() {
   return [theme, setTheme];
 }
 
-/* ---------------- บังคับเปลี่ยนรหัสผ่านเมื่อเข้าใช้ครั้งแรก ---------------- */
+/* ---------------- บังคับเปลี่ยนpasswordเมื่อเข้าใช้ครั้งแรก ---------------- */
 function ForceChangePassword({ user, onDone, onLogout }) {
   const [curPass, setCurPass]   = useState("");
   const [newPass, setNewPass]   = useState("");
@@ -31,14 +31,14 @@ function ForceChangePassword({ user, onDone, onLogout }) {
   const submit = async (e) => {
     e.preventDefault();
     setErr("");
-    if (newPass.length < 8)   { setErr("รหัสผ่านใหม่ต้องมีอย่างน้อย 8 ตัวอักษร"); return; }
-    if (newPass !== confirm)  { setErr("ยืนยันรหัสผ่านใหม่ไม่ตรงกัน"); return; }
-    if (newPass === curPass)  { setErr("รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสผ่านเดิม"); return; }
+    if (newPass.length < 8)   { setErr("passwordใหม่ต้องมีอย่างน้อย 8 ตัวอักษร"); return; }
+    if (newPass !== confirm)  { setErr("ยืนยันpasswordใหม่ไม่ตรงกัน"); return; }
+    if (newPass === curPass)  { setErr("passwordใหม่ต้องไม่ซ้ำกับpasswordเดิม"); return; }
     setSaving(true);
     try {
       await api.updateProfile({ current_password: curPass, new_password: newPass });
       onDone();
-    } catch (e2) { setErr(e2.message || "เปลี่ยนรหัสผ่านไม่สำเร็จ"); }
+    } catch (e2) { setErr(e2.message || "เปลี่ยนpasswordไม่สำเร็จ"); }
     setSaving(false);
   };
 
@@ -49,28 +49,28 @@ function ForceChangePassword({ user, onDone, onLogout }) {
       <form onSubmit={submit} className="card" style={{width:"100%",maxWidth:420,padding:"28px 28px 24px",display:"flex",flexDirection:"column",gap:14}}>
         <div className="vcenter" style={{gap:10}}>
           <Icon name="lock" style={{width:22,height:22,color:"var(--maroon)"}}/>
-          <h2 style={{fontSize:19,margin:0}}>กรุณาตั้งรหัสผ่านใหม่</h2>
+          <h2 style={{fontSize:19,margin:0}}>กรุณาตั้งpasswordใหม่</h2>
         </div>
         <div className="sm muted">
-          สวัสดี <b style={{color:"var(--ink)"}}>{user.display_name}</b> — บัญชีนี้ใช้รหัสผ่านเริ่มต้น
-          กรุณาเปลี่ยนรหัสผ่านก่อนเข้าใช้งานระบบ
+          สวัสดี <b style={{color:"var(--ink)"}}>{user.display_name}</b> — บัญชีนี้ใช้passwordเริ่มต้น
+          กรุณาเปลี่ยนpasswordก่อนเข้าใช้งานระบบ
         </div>
         {err && <div className="notice notice-err"><Icon name="alert"/><div>{err}</div></div>}
-        <label className="lbl">รหัสผ่านปัจจุบัน (รหัสเริ่มต้น)
+        <label className="lbl">passwordปัจจุบัน (รหัสเริ่มต้น)
           <input className="input" type="password" value={curPass} onChange={e=>setCurPass(e.target.value)} autoComplete="current-password" required autoFocus/>
         </label>
-        <label className="lbl">รหัสผ่านใหม่ (อย่างน้อย 8 ตัวอักษร)
+        <label className="lbl">passwordใหม่ (อย่างน้อย 8 ตัวอักษร)
           <input className="input" type={showPass ? "text" : "password"} value={newPass} onChange={e=>setNewPass(e.target.value)} autoComplete="new-password" required/>
         </label>
-        <label className="lbl">ยืนยันรหัสผ่านใหม่
+        <label className="lbl">ยืนยันpasswordใหม่
           <input className="input" type={showPass ? "text" : "password"} value={confirm} onChange={e=>setConfirm(e.target.value)} autoComplete="new-password" required/>
         </label>
         <label className="vcenter sm" style={{gap:6,cursor:"pointer"}}>
-          <input type="checkbox" checked={showPass} onChange={e=>setShowPass(e.target.checked)}/> แสดงรหัสผ่าน
+          <input type="checkbox" checked={showPass} onChange={e=>setShowPass(e.target.checked)}/> แสดงpassword
         </label>
         <div className="vcenter between" style={{marginTop:6}}>
           <button type="button" className="btn btn-outline" onClick={logout}>ออกจากระบบ</button>
-          <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? "กำลังบันทึก…" : "เปลี่ยนรหัสผ่าน"}</button>
+          <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? "กำลังบันทึก…" : "เปลี่ยนpassword"}</button>
         </div>
       </form>
     </div>
@@ -297,7 +297,7 @@ function AccountSecurityModal({ user, onClose }) {
 
               {mode === "setup" && !setup && (
                 <div className="vcenter" style={{gap:8,flexWrap:"wrap"}}>
-                  <input className="input" type="password" style={{flex:"1 1 220px"}} placeholder="ยืนยันด้วยรหัสผ่านปัจจุบัน" value={password}
+                  <input className="input" type="password" style={{flex:"1 1 220px"}} placeholder="ยืนยันด้วยpasswordปัจจุบัน" value={password}
                     onChange={e => setPassword(e.target.value)} autoComplete="current-password" autoFocus/>
                   <button className="btn btn-primary" disabled={busy || !password} onClick={startSetup}>ถัดไป</button>
                   <button className="btn btn-ghost" onClick={reset}>ยกเลิก</button>
@@ -334,7 +334,7 @@ function AccountSecurityModal({ user, onClose }) {
               )}
               {(mode === "disable" || mode === "regen") && (
                 <div className="vcenter" style={{gap:8,flexWrap:"wrap"}}>
-                  {mode === "disable" && <input className="input" type="password" style={{flex:"1 1 180px"}} placeholder="รหัสผ่านปัจจุบัน" value={password}
+                  {mode === "disable" && <input className="input" type="password" style={{flex:"1 1 180px"}} placeholder="passwordปัจจุบัน" value={password}
                     onChange={e => setPassword(e.target.value)} autoComplete="current-password"/>}
                   <input className="input tnum" style={{width:130,letterSpacing:3,textAlign:"center"}} inputMode="numeric" maxLength={6} placeholder="รหัส 6 หลัก"
                     value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ""))}/>
@@ -351,7 +351,7 @@ function AccountSecurityModal({ user, onClose }) {
                 <h4 style={{fontSize:15,margin:0}}>อุปกรณ์ที่เข้าสู่ระบบ</h4>
                 {others > 0 && !impersonating && <button className="btn btn-outline btn-sm" disabled={busy} onClick={revokeOthers}>ออกจากระบบอุปกรณ์อื่นทั้งหมด</button>}
               </div>
-              <div className="sm muted" style={{marginBottom:10}}>หากพบอุปกรณ์ที่ไม่รู้จัก ให้กด "ออกจากระบบ" แล้วเปลี่ยนรหัสผ่านทันที</div>
+              <div className="sm muted" style={{marginBottom:10}}>หากพบอุปกรณ์ที่ไม่รู้จัก ให้กด "ออกจากระบบ" แล้วเปลี่ยนpasswordทันที</div>
               <SessionList sessions={st.sessions} onRevoke={impersonating ? null : revoke} busyId={busyId}/>
               {st.max_sessions && (
                 <div className="vcenter" style={{gap:10,marginTop:12,flexWrap:"wrap"}}>
@@ -427,10 +427,10 @@ function AdminLogin({ go, onLogin }) {
           <div className="vcenter" style={{gap:18,marginTop:26,flexWrap:"wrap"}}>
             <span className="vcenter tiny" style={{gap:7,opacity:.9}}><Icon name="shieldCheck" style={{width:16,height:16}}/> RBAC + Audit</span>
             <span className="vcenter tiny" style={{gap:7,opacity:.9}}><Icon name="lock" style={{width:16,height:16}}/> Session + bcrypt</span>
-            <span className="vcenter tiny" style={{gap:7,opacity:.9}}><Icon name="clock" style={{width:16,height:16}}/> ติดตาม SLA</span>
+            <span className="vcenter tiny" style={{gap:7,opacity:.9}}><Icon name="clock" style={{width:16,height:16}}/> Monitor SLA</span>
           </div>
         </div>
-        <div className="tiny" style={{opacity:.7,position:"relative"}}>© {(new Date().getFullYear()+543)} สอศ. · PHP 8 + MariaDB 10</div>
+        <div className="tiny" style={{opacity:.7,position:"relative"}}>© {(new Date().getFullYear()+543)} Vocational Education Commission · PHP 8 + MariaDB 10</div>
       </div>
 
       <div style={{display:"grid",placeItems:"center",padding:30}}>
@@ -460,19 +460,19 @@ function AdminLogin({ go, onLogin }) {
         </form>
         ) : (
         <form style={{width:"100%",maxWidth:380}} onSubmit={doLogin}>
-          <h2 style={{fontSize:24}}>เข้าสู่ระบบเจ้าหน้าที่</h2>
-          <p className="muted" style={{marginTop:6,marginBottom:26}}>ยืนยันตัวตนด้วยบัญชีองค์กร</p>
+          <h2 style={{fontSize:24}}>Staff Login</h2>
+          <p className="muted" style={{marginTop:6,marginBottom:26}}>Verify your identity using an organizational account</p>
           {error && <div className="notice notice-warn" style={{marginBottom:16}}><Icon name="alert"/><div>{error}</div></div>}
           <div className="grid" style={{gap:14}}>
             <div className="field">
-              <label>ชื่อผู้ใช้</label>
+              <label>Username</label>
               <input className="input" value={username} onChange={e=>setUsername(e.target.value.replace(/[^a-zA-Z0-9._-]/g, ""))} autoComplete="username" inputMode="email" lang="en"/>
             </div>
             <div className="field">
-              <label>รหัสผ่าน</label>
+              <label>password</label>
               <div style={{position:"relative"}}>
                 <input className="input" style={{paddingRight:40}} type={showPass ? "text" : "password"} value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password"/>
-                <button type="button" onClick={()=>setShowPass(v=>!v)} aria-label={showPass ? "ซ่อนรหัสผ่าน" : "แสดงรหัสผ่าน"}
+                <button type="button" onClick={()=>setShowPass(v=>!v)} aria-label={showPass ? "ซ่อนpassword" : "แสดงpassword"}
                   style={{position:"absolute",right:10,top:"50%",transform:"translateY(-50%)",background:"none",border:"none",cursor:"pointer",padding:4,display:"flex",color:"var(--ink-3)"}}>
                   <Icon name={showPass ? "eyeOff" : "eye"} style={{width:18,height:18}}/>
                 </button>
@@ -482,7 +482,7 @@ function AdminLogin({ go, onLogin }) {
               {loading ? <LoadingSpinner/> : <><Icon name="lock" style={{width:16,height:16}}/> เข้าสู่ระบบ</>}
             </button>
           </div>
-          <button type="button" className="btn btn-ghost btn-block" style={{marginTop:16}} onClick={()=>go("home")}><Icon name="chevL" style={{width:16,height:16}}/> กลับหน้าประชาชน</button>
+          <button type="button" className="btn btn-ghost btn-block" style={{marginTop:16}} onClick={()=>go("home")}><Icon name="chevL" style={{width:16,height:16}}/> Return to the People's Page</button>
         </form>
         )}
       </div>
@@ -788,7 +788,7 @@ function ProfileModal({ user, onSave, onClose }) {
     try {
       const patch = { display_name: displayName, init };
       if (newPass) {
-        if (newPass.length < 6) { setErr("รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัวอักษร"); setSaving(false); return; }
+        if (newPass.length < 6) { setErr("passwordใหม่ต้องมีอย่างน้อย 6 ตัวอักษร"); setSaving(false); return; }
         patch.current_password = curPass;
         patch.new_password = newPass;
       }
@@ -839,17 +839,17 @@ function ProfileModal({ user, onSave, onClose }) {
           </div>
 
           <hr className="divider" style={{border:"none",borderTop:"1px solid var(--line)",margin:"6px 0"}}/>
-          <p className="sm muted" style={{margin:0}}>เปลี่ยนรหัสผ่าน (เว้นว่างถ้าไม่ต้องการเปลี่ยน)</p>
+          <p className="sm muted" style={{margin:0}}>เปลี่ยนpassword (เว้นว่างถ้าไม่ต้องการเปลี่ยน)</p>
 
           <div className="field">
-            <label>รหัสผ่านปัจจุบัน</label>
+            <label>passwordปัจจุบัน</label>
             <input className="input" type="password" value={curPass} onChange={e=>setCurPass(e.target.value)} autoComplete="current-password"/>
           </div>
           <div className="field">
-            <label>รหัสผ่านใหม่</label>
+            <label>passwordใหม่</label>
             <div style={{position:"relative"}}>
               <input className="input" style={{paddingRight:40}} type={showPass ? "text" : "password"} value={newPass} onChange={e=>setNewPass(e.target.value)} autoComplete="new-password" minLength={6}/>
-              <button type="button" onClick={()=>setShowPass(v=>!v)} aria-label={showPass ? "ซ่อนรหัสผ่าน" : "แสดงรหัสผ่าน"}
+              <button type="button" onClick={()=>setShowPass(v=>!v)} aria-label={showPass ? "ซ่อนpassword" : "แสดงpassword"}
                 style={{position:"absolute",right:10,top:"50%",transform:"translateY(-50%)",background:"none",border:"none",cursor:"pointer",padding:4,display:"flex",color:"var(--ink-3)"}}>
                 <Icon name={showPass ? "eyeOff" : "eye"} style={{width:18,height:18}}/>
               </button>
@@ -1489,7 +1489,7 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
       <aside className="sidebar" style={user.is_impersonating ? {marginTop:36} : {}}>
         <div className="sb-brand">
           <img src="assets/ovec-logo.svg" alt=""/>
-          <div><div className="t1">งานนิติการ สอศ.</div><div className="t2">Legal Affairs Management System</div></div>
+          <div><div className="t1">งานนิติการ Vocational Education Commission</div><div className="t2">Legal Affairs Management System</div></div>
         </div>
         <nav className="sb-nav">
           {nav.map((n,i) => n.sec
@@ -1798,7 +1798,7 @@ function printReportA4(title, bodyHtml) {
     <div class="hd"><h1>Office of the Vocational Education Commission</h1><div class="sub">งานนิติการ — ${title}</div></div>
     <div class="meta"><span>วันที่ออกรายงาน: ${today}</span><span>เอกสารภายใน</span></div>
     ${bodyHtml}
-    <div class="ft"><span>Legal Affairs Management System สอศ.</span><span>${title} · ${today}</span></div>
+    <div class="ft"><span>Legal Affairs Management System Vocational Education Commission</span><span>${title} · ${today}</span></div>
     <script>window.onload=function(){setTimeout(function(){window.print();},250);};<\/script>
   </body></html>`);
   w.document.close();
