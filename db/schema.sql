@@ -1,4 +1,4 @@
--- ระบบบริหารจัดการงานนิติการ สอศ.
+-- Legal Affairs Management System สอศ.
 -- MariaDB 10+ / MySQL 8+
 -- UTF-8MB4
 
