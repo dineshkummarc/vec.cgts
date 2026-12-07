@@ -71,7 +71,7 @@ function SlaSettingsPage({ currentUser }) {
       <PageHead title="ตั้งค่า SLA" sub="กำหนดระยะเวลาดำเนินการสูงสุด (วัน) สำหรับแต่ละสายงานและหมวดงาน"
         info={<>
           <b>SLA (Service Level Agreement)</b> คือจำนวนวันสูงสุดที่แต่ละประเภทงานควรแล้วเสร็จ
-          นับจากวันรับsubject ระบบจะใช้ค่านี้คำนวณ <b>วันครบกำหนด</b> และแสดงสัญญาณไฟจราจร
+          นับจากวันรับเรื่อง ระบบจะใช้ค่านี้คำนวณ <b>วันครบกำหนด</b> และแสดงสัญญาณไฟจราจร
           <span style={{display:"flex",gap:6,marginTop:6,flexWrap:"wrap"}}>
             <span className="sla sla-g">● ตามกำหนด</span>
             <span className="sla sla-a">● ใกล้ครบ</span>
@@ -151,7 +151,7 @@ function SlaSettingsPage({ currentUser }) {
                           {canEdit ? (
                             <input type="text" className="input"
                               style={{padding:"5px 10px",fontSize:13,width:"100%"}}
-                              placeholder="เช่น ตาม พ.ร.บ. / ระเบียบ Vocational Education Commission"
+                              placeholder="เช่น ตาม พ.ร.บ. / ระเบียบ สอศ."
                               value={d.note}
                               onChange={e => setField(row.track, row.cat, 'note', e.target.value)}/>
                           ) : (
@@ -198,7 +198,7 @@ function SlaSettingsPage({ currentUser }) {
       {!loading && !canEdit && (
         <div className="notice notice-warn">
           <Icon name="lock"/>
-          <div>คุณมีสิทธิ์ดูข้อมูลเท่านั้น การแก้ไขต้องใช้สิทธิ์ <b>Director, Legal Affairs Group</b> หรือ <b>ผู้ดูแลระบบ</b></div>
+          <div>คุณมีสิทธิ์ดูข้อมูลเท่านั้น การแก้ไขต้องใช้สิทธิ์ <b>ผอ.กลุ่มนิติการ</b> หรือ <b>ผู้ดูแลระบบ</b></div>
         </div>
       )}
 
@@ -261,7 +261,7 @@ function SlaStepsSection({ canEdit, fmtUpdated }) {
         </div>
         <div>
           <div style={{fontWeight:700,fontSize:16}}>กรอบเวลาตามขั้นตอน</div>
-          <div className="faint tiny">รวมทุกขั้นตอน {totalDays} วัน · แก้ไขได้เฉพาะ Director, Legal Affairs Group และผู้ดูแลระบบ</div>
+          <div className="faint tiny">รวมทุกขั้นตอน {totalDays} วัน · แก้ไขได้เฉพาะ ผอ.กลุ่มนิติการ และผู้ดูแลระบบ</div>
         </div>
       </div>
 
