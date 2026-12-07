@@ -49,7 +49,7 @@ function require_auth(): array {
     if (!sec_session_check(getDB())) {
         $_SESSION = [];
         session_destroy();
-        json_out(['error' => 'เซสชันนี้ถูกระงับหรือบัญชีถูกปิดใช้งาน — กรุณาเข้าสู่ระบบใหม่', 'code' => 'session_revoked'], 401);
+        json_out(['error' => 'เซสชันนี้ถูกระงับหรือบัญชีถูกปิดใช้งาน — กรุณาLog inใหม่', 'code' => 'session_revoked'], 401);
     }
     // ต้องเปลี่ยนpasswordก่อนใช้งาน — อนุญาตเฉพาะ api/auth.php (เปลี่ยนรหัส / ออกจากระบบ)
     if (!empty($_SESSION['must_change_password']) && basename($_SERVER['SCRIPT_NAME'] ?? '') !== 'auth.php') {

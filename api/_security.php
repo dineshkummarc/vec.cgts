@@ -1,7 +1,7 @@
 <?php
 /**
  * _security.php — ฟังก์ชันความปลอดภัย (ไม่มี output) ใช้ทั้ง index.php และ api/_common.php
- *   - เซสชัน: บันทึกทุกการเข้าสู่ระบบใน user_sessions และตรวจทุก request → ระงับระยะไกลได้
+ *   - เซสชัน: บันทึกทุกการLog inใน user_sessions และตรวจทุก request → ระงับระยะไกลได้
  *   - TOTP (RFC 6238) สำหรับ Google Authenticator / Microsoft Authenticator ฯลฯ
  *   - รหัสสำรอง 2FA
  *   - จำกัดการเดาpassword (login_attempts)
@@ -24,7 +24,7 @@ function sec_client_ip(): string
    เซสชัน
    ================================================================ */
 
-/** สร้างเซสชันใหม่หลังเข้าสู่ระบบสำเร็จ */
+/** สร้างเซสชันใหม่หลังLog inสำเร็จ */
 function sec_session_create(PDO $db, int $userId): void
 {
     $token = bin2hex(random_bytes(32));
@@ -73,7 +73,7 @@ function sec_session_enforce_limit(PDO $db, int $userId, int $keepId = 0): int
     return count($over);
 }
 
-/** id ของบัญชีที่เข้าสู่ระบบจริง (กรณีสวมสิทธิ์ = admin เดิม) */
+/** id ของบัญชีที่Log inจริง (กรณีสวมสิทธิ์ = admin เดิม) */
 function sec_session_owner(): int
 {
     return (int)($_SESSION['impersonator_id'] ?? $_SESSION['user_id'] ?? 0);
@@ -81,7 +81,7 @@ function sec_session_owner(): int
 
 /**
  * ตรวจว่าเซสชันปัจจุบันยังใช้ได้: ไม่ถูกระงับ และบัญชียังเปิดใช้งาน
- * เซสชันเก่าที่เข้าสู่ระบบก่อนมีระบบนี้ (ไม่มี sess_token) จะถูกลงทะเบียนให้อัตโนมัติ
+ * เซสชันเก่าที่Log inก่อนมีระบบนี้ (ไม่มี sess_token) จะถูกลงทะเบียนให้อัตโนมัติ
  */
 function sec_session_check(PDO $db): bool
 {

@@ -46,7 +46,7 @@ $memos[] = [
     'actor_name'  => $creatorName,
     'actor_title' => $creatorTitle,
     'actor_role'  => $creatorRole,
-    'text'        => 'รับsubject “' . $case['subject'] . '” เข้าสู่ระบบ',
+    'text'        => 'รับsubject “' . $case['subject'] . '” Log in',
     'extra'       => null,
 ];
 
