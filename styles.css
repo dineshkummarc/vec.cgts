@@ -1,5 +1,5 @@
 /* ============================================================
-   ระบบบริหารจัดการงานนิติกร Vocational Education Commission — Design System
+   ระบบบริหารจัดการงานนิติกร สอศ. — Design System
    สีหลัก: แดงเลือดหมู (oxblood maroon) · Light / Dark
    ============================================================ */
 
@@ -210,7 +210,7 @@ button { font-family: inherit; cursor: pointer; }
 .itip-pop .itip-t svg { width: 13px; height: 13px; }
 .itip-pop .itip-t.itip-neutral { color: var(--ink); }
 .itip-pop .itip-d { font-size: 12px; color: var(--ink-2); line-height: 1.45; }
-/* ข้อมูลเพิ่มเติมของหน้า (InfoTip) — ไอคอน (i) to ท้ายคำอธิบายใต้ชื่อหน้า ชี้เมาส์/คลิกเพื่ออ่าน */
+/* ข้อมูลเพิ่มเติมของหน้า (InfoTip) — ไอคอน (i) ต่อท้ายคำอธิบายใต้ชื่อหน้า ชี้เมาส์/คลิกเพื่ออ่าน */
 .infotip { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-left: 6px; border-radius: 50%; vertical-align: -5px;
   color: var(--info); cursor: help; outline: none; transition: background .15s ease, box-shadow .15s ease; }
 .infotip svg { width: 16px; height: 16px; }
@@ -350,7 +350,7 @@ table.tbl tbody tr:last-child td { border-bottom: none; }
 .page-head .sub { color: var(--ink-2); font-size: 14px; margin-top: 4px; }
 
 /* ---------- Tabs ---------- */
-/* แท็บแบบแฟ้ม (ใช้ทั้งระบบ): แท็บที่เปิดอยู่มีพื้นสีขาว ขอบ และแถบสีแดงเลือดหมูด้านบน to เนื่องกับเนื้อหาด้านล่าง */
+/* แท็บแบบแฟ้ม (ใช้ทั้งระบบ): แท็บที่เปิดอยู่มีพื้นสีขาว ขอบ และแถบสีแดงเลือดหมูด้านบน ต่อเนื่องกับเนื้อหาด้านล่าง */
 .tabs { display: flex; align-items: flex-end; gap: 6px; padding: 4px 4px 0; overflow-x: auto; scrollbar-width: none;
   background: linear-gradient(var(--line-2, var(--line)), var(--line-2, var(--line))) bottom / 100% 1px no-repeat; }
 .tabs::-webkit-scrollbar { display: none; }
@@ -514,7 +514,7 @@ table.tbl tbody tr:last-child td { border-bottom: none; }
   .role-switch-overlay, .role-switch-card { animation: none; }
 }
 
-/* เน้นปุ่มที่รอการยืนยัน (ยังไม่ได้มอบหมายให้ผู้ดำเนินการto ) */
+/* เน้นปุ่มที่รอการยืนยัน (ยังไม่ได้มอบหมายให้ผู้ดำเนินการต่อ) */
 .btn-attn { animation: btnAttnPulse 1.6s ease-in-out infinite; }
 @keyframes btnAttnPulse {
   0%, 100% { box-shadow: 0 0 0 0 rgba(157,34,53,.45); transform: scale(1); }
