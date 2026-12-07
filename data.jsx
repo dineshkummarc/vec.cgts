@@ -94,9 +94,9 @@ const STATUS = {
   assigned:      { label: "มอบหมายแล้ว",        cls: "badge-maroon", step: 3, ic: "user",        tone: "maroon", desc: "มอบหมายผู้รับผิดชอบแล้ว" },
   investigating: { label: "อยู่ระหว่างสอบสวน", cls: "badge-warn",   step: 4, ic: "search",      tone: "warn",   desc: "ผู้รับผิดชอบกำลังสอบสวน/ดำเนินการ" },
   reporting:     { label: "สรุป/รายงานผล",      cls: "badge-info",   step: 5, ic: "file",        tone: "info",   desc: "สรุปผลและจัดทำรายงานเสนอผู้บังคับบัญชา" },
-  closed:        { label: "เสร็จสิ้น",           cls: "badge-ok",     step: 6, ic: "checkCircle", tone: "ok",     desc: "ดำเนินการเสร็จสิ้นแล้ว" },
+  closed:        { label: "finish",           cls: "badge-ok",     step: 6, ic: "checkCircle", tone: "ok",     desc: "ดำเนินการfinishแล้ว" },
 };
-const STEPS    = ["รับsubject","คัดกรอง","แปลงสำนวน","มอบหมาย","สอบสวน","รายงานผล","เสร็จสิ้น"];
+const STEPS    = ["รับsubject","คัดกรอง","แปลงสำนวน","มอบหมาย","สอบสวน","รายงานผล","finish"];
 const TRACKS   = {
   discipline: { label: "ด้านวินัย",  group: "กลุ่มงานวินัย",
     cats: ["งานร้องเรียน","งานวินัย","งานอุทธรณ์","งานร้องทุกข์"] },
