@@ -449,7 +449,7 @@ function headStyles(): void { ?>
       <path d="M32 10 L38 26 L54 26 L41 36 L46 52 L32 43 L18 52 L23 36 L10 26 L26 26 Z" fill="#7A1E2A" opacity=".7"/>
     </svg>
     <h1>ติดตั้งระบบรับเรื่องร้องเรียน–ร้องทุกข์</h1>
-    <p>สำนักงานคณะกรรมการการอาชีวศึกษา (สอศ.)</p>
+    <p>Office of the Vocational Education Commission (สอศ.)</p>
   </div>
 
   <!-- Stepper -->
