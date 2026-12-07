@@ -225,7 +225,7 @@ function PublicHome({ go }) {
       <section className="hero">
         <img className="crest" src="assets/ovec-logo.svg" alt=""/>
         <div className="container hero-in">
-          <span className="eyebrow"><Icon name="shield" style={{width:15,height:15}}/> ช่องทางราชการอย่างเป็นทางการ</span>
+          <span className="eyebrow"><Icon name="shield" style={{width:15,height:15}}/> Official government channels</span>
           <h1>Submitting complaints and grievances<br/>to Office of the Vocational Education Commission</h1>
           <p>A centralized channel for the public and personnel to submit complaints, grievances, or tips—ensuring transparency, accountability, and legal protection for the identity of the person filing the report.</p>
           <div className="hero-cta">
