@@ -1,6 +1,6 @@
 <?php
 /**
- * install.php — ตัวช่วยติดตั้งระบบรับsubjectร้องเรียน–ร้องทุกข์ สอศ.
+ * install.php — ตัวช่วยติดตั้งระบบรับsubjectร้องเรียน–ร้องทุกข์ Vocational Education Commission
  * เรียกใช้ครั้งเดียว แล้วลบหรือ block ไฟล์นี้
  */
 
@@ -45,7 +45,7 @@ if ($action === 'test_db' || $action === 'install') {
         );
     } else {
         $dbPass = $_POST['pass'] ?? '';
-        if ($dbPass === '__KEEP__') { $dbPass = $cfg['pass']; } // ใช้รหัสผ่านเดิม
+        if ($dbPass === '__KEEP__') { $dbPass = $cfg['pass']; } // ใช้passwordเดิม
         $result = runInstall(
             $_POST['host']   ?? $cfg['host'],
             $_POST['port']   ?? $cfg['port'],
@@ -147,7 +147,7 @@ function runInstall(string $host, string $port, string $user, string $pass, stri
         /* 7. อัปเดต password hash ทุก account */
         $hash = password_hash($appPass, PASSWORD_BCRYPT, ['cost' => 12]);
         $pdo->prepare("UPDATE users SET password_hash = ?")->execute([$hash]);
-        $log[] = ['ok' => true, 'msg' => 'ตั้งรหัสผ่านทุกบัญชีสำเร็จ'];
+        $log[] = ['ok' => true, 'msg' => 'ตั้งpasswordทุกบัญชีสำเร็จ'];
 
         /* 8. เขียน config/db.php */
         writeConfig($host, $port, $user, $pass, $safeDb);
@@ -225,7 +225,7 @@ function getDB(): PDO {
     return \$pdo;
 }
 PHP;
-    // สร้างโฟลเดอร์ config/ ถ้ายังไม่มี (ไม่ track ใน git เพราะมีรหัสผ่าน)
+    // สร้างโฟลเดอร์ config/ ถ้ายังไม่มี (ไม่ track ใน git เพราะมีpassword)
     $dir = dirname(CONFIG_PATH);
     if (!is_dir($dir)) {
         if (!@mkdir($dir, 0755, true) && !is_dir($dir)) {
@@ -254,7 +254,7 @@ PHP;
 function showLocked(array $info): void { ?>
 <!DOCTYPE html><html lang="th"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ติดตั้งแล้ว — สอศ.</title>
+<title>ติดตั้งแล้ว — Vocational Education Commission</title>
 <?php headStyles() ?>
 </head><body class="center-page">
 <div class="card locked-card">
@@ -434,7 +434,7 @@ function headStyles(): void { ?>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ติดตั้งระบบ — สอศ. ระบบรับsubjectร้องเรียน</title>
+<title>ติดตั้งระบบ — Vocational Education Commission ระบบรับsubjectร้องเรียน</title>
 <?php headStyles() ?>
 </head>
 <body>
@@ -449,7 +449,7 @@ function headStyles(): void { ?>
       <path d="M32 10 L38 26 L54 26 L41 36 L46 52 L32 43 L18 52 L23 36 L10 26 L26 26 Z" fill="#7A1E2A" opacity=".7"/>
     </svg>
     <h1>ติดตั้งระบบรับsubjectร้องเรียน–ร้องทุกข์</h1>
-    <p>Office of the Vocational Education Commission (สอศ.)</p>
+    <p>Office of the Vocational Education Commission (Vocational Education Commission)</p>
   </div>
 
   <!-- Stepper -->
@@ -483,12 +483,12 @@ function headStyles(): void { ?>
       </div>
 
       <div class="field">
-        <label>ชื่อผู้ใช้ฐานข้อมูล <span class="req">*</span></label>
+        <label>Usernameฐานข้อมูล <span class="req">*</span></label>
         <input type="text" name="dbuser" id="dbuser" value="<?= htmlspecialchars($cfg['user']) ?>" autocomplete="off">
       </div>
       <div class="field">
-        <label>รหัสผ่านฐานข้อมูล</label>
-        <input type="password" name="dbpass" id="dbpass" placeholder="<?= $cfg['pass'] !== '' ? '(มีรหัสผ่านอยู่แล้ว — เว้นว่างเพื่อใช้ค่าเดิม)' : '(เว้นว่างหากไม่มี)' ?>" autocomplete="new-password" data-saved="<?= $cfg['pass'] !== '' ? '1' : '0' ?>">
+        <label>passwordฐานข้อมูล</label>
+        <input type="password" name="dbpass" id="dbpass" placeholder="<?= $cfg['pass'] !== '' ? '(มีpasswordอยู่แล้ว — เว้นว่างเพื่อใช้ค่าเดิม)' : '(เว้นว่างหากไม่มี)' ?>" autocomplete="new-password" data-saved="<?= $cfg['pass'] !== '' ? '1' : '0' ?>">
       </div>
 
       <div class="field form-full">
@@ -524,9 +524,9 @@ function headStyles(): void { ?>
 
     <div class="form-grid">
       <div class="field form-full">
-        <label>รหัสผ่านบัญชีทดสอบ <span class="req">*</span></label>
+        <label>passwordบัญชีทดสอบ <span class="req">*</span></label>
         <input type="password" id="appPass" value="password" autocomplete="new-password">
-        <span class="hint">บัญชีทดสอบทั้ง 3 บัญชีจะใช้รหัสผ่านเดียวกัน</span>
+        <span class="hint">บัญชีทดสอบทั้ง 3 บัญชีจะใช้passwordเดียวกัน</span>
       </div>
     </div>
 
@@ -554,7 +554,7 @@ function headStyles(): void { ?>
     <div class="section-title" style="margin-top:8px">👤 บัญชีผู้ใช้งานระบบ</div>
     <table class="accounts">
       <thead>
-        <tr><th>ชื่อผู้ใช้</th><th>รหัสผ่าน</th><th>ชื่อ-นามสกุล</th><th>บทบาท / กลุ่มงาน</th></tr>
+        <tr><th>Username</th><th>password</th><th>ชื่อ-นามสกุล</th><th>บทบาท / กลุ่มงาน</th></tr>
       </thead>
       <tbody>
         <tr>
