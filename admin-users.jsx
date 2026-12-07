@@ -669,7 +669,7 @@ function UserSecurityAdminModal({ user, onChanged, onClose }) {
               </div>
               <SessionList sessions={st.sessions.map(s => ({ ...s, current: false }))} onRevoke={revokeOne} busyId={busyId}/>
               <div className="faint tiny" style={{marginTop:10}}>
-                การระงับมีผลทันที ผู้ใช้จะถูกออกจากระบบในการใช้งานครั้งถัดไป · หากต้องการห้ามเข้าสู่ระบบอีก ให้ "ปิดใช้งาน" บัญชี หรือรีเซ็ตpassword
+                การระงับมีผลทันที ผู้ใช้จะถูกออกจากระบบในการใช้งานครั้งNext · หากต้องการห้ามเข้าสู่ระบบอีก ให้ "ปิดใช้งาน" บัญชี หรือรีเซ็ตpassword
               </div>
             </section>
           </>}
@@ -1059,7 +1059,7 @@ const AUDIT_ACTION_LABELS = {
   testdata_delete_case:'ลบsubjectทดสอบ', testdata_reset_main_seq:'รีเซ็ตเลขรับหลัก', testdata_reset_group_seq:'รีเซ็ตเลขรับกลุ่ม',
   ai_chat:'ใช้ผู้ช่วย AI (แชท)', ai_form_assist:'ใช้ AI ช่วยกรอกฟอร์ม',
   ai_provider_create:'เพิ่มการเชื่อมto  AI', ai_provider_update:'แก้ไขการเชื่อมto  AI', ai_provider_delete:'ลบการเชื่อมto  AI',
-  ai_provider_test:'ทดสอบการเชื่อมto  AI', ai_provider_ping:'ตรวจสอบการเชื่อมto  AI',
+  ai_provider_test:'Test connection  AI', ai_provider_ping:'ตรวจสอบการเชื่อมto  AI',
   audit_log_view:'เปิดดูบันทึกการใช้งาน', audit_log_export:'ส่งออกบันทึกการใช้งาน',
 };
 const AUDIT_GROUP_LABELS = {
@@ -1244,7 +1244,7 @@ function AuditLogPage({ role, openCase }) {
             <button className="btn btn-ghost btn-sm" disabled={page <= 1 || loading} onClick={()=>setPage(1)}>Home</button>
             <button className="btn btn-ghost btn-sm" disabled={page <= 1 || loading} onClick={()=>setPage(p => p - 1)}><Icon name="chevL"/> ก่อนหน้า</button>
             <span className="sm tnum" style={{padding:'0 8px'}}>หน้า {data.page} / {pages}</span>
-            <button className="btn btn-ghost btn-sm" disabled={page >= pages || loading} onClick={()=>setPage(p => p + 1)}>ถัดไป <Icon name="chevR"/></button>
+            <button className="btn btn-ghost btn-sm" disabled={page >= pages || loading} onClick={()=>setPage(p => p + 1)}>Next <Icon name="chevR"/></button>
             <button className="btn btn-ghost btn-sm" disabled={page >= pages || loading} onClick={()=>setPage(pages)}>หน้าสุดท้าย</button>
           </div>
         )}
