@@ -500,7 +500,7 @@ const DEFAULT_ROLE_LABELS = {
   officer:          'เจ้าหน้าที่นิติการ',
   clerk:            'ธุรการ',
   head_secretary:   'หัวหน้าธุรการ',
-  dir_legal:        'ผอ.Legal Affairs Group',
+  dir_legal:        'Director, Legal Affairs Group',
   dir_legal2:       'ผอ.กลุ่มนิติกรรมสัญญาและคดี',
   dir_legal3:       'ผอ.กลุ่มวินัย อุทธรณ์ ร้องทุกข์',
   dir_admin:        'ผอ.' + officeName(),
