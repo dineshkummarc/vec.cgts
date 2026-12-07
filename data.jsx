@@ -87,16 +87,16 @@ function Icon({ name, style, className }) {
 
 /* ---------------- Master data (constants) ---------------- */
 const STATUS = {
-  received:      { label: "รับsubject",          cls: "badge-info",   step: 0, ic: "inbox",       tone: "info",   desc: "รับsubjectเข้าระบบแล้ว รอคัดกรองและลงทะเบียน" },
+  received:      { label: "รับเรื่อง",          cls: "badge-info",   step: 0, ic: "inbox",       tone: "info",   desc: "รับเรื่องเข้าระบบแล้ว รอคัดกรองและลงทะเบียน" },
   screening:     { label: "คัดกรอง",            cls: "badge-warn",   step: 1, ic: "filter",      tone: "warn",   desc: "อยู่ระหว่างคัดกรอง ลงทะเบียน และเกษียนเสนอ" },
-  rejected:      { label: "ไม่รับsubject",        cls: "badge-danger", step: 1, ic: "x",           tone: "danger", desc: "ไม่รับsubjectไว้พิจารณา" },
+  rejected:      { label: "ไม่รับเรื่อง",        cls: "badge-danger", step: 1, ic: "x",           tone: "danger", desc: "ไม่รับเรื่องไว้พิจารณา" },
   case:          { label: "แปลงเป็นสำนวน",      cls: "badge-maroon", step: 2, ic: "layers",      tone: "maroon", desc: "แปลงเป็นสำนวนแล้ว รอมอบหมายผู้รับผิดชอบ" },
   assigned:      { label: "มอบหมายแล้ว",        cls: "badge-maroon", step: 3, ic: "user",        tone: "maroon", desc: "มอบหมายผู้รับผิดชอบแล้ว" },
   investigating: { label: "อยู่ระหว่างสอบสวน", cls: "badge-warn",   step: 4, ic: "search",      tone: "warn",   desc: "ผู้รับผิดชอบกำลังสอบสวน/ดำเนินการ" },
   reporting:     { label: "สรุป/รายงานผล",      cls: "badge-info",   step: 5, ic: "file",        tone: "info",   desc: "สรุปผลและจัดทำรายงานเสนอผู้บังคับบัญชา" },
-  closed:        { label: "finish",           cls: "badge-ok",     step: 6, ic: "checkCircle", tone: "ok",     desc: "ดำเนินการfinishแล้ว" },
+  closed:        { label: "เสร็จสิ้น",           cls: "badge-ok",     step: 6, ic: "checkCircle", tone: "ok",     desc: "ดำเนินการเสร็จสิ้นแล้ว" },
 };
-const STEPS    = ["รับsubject","คัดกรอง","แปลงสำนวน","มอบหมาย","สอบสวน","รายงานผล","finish"];
+const STEPS    = ["รับเรื่อง","คัดกรอง","แปลงสำนวน","มอบหมาย","สอบสวน","รายงานผล","เสร็จสิ้น"];
 const TRACKS   = {
   discipline: { label: "ด้านวินัย",  group: "กลุ่มงานวินัย",
     cats: ["งานร้องเรียน","งานวินัย","งานอุทธรณ์","งานร้องทุกข์"] },
@@ -123,7 +123,7 @@ async function apiFetch(path, options = {}) {
     // เซสชันถูกระงับระยะไกล / บัญชีถูกปิด → แจ้งแล้วโหลดหน้าใหม่ (กลับสู่หน้าสาธารณะ)
     if (res.status === 401 && err.code === 'session_revoked' && !window.__SESSION_REVOKED__) {
       window.__SESSION_REVOKED__ = true;
-      alert(err.error || 'เซสชันนี้ถูกระงับ — กรุณาLog inใหม่');
+      alert(err.error || 'เซสชันนี้ถูกระงับ — กรุณาเข้าสู่ระบบใหม่');
       window.location.reload();
     }
     const e = new Error(err.error || res.statusText);
@@ -133,7 +133,7 @@ async function apiFetch(path, options = {}) {
   return res.json();
 }
 
-/* อธิบาย user-agent แบบอ่านง่าย (ใช้ในรายการอุปกรณ์ที่Log in) */
+/* อธิบาย user-agent แบบอ่านง่าย (ใช้ในรายการอุปกรณ์ที่เข้าสู่ระบบ) */
 function describeUA(ua) {
   ua = ua || '';
   const os = /Windows/.test(ua) ? 'Windows' : /iPhone|iPad/.test(ua) ? 'iOS' : /Android/.test(ua) ? 'Android'
@@ -228,7 +228,7 @@ const api = {
   updateSignature:  (id, data)   => apiFetch('/api/signatures.php?id=' + id, { method:'PATCH', body: JSON.stringify(data) }),
   deleteSignature:  (id)         => apiFetch('/api/signatures.php?id=' + id, { method:'DELETE' }),
   signFile:         (formData)   => apiFetch('/api/file_sign.php', { method:'POST', body: formData }),
-  // คำขอลงนามto กันหลายคน (ทดลอง — ระยะ 2)
+  // คำขอลงนามต่อกันหลายคน (ทดลอง — ระยะ 2)
   getSignQueueCount: ()          => apiFetch('/api/sign_requests.php?count=1'),
   getMySignRequests: ()          => apiFetch('/api/sign_requests.php?mine=1'),
   getCaseSignRequests: (caseId)  => apiFetch('/api/sign_requests.php?case=' + encodeURIComponent(caseId)),
@@ -300,7 +300,7 @@ if (window.__APP_BASE__ === undefined) console.warn('[API] __APP_BASE__ ไม�
 /* ---------------- Helpers ---------------- */
 function officerById(officers, id) { return (officers||[]).find(o => o.id === id); }
 
-/* ช่องทางที่รับsubject: web = ประชาชนแจ้งผ่านเว็บไซต์ (ระบบนี้ — api ตั้ง channel "เว็บไซต์ (...)") · doc = นำเข้าโดยเจ้าหน้าที่ */
+/* ช่องทางที่รับเรื่อง: web = ประชาชนแจ้งผ่านเว็บไซต์ (ระบบนี้ — api ตั้ง channel "เว็บไซต์ (...)") · doc = นำเข้าโดยเจ้าหน้าที่ */
 function caseSource(c) { return /^เว็บไซต์/.test((c && c.channel) || '') ? 'web' : 'doc'; }
 const CASE_SOURCE_OPTS = [["all","ทุกช่องทาง"],["web","แจ้งผ่านเว็บไซต์ (ระบบนี้)"],["doc","นำเข้าจากหนังสือ/ช่องทางอื่น"]];
 
@@ -347,7 +347,7 @@ function IconTip({ ic, tone = "neutral", label, desc, className = "" }) {
   );
 }
 
-/* ---------------- ข้อมูลเพิ่มเติมของหน้า: ไอคอน (i) to ท้ายคำอธิบายใต้ชื่อหน้า ----------------
+/* ---------------- ข้อมูลเพิ่มเติมของหน้า: ไอคอน (i) ต่อท้ายคำอธิบายใต้ชื่อหน้า ----------------
    ชี้เมาส์ / โฟกัส = แสดงชั่วคราว · คลิก = ปักไว้ (คลิกที่อื่น / Esc / เลื่อนหน้า = ปิด)
    ใช้แทนกล่อง notice-info ใต้หัวหน้า เพื่อประหยัดพื้นที่ — PageHead รับผ่าน prop info */
 function InfoTip({ children, label = "ข้อมูลเพิ่มเติม" }) {
@@ -396,7 +396,7 @@ function SLAText({ s, label, full }) {
   return <IconTip ic={m.ic} tone={m.tone} label={"กำหนดเวลา: " + (label || m.l)} desc={m.d}/>;
 }
 const PRI_META = {
-  "ด่วนที่สุด": { tone: "danger",  cls: "badge-danger", d: "ต้องดำเนินการทันที ก่อนsubjectอื่นทั้งหมด" },
+  "ด่วนที่สุด": { tone: "danger",  cls: "badge-danger", d: "ต้องดำเนินการทันที ก่อนเรื่องอื่นทั้งหมด" },
   "ด่วนมาก":   { tone: "danger",  cls: "badge-danger", d: "ต้องดำเนินการโดยเร็วเป็นพิเศษ" },
   "ด่วน":      { tone: "warn",    cls: "badge-warn",   d: "ต้องดำเนินการเร็วกว่าปกติ" },
   "ปกติ":      { tone: "neutral", cls: "",             d: "ดำเนินการตามลำดับปกติ" },
@@ -406,7 +406,7 @@ function PriBadge({ p, full }) {
   if (full) return <span className={"badge " + m.cls}>{m.cls && <span className="dot"></span>}{key}</span>;
   return <IconTip ic="flag" tone={m.tone} label={"ชั้นความเร็ว: " + key} desc={m.d} className={"itip-pri-" + (key === "ด่วนที่สุด" ? 3 : key === "ด่วนมาก" ? 2 : key === "ด่วน" ? 1 : 0)}/>;
 }
-/** ชั้นความลับ — แสดงไอคอนเฉพาะsubjectที่มีชั้นความลับ (ปกติไม่แสดง) */
+/** ชั้นความลับ — แสดงไอคอนเฉพาะเรื่องที่มีชั้นความลับ (ปกติไม่แสดง) */
 function ClassIcon({ c, full }) {
   const m = CLASS[c] || CLASS.public;
   if (full) return <span className={"badge " + m.c}>{m.l}</span>;
@@ -446,7 +446,7 @@ function SkeletonCard({ lines = 4, title = true }) {
     </div>
   );
 }
-/** ทั้งหน้า: หัวsubject + การ์ดสถิติ (ถ้ามี) + ตาราง */
+/** ทั้งหน้า: หัวเรื่อง + การ์ดสถิติ (ถ้ามี) + ตาราง */
 function PageSkeleton({ stats = true, rows = 6 }) {
   return (
     <div className="skel-wrap fade-in" aria-busy="true" aria-label="กำลังโหลดหน้า">
@@ -500,12 +500,12 @@ const DEFAULT_ROLE_LABELS = {
   officer:          'เจ้าหน้าที่นิติการ',
   clerk:            'ธุรการ',
   head_secretary:   'หัวหน้าธุรการ',
-  dir_legal:        'Director, Legal Affairs Group',
+  dir_legal:        'ผอ.กลุ่มนิติการ',
   dir_legal2:       'ผอ.กลุ่มนิติกรรมสัญญาและคดี',
   dir_legal3:       'ผอ.กลุ่มวินัย อุทธรณ์ ร้องทุกข์',
   dir_admin:        'ผอ.' + officeName(),
-  secretary:        'เลขาธิการ Vocational Education Commission',
-  deputy_secretary: 'รองเลขาธิการ Vocational Education Commission',
+  secretary:        'เลขาธิการ สอศ.',
+  deputy_secretary: 'รองเลขาธิการ สอศ.',
   admin:            'ผู้ดูแลระบบ',
 };
 const ROLE_ORDER = ['officer','clerk','head_secretary','dir_legal','dir_legal2','dir_legal3','dir_admin','secretary','deputy_secretary','admin'];
