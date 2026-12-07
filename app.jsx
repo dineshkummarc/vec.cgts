@@ -1931,7 +1931,7 @@ function ReportCenter({ role }) {
     if (!audit) return '<p>ไม่สามารถโหลดข้อมูล audit ได้</p>';
     const actLabel = { view_case:'เปิดดูสำนวน', update_case:'แก้ไขสำนวน', create_case:'สร้างสำนวน', login:'เข้าสู่ระบบ',
       event_update:'อัปเดตขั้นตอน', event_create:'สร้างขั้นตอน', approve_proposal:'อนุมัติข้อเสนอ', propose_case:'เสนอมอบหมาย',
-      case_closed:'ปิดsubject', case_reopen:'เปิดsubjectใหม่' };
+      case_closed:'Close subject', case_reopen:'เClose subjectใหม่' };
     return `
       <h2 class="sec">สรุปการเข้าถึงข้อมูล (30 วันล่าสุด)</h2>
       <div class="cards">
