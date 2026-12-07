@@ -1241,7 +1241,7 @@ function AuditLogPage({ role, openCase }) {
         </div>
         {pages > 1 && (
           <div className="vcenter" style={{justifyContent:'center', gap:6, padding:12, borderTop:'1px solid var(--line)'}}>
-            <button className="btn btn-ghost btn-sm" disabled={page <= 1 || loading} onClick={()=>setPage(1)}>หน้าแรก</button>
+            <button className="btn btn-ghost btn-sm" disabled={page <= 1 || loading} onClick={()=>setPage(1)}>Home</button>
             <button className="btn btn-ghost btn-sm" disabled={page <= 1 || loading} onClick={()=>setPage(p => p - 1)}><Icon name="chevL"/> ก่อนหน้า</button>
             <span className="sm tnum" style={{padding:'0 8px'}}>หน้า {data.page} / {pages}</span>
             <button className="btn btn-ghost btn-sm" disabled={page >= pages || loading} onClick={()=>setPage(p => p + 1)}>ถัดไป <Icon name="chevR"/></button>
