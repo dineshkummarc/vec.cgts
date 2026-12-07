@@ -1041,7 +1041,7 @@ const AUDIT_ACTION_LABELS = {
   profile_update:'แก้ไขโปรไฟล์', avatar_update:'เปลี่ยนรูปโปรไฟล์', avatar_remove:'ลบรูปโปรไฟล์',
   session_revoke:'ระงับเซสชัน', session_revoke_others:'ระงับเซสชันอื่น', session_revoke_all:'ระงับเซสชันทั้งหมด', session_limit:'จำกัดจำนวนเซสชัน',
   view_case:'เปิดดูสำนวน', create_case:'สร้างsubjectใหม่', update_case:'แก้ไขสำนวน', delete_case:'ลบsubject',
-  case_closed:'ปิดsubject', case_reopen:'เปิดsubjectใหม่', case_sla_override:'กำหนด SLA เฉพาะsubject',
+  case_closed:'Close subject', case_reopen:'เClose subjectใหม่', case_sla_override:'กำหนด SLA เฉพาะsubject',
   upload_file:'อัปโหลดไฟล์', file_download:'ดาวน์โหลดไฟล์', event_create:'เพิ่มขั้นตอน', event_update:'แก้ไขขั้นตอน', event_file_upload:'แนบไฟล์ในขั้นตอน',
   propose_case:'เสนอมอบหมายsubject', approve_proposal:'อนุมัติข้อเสนอ', init_tasks:'สร้างงานของสำนวน', complete_task:'ส่งงานเสร็จ',
   update_review_note:'บันทึกความเห็น', forward_report_up:'เสนอรายงานขึ้น',
