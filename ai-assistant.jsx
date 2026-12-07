@@ -778,7 +778,7 @@ function AiSettingsPage({ embedded }) {
               <div className="vcenter" style={{gap:6,flexWrap:'wrap'}}>
                 <label className="vcenter" style={{gap:6,cursor:'pointer',fontSize:13,marginRight:6}}>
                   <input type="checkbox" checked={p.active} onChange={() => toggle(p)}/> เปิดใช้งาน</label>
-                <button type="button" className="btn btn-outline btn-sm" disabled={testing === p.id} onClick={() => quickTest(p)}><Icon name="plug" style={{width:14,height:14}}/> {testing === p.id ? 'กำลังทดสอบ…' : 'ทดสอบการเชื่อมto '}</button>
+                <button type="button" className="btn btn-outline btn-sm" disabled={testing === p.id} onClick={() => quickTest(p)}><Icon name="plug" style={{width:14,height:14}}/> {testing === p.id ? 'กำลังทดสอบ…' : 'Test connection '}</button>
                 <button type="button" className="btn btn-outline btn-sm" onClick={() => setEdit(p)}><Icon name="edit" style={{width:14,height:14}}/> แก้ไข / เลือกโมเดล</button>
                 <button type="button" className="btn btn-ghost btn-sm" onClick={() => remove(p)} title="ลบ"><Icon name="trash" style={{width:14,height:14}}/></button>
               </div>
@@ -925,7 +925,7 @@ function AiProviderModal({ prov, onClose, onSaved }) {
               <div className="vcenter between" style={{gap:10,flexWrap:'wrap'}}>
                 <div><b>โมเดล</b> <span className="faint sm">— เลือกโมเดลที่อนุญาตให้ผู้ใช้เลือกในหน้าต่างแชต</span></div>
                 <button type="button" className="btn btn-outline btn-sm" onClick={doTest} disabled={busy === 'test' || !(f.base_url.trim() || f.type === 'gemini')}>
-                  <Icon name="plug" style={{width:14,height:14}}/> {busy === 'test' ? 'กำลังทดสอบ…' : 'ทดสอบการเชื่อมto '}</button>
+                  <Icon name="plug" style={{width:14,height:14}}/> {busy === 'test' ? 'กำลังทดสอบ…' : 'Test connection '}</button>
               </div>
               {test && <div className={"notice " + (test.ok ? "notice-ok" : "notice-err")} style={{margin:'10px 0 0'}}><Icon name={test.ok ? 'checkCircle' : 'alert'}/><div className="sm">{test.msg}</div></div>}
               {models.length > 0 && <>
@@ -948,7 +948,7 @@ function AiProviderModal({ prov, onClose, onSaved }) {
                   {shown.length > 400 && <div className="faint tiny" style={{padding:8}}>แสดง 400 รายการแรก — พิมพ์ค้นหาเพื่อกรอง</div>}
                 </div>
               </>}
-              {models.length === 0 && !test && <div className="faint sm" style={{marginTop:8}}>กด "ทดสอบการเชื่อมto " เพื่อดึงรายชื่อโมเดลจากผู้ให้บริการ</div>}
+              {models.length === 0 && !test && <div className="faint sm" style={{marginTop:8}}>กด "Test connection " เพื่อดึงรายชื่อโมเดลจากผู้ให้บริการ</div>}
               {extra.length > 0 && <div className="tiny" style={{marginTop:6}}>เปิดไว้แต่ไม่พบในรายการล่าสุด: {extra.map(m => <span key={m} className="badge" style={{fontSize:11,marginRight:4,cursor:'pointer'}} onClick={() => toggleM(m)} title="คลิกเพื่อเอาออก">{m} ✕</span>)}</div>}
               {enabled.length > 0 && (
                 <div style={{marginTop:12}}>
