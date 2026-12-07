@@ -242,7 +242,7 @@ PHP;
     $ok = file_put_contents(CONFIG_PATH, $content);
     if ($ok === false) {
         throw new RuntimeException(
-            'ไม่สามารถเขียน config/db.php ได้ — รัน: chmod 666 config/db.php บน server แล้วลองใหม่'
+            'ไม่สามารถเขียน config/db.php ได้ — รัน: chmod 666 config/db.php บน server แล้ว Try again'
         );
     }
     @chmod(CONFIG_PATH, 0644); // คืนสิทธิ์ปกติหลังเขียน
@@ -267,7 +267,7 @@ function showLocked(array $info): void { ?>
     <b>คำเตือน:</b> ควรลบหรือ block ไฟล์ <code>install.php</code> เพื่อความปลอดภัย
   </div>
   <div class="btn-row">
-    <a href="index.php" class="btn btn-primary">เข้าสู่ระบบ</a>
+    <a href="index.php" class="btn btn-primary">Log in</a>
     <a href="install.php?reset=1" class="btn btn-ghost">ติดตั้งใหม่</a>
   </div>
 </div>
@@ -572,55 +572,55 @@ function headStyles(): void { ?>
         <tr>
           <td><code>yawrata</code></td>
           <td><code id="passShow3">—</code></td>
-          <td>นางสาวเยาวริดา พิณสายแก้ว</td>
-          <td><span class="badge badge-officer">นิติกร · กฎหมายและระเบียบ</span></td>
+          <td>Ms. Yaowarida Pinsaikaew</td>
+          <td><span class="badge badge-officer">Legal practitioner · Law and order</span></td>
         </tr>
         <tr>
           <td><code>nawan</code></td>
           <td><code id="passShow4">—</code></td>
-          <td>นายณวณ เจริญหลาย</td>
-          <td><span class="badge badge-officer">นิติกร · กฎหมายและระเบียบ</span></td>
+          <td>Mr. Nawon Charoenlai</td>
+          <td><span class="badge badge-officer">Legal practitioner · Law and order</span></td>
         </tr>
         <tr>
           <td><code>siwakorn</code></td>
           <td><code id="passShow5">—</code></td>
-          <td>นายศิวกร เพชรสีเงิน</td>
-          <td><span class="badge badge-officer">นิติกร · กฎหมายและระเบียบ</span></td>
+          <td>Mr. Siwakorn Phetsingern</td>
+          <td><span class="badge badge-officer">Legal practitioner · Law and order</span></td>
         </tr>
         <tr>
           <td><code>panisa</code></td>
           <td><code id="passShow6">—</code></td>
-          <td>นางสาวภานิชา จันทราทิพย์</td>
-          <td><span class="badge badge-officer">นิติกร · วินัย</span></td>
+          <td>Ms. Phanicha Chantrathip</td>
+          <td><span class="badge badge-officer">Legal Officer · Discipline</span></td>
         </tr>
         <tr>
           <td><code>jidapa</code></td>
           <td><code id="passShow7">—</code></td>
-          <td>นางสาวจิดาภา ทองศรีสังข์</td>
-          <td><span class="badge badge-officer">พนง.บริหาร · วินัย</span></td>
+          <td>Ms. Jidapa Thongsrisang</td>
+          <td><span class="badge badge-officer">Administrative Staff · Discipline</span></td>
         </tr>
         <tr>
           <td><code>kanjana</code></td>
           <td><code id="passShow8">—</code></td>
-          <td>นางสาวกาญจนา อนันต์โก</td>
-          <td><span class="badge badge-officer">พนง.บริหาร · วินัย</span></td>
+          <td>Ms. Kanchana Ananko</td>
+          <td><span class="badge badge-officer">Administrative Staff · Discipline</span></td>
         </tr>
         <tr>
           <td><code>chotika</code></td>
           <td><code id="passShow9">—</code></td>
-          <td>นางสาวโชติกา วิริยะจีระพิพัฒน์</td>
-          <td><span class="badge badge-officer">พนง.บริหาร · วินัย</span></td>
+          <td>Ms. Chotika Wiriyajeerapipat</td>
+          <td><span class="badge badge-officer">Administrative Staff · Discipline</span></td>
         </tr>
       </tbody>
     </table>
 
     <div class="notice warn" style="margin-top:20px">
-      🔒 <b>เพื่อความปลอดภัย:</b> โปรดลบหรือ block ไฟล์ <code>install.php</code>
-      หลังจากติดตั้งfinish
+      🔒 <b>For security:</b> Please delete or block the <code>install.php</code> file.
+      After installation is complete
     </div>
 
     <div class="btn-row">
-      <a href="index.php" class="btn btn-primary ml-auto">เข้าสู่ระบบ →</a>
+      <a href="index.php" class="btn btn-primary ml-auto">Log in →</a>
     </div>
   </div>
 
@@ -651,7 +651,7 @@ async function testConn() {
   const txt = document.getElementById('testTxt');
   const res = document.getElementById('testResult');
   btn.disabled = true;
-  txt.innerHTML = '<span class="spinner" style="border-color:rgba(122,30,42,.3);border-top-color:var(--maroon)"></span> กำลังทดสอบ…';
+  txt.innerHTML = '<span class="spinner" style="border-color:rgba(122,30,42,.3);border-top-color:var(--maroon)"></span> Testing…;
   res.className = '';
   res.style.display = 'none';
 
@@ -675,7 +675,7 @@ async function testConn() {
     document.getElementById('btnNext1').disabled = !d.ok;
   } catch (e) {
     res.className = 'err';
-    res.textContent = '✗ ไม่สามารถเชื่อมto ได้: ' + e.message;
+    res.textContent = '✗ Unable to connect to: ' + e.message;
     res.style.display = '';
     connOk = false;
   }
@@ -690,9 +690,9 @@ async function runInstall() {
   const logBox = document.getElementById('logBox');
 
   btn.disabled = true;
-  txt.innerHTML = '<span class="spinner"></span> กำลังติดตั้ง…';
+  txt.innerHTML = '<span class="spinner"></span> Installing…';
   logBox.className = 'visible';
-  logBox.innerHTML = '<span class="log-spin">⟳ เริ่มต้นการติดตั้ง…</span>';
+  logBox.innerHTML = '<span class="log-spin">⟳ Begin the installation…</span>';
 
   const appPass = document.getElementById('appPass').value || 'password';
 
@@ -724,14 +724,14 @@ async function runInstall() {
       );
       setTimeout(() => setStep(3), 600);
     } else {
-      logBox.innerHTML += '<div class="log-err" style="margin-top:8px">❌ การติดตั้งล้มเหลว — ตรวจสอบข้อความข้างบน</div>';
+      logBox.innerHTML += '<div class="log-err" style="margin-top:8px">❌ Installation failed — check the message above</div>';
       btn.disabled = false;
-      txt.textContent = '🔄 ลองใหม่';
+      txt.textContent = '🔄 Try again';
     }
   } catch (e) {
     logBox.innerHTML += `<div class="log-err">✗ ${escHtml(e.message)}</div>`;
     btn.disabled = false;
-    txt.textContent = '🔄 ลองใหม่';
+    txt.textContent = '🔄 Try again';
   }
 }
 
