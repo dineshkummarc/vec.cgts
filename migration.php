@@ -127,8 +127,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'migra
         $pdo->exec("
             INSERT INTO role_labels (role, label) VALUES
               ('officer',          'เจ้าหน้าที่นิติการ / ธุรการ'),
-              ('dir_legal',        'ผอ.Legal Affairs Group'),
-              ('dir_admin',        'ผอ.สำนักนิติการ'),
+              ('dir_legal',        'Director, Legal Affairs Group'),
+              ('dir_admin',        'Director of the Legal Affairs Office'),
               ('secretary',        'เลขาธิการ Vocational Education Commission'),
               ('deputy_secretary', 'รองเลขาธิการ Vocational Education Commission'),
               ('admin',            'ผู้ดูแลระบบ')
@@ -333,7 +333,7 @@ $allDone = $status['todo'] && $status['enum'] && $status['users'] >= 4 && $statu
     </div>
     <div>
       <h1>Migration 2026-06-19</h1>
-      <p>ระบบรับsubjectร้องเรียน–ร้องทุกข์ · Office of the Vocational Education Commission</p>
+      <p>Complaint Submission System–ร้องทุกข์ · Office of the Vocational Education Commission</p>
     </div>
   </div>
 
@@ -379,7 +379,7 @@ $allDone = $status['todo'] && $status['enum'] && $status['users'] >= 4 && $statu
           <div class="step-title">เพิ่ม <code>role</code> ใหม่ใน ENUM</div>
           <div class="step-desc">เพิ่ม <code>secretary</code> และ <code>deputy_secretary</code>
             เข้าไปใน <code>users.role</code><br>
-            บทบาทเหมือน ผอ.สำนักนิติการ แยกประเภทรองรับสิทธิ์ในอนาคต</div>
+            บทบาทเหมือน Director of the Legal Affairs Office แยกประเภทรองรับสิทธิ์ในอนาคต</div>
           <span class="step-badge <?= $status['enum'] ? 'badge-done' : 'badge-pending' ?>">
             <?= $status['enum'] ? '✓ มี ENUM นี้แล้ว' : '⏳ ยังไม่ได้เพิ่ม' ?>
           </span>
@@ -416,7 +416,7 @@ $allDone = $status['todo'] && $status['enum'] && $status['users'] >= 4 && $statu
           <div class="step-desc">
             ตั้งค่าระยะเวลา SLA (จำนวนวัน) สำหรับแต่ละสายงานและหมวดงาน<br>
             ค่าเริ่มต้น 8 หมวด: งานร้องเรียน/วินัย/อุทธรณ์/ร้องทุกข์ และ ระเบียบ/สัญญา/คดี/ละเมิด<br>
-            ปรับได้โดย <b>ผอ.Legal Affairs Group</b> และ <b>ผู้ดูแลระบบ</b> ในเมนู "ตั้งค่า SLA"
+            ปรับได้โดย <b>Director, Legal Affairs Group</b> และ <b>ผู้ดูแลระบบ</b> ในเมนู "ตั้งค่า SLA"
           </div>
           <span class="step-badge <?= $status['sla'] >= 8 ? 'badge-done' : 'badge-pending' ?>">
             <?= $status['sla'] >= 8 ? "✓ มีข้อมูล {$status['sla']} หมวดแล้ว" : "⏳ พบ {$status['sla']} หมวด (ต้องการ 8)" ?>
