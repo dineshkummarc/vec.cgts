@@ -449,7 +449,7 @@ CREATE TABLE IF NOT EXISTS notification_log (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ----------------------------------------------------------------
--- user_sessions: เซสชันที่เข้าสู่ระบบ — ใช้ระงับการใช้งานระยะไกล
+-- user_sessions: เซสชันที่Log in — ใช้ระงับการใช้งานระยะไกล
 -- ----------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS user_sessions (
   id            INT          NOT NULL AUTO_INCREMENT,
