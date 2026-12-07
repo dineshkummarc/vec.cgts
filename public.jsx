@@ -275,8 +275,8 @@ function PublicHome({ go }) {
         {/* CTA panel */}
         <div className="card" style={{marginTop:48,overflow:"hidden",display:"grid",gridTemplateColumns:"1.4fr 1fr"}}>
           <div className="card-pad" style={{padding:"38px 40px"}}>
-            <h2 style={{fontSize:24}}>มีเรื่องที่ต้องการแจ้ง?</h2>
-            <p className="muted" style={{marginTop:10,maxWidth:440}}>ใช้เวลาเพียงไม่กี่นาที ท่านสามารถเลือกเปิดเผยหรือไม่เปิดเผยตัวตนก็ได้ แต่ขอช่องทางติดต่อกลับเพื่อแจ้งความคืบหน้า</p>
+            <h2 style={{fontSize:24}}>Is there something you would like to report?</h2>
+            <p className="muted" style={{marginTop:10,maxWidth:440}}>It will take only a few minutes. You may choose whether or not to reveal your identity, but please provide a way for us to contact you so we can keep you updated on the progress.</p>
             <div className="row" style={{marginTop:24}}>
               <button className="btn btn-primary btn-lg" onClick={()=>go("form")}><Icon name="filePlus"/> เริ่มยื่นเรื่อง</button>
             </div>
