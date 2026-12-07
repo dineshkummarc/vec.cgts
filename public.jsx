@@ -59,7 +59,7 @@ function PubFooter() {
         </div>
       </div>
       <div className="container" style={{marginTop:24,paddingTop:18,borderTop:"1px solid var(--line)",fontSize:12.5}} >
-        © {new Date().getFullYear() + 543} Office of the Vocational Education Commission · ระบบบริหารจัดการงานนิติการ
+        © {new Date().getFullYear() + 543} Office of the Vocational Education Commission · Legal Affairs Management System
       </div>
     </footer>
   );
