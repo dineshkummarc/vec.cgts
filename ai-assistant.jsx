@@ -494,7 +494,7 @@ function AiChatWidget({ user, pages, currentView, currentCaseId, onNavigate, onO
   const clear = () => { if (busy) return; setMsgs([]); setErr(''); };
   const suggestions = activeForm
     ? ['ช่วยกรอกแบบฟอร์มนี้จากข้อมูลที่มี', 'ควรตรวจสอบอะไรก่อนบันทึกแบบฟอร์มนี้']
-    : ['สรุปsubjectที่เกินกำหนด SLA', 'สถิติsubjectทั้งหมดของฉัน', 'subjectที่ยังไม่ได้มอบหมายมีอะไรบ้าง'];
+    : ['สรุปsubjectที่เกินกำหนด SLA', 'สถิติAll subjectsของฉัน', 'subjectที่ยังไม่ได้มอบหมายมีอะไรบ้าง'];
 
   return (
     <>
