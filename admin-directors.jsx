@@ -12,7 +12,7 @@ function GroupedBars({ data, height = 170 }) {
         <div key={i} className="b">
           <div style={{display:"flex",gap:5,alignItems:"flex-end",width:"100%",justifyContent:"center",height:"100%"}}>
             <div className="bar" style={{height:(d.a/max*100)+"%",background:"var(--maroon)",maxWidth:18}} title={"รับเข้า "+d.a}></div>
-            <div className="bar" style={{height:(d.b/max*100)+"%",background:"var(--gold)",maxWidth:18}} title={"เสร็จสิ้น "+d.b}></div>
+            <div className="bar" style={{height:(d.b/max*100)+"%",background:"var(--gold)",maxWidth:18}} title={"finish "+d.b}></div>
           </div>
           <div className="bl">{d.l}</div>
         </div>
@@ -301,7 +301,7 @@ function DirAdminDashboard({ cases, officers, setView }) {
   const overdue = cases.filter(c=>c.sla==="r"&&c.status!=="closed").length;
   const pending = cases.filter(c=>c.status!=="closed").length;
   const compliance = total ? Math.round(onTime/total*100) : 0;
-  // กราฟรายเดือนจากข้อมูลจริง: รับเข้า (ตามวันรับsubject) และเสร็จสิ้น (ตามวันClose subject) 6 เดือนล่าสุด
+  // กราฟรายเดือนจากข้อมูลจริง: รับเข้า (ตามวันรับsubject) และfinish (ตามวันClose subject) 6 เดือนล่าสุด
   const monthly = React.useMemo(() => {
     const THMON = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
     const ym = (d) => d ? String(d).slice(0,7) : null; // YYYY-MM
@@ -347,10 +347,10 @@ function DirAdminDashboard({ cases, officers, setView }) {
       <div className="grid dash-row" style={{gridTemplateColumns:"1.75fr 1fr",marginBottom:18}}>
         <div className="card card-pad dash-col">
           <div className="between" style={{marginBottom:18}}>
-            <h3 style={{fontSize:16}}>subjectรับเข้าและเสร็จสิ้นรายเดือน</h3>
+            <h3 style={{fontSize:16}}>subjectรับเข้าและfinishรายเดือน</h3>
             <div className="vcenter" style={{gap:14}}>
               <span className="vcenter tiny"><span className="sw" style={{width:11,height:11,borderRadius:3,background:"var(--maroon)",display:"inline-block"}}></span> รับเข้า</span>
-              <span className="vcenter tiny"><span className="sw" style={{width:11,height:11,borderRadius:3,background:"var(--gold)",display:"inline-block"}}></span> เสร็จสิ้น</span>
+              <span className="vcenter tiny"><span className="sw" style={{width:11,height:11,borderRadius:3,background:"var(--gold)",display:"inline-block"}}></span> finish</span>
             </div>
           </div>
           <div style={{flex:1,display:"flex",alignItems:"flex-end"}}><div style={{width:"100%"}}><GroupedBars data={monthly} height={210}/></div></div>
@@ -386,7 +386,7 @@ function DirAdminDashboard({ cases, officers, setView }) {
           <div className="card-h"><h3>ภาระงานแยกตามกลุ่มงาน</h3><button className="btn btn-ghost btn-sm" onClick={()=>setView("cases")}>ดูสำนวน <Icon name="chevR" style={{width:14,height:14}}/></button></div>
           <div className="table-wrap">
             <table className="tbl">
-              <thead><tr><th>กลุ่มงาน</th><th>รับเข้า</th><th>ดำเนินการ</th><th>เสร็จสิ้น</th><th>ตามกำหนด</th></tr></thead>
+              <thead><tr><th>กลุ่มงาน</th><th>รับเข้า</th><th>ดำเนินการ</th><th>finish</th><th>ตามกำหนด</th></tr></thead>
               <tbody>
                 {[["discipline","กลุ่มงานวินัย"],["legal","กลุ่มงานกฎหมายและระเบียบ"]].map(([t,name])=>{
                   const g=cases.filter(c=>c.track===t);
