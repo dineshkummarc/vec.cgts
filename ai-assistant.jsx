@@ -200,9 +200,9 @@ function aiFormPayload(spec) {
 
 /* ---------------- เครื่องมือ (รันผ่าน api{} เดิม — สิทธิ์ตามผู้ใช้) ---------------- */
 const AI_TOOL_LABEL = {
-  search_cases:'ค้นหาเรื่อง', get_case:'อ่านรายละเอียดเรื่อง', get_case_memos:'อ่านข้อความเกษียน', case_statistics:'สรุปสถิติเรื่อง',
+  search_cases:'ค้นหาsubject', get_case:'อ่านรายละเอียดsubject', get_case_memos:'อ่านข้อความเกษียน', case_statistics:'สรุปสถิติsubject',
   list_officers:'ดูรายชื่อบุคลากร', list_groups:'ดูกลุ่มงาน', list_circulars:'ดูหนังสือเวียน', list_notifications:'ดูการแจ้งเตือน',
-  get_sla_steps:'ดูขั้นตอน SLA', list_todos:'ดูรายการที่ต้องทำ', create_todo:'เพิ่มรายการที่ต้องทำ', open_case:'เปิดหน้าเรื่อง',
+  get_sla_steps:'ดูขั้นตอน SLA', list_todos:'ดูรายการที่ต้องทำ', create_todo:'เพิ่มรายการที่ต้องทำ', open_case:'เปิดหน้าsubject',
   open_page:'เปิดหน้า', list_pending_proposals:'ดูข้อเสนอรอพิจารณา', fill_form:'กรอกแบบฟอร์ม',
 };
 const AI_SLA_TH = { g:'ทันกำหนด', a:'ใกล้ครบกำหนด', r:'เกินกำหนด' };
@@ -233,7 +233,7 @@ function aiFuzzyScore(qGrams, text) {
   const tg = aiGrams(text); let n = 0; qGrams.forEach(x => { if (tg.has(x)) n++; });
   return n;
 }
-// เรียงเรื่องตามความคล้ายกับข้อความ (ใช้เมื่อค้นแบบตรงตัวไม่เจอ / เตรียมบริบทให้โมเดลที่เรียกเครื่องมือไม่เก่ง)
+// เรียงsubjectตามความคล้ายกับข้อความ (ใช้เมื่อค้นแบบตรงตัวไม่เจอ / เตรียมบริบทให้โมเดลที่เรียกเครื่องมือไม่เก่ง)
 function aiFuzzyCases(cases, q, limit = 5, minScore = 3) {
   const qg = aiGrams(q);
   return (cases || []).map(c => ({ c, s: aiFuzzyScore(qg, [c.subject, c.id, c.agency, c.orig_doc_no, c.reg].join(' ')) }))
@@ -256,7 +256,7 @@ async function aiRunTool(name, a, env) {
       const lim = Math.min(Math.max(parseInt(a.limit) || 15, 1), 40);
       if (kw && !rows.length) {   // ไม่พบแบบตรงตัว → ค้นแบบคล้าย (สะกดต่าง/ไม่เว้นวรรค)
         const fz = aiFuzzyCases(cs.filter(c => (!a.status || c.status === a.status) && (!a.overdue_only || c.sla === 'r')), kw, lim);
-        if (fz.length) return { total_visible: cs.length, matched: fz.length, note: 'ไม่พบคำค้นแบบตรงตัว — แสดงเรื่องที่ชื่อใกล้เคียง', cases: fz.map(c => brief(c, offs)) };
+        if (fz.length) return { total_visible: cs.length, matched: fz.length, note: 'ไม่พบคำค้นแบบตรงตัว — แสดงsubjectที่ชื่อใกล้เคียง', cases: fz.map(c => brief(c, offs)) };
       }
       return { total_visible: cs.length, matched: rows.length, cases: rows.slice(0, lim).map(c => brief(c, offs)) };
     }
@@ -313,9 +313,9 @@ async function aiRunTool(name, a, env) {
     }
     case 'create_test_cases': {
       const list = (Array.isArray(a.cases) ? a.cases : []).filter(c => c && String(c.subject || '').trim()).slice(0, 20);
-      if (!list.length) return { error: 'ต้องระบุรายการสำนวนอย่างน้อย 1 เรื่อง' };
+      if (!list.length) return { error: 'ต้องระบุรายการสำนวนอย่างน้อย 1 subject' };
       const tag = s => String(s).includes('(ทดสอบ)') ? String(s).trim() : '(ทดสอบ) ' + String(s).trim();
-      const ok = await env.confirm(`สร้างสำนวนทดสอบ ${list.length} เรื่อง (เลขลงท้าย -TEST)\n` + list.map(c => '• ' + tag(c.subject)).join('\n'));
+      const ok = await env.confirm(`สร้างสำนวนทดสอบ ${list.length} subject (เลขลงท้าย -TEST)\n` + list.map(c => '• ' + tag(c.subject)).join('\n'));
       if (!ok) return { cancelled: true, message: 'ผู้ใช้ยกเลิก' };
       const created = [], failed = [];
       for (const c of list) {
@@ -335,7 +335,7 @@ async function aiRunTool(name, a, env) {
     case 'delete_all_test_data': {
       const info = await api.getTestCases();
       if (!info.count && !info.group_receipts) return { ok: true, deleted: 0, message: 'ไม่มีข้อมูลทดสอบในระบบ' };
-      const ok = await env.confirm(`ลบสำนวนทดสอบทั้งหมด ${info.count} เรื่อง (เลข -TEST) พร้อมไฟล์ ไทม์ไลน์ การแจ้งเตือน และเลขรับกลุ่มของเรื่องทดสอบ\nข้อมูลจริงจะไม่ถูกแตะต้อง — ลบแล้วกู้คืนไม่ได้`);
+      const ok = await env.confirm(`ลบสำนวนทดสอบทั้งหมด ${info.count} subject (เลข -TEST) พร้อมไฟล์ ไทม์ไลน์ การแจ้งเตือน และเลขรับกลุ่มของsubjectทดสอบ\nข้อมูลจริงจะไม่ถูกแตะต้อง — ลบแล้วกู้คืนไม่ได้`);
       if (!ok) return { cancelled: true, message: 'ผู้ใช้ยกเลิก' };
       const r = await api.purgeTestData();
       env.cache.cases = null; env.dataChanged && env.dataChanged();
@@ -362,7 +362,7 @@ async function aiRunTool(name, a, env) {
 /* ================================================================
    หน้าต่างแชต (ปุ่มลอย)
    ================================================================ */
-/* รหัสเรื่องที่ผู้ใช้มีสิทธิ์เห็น (id → หัวข้อ) — ใช้ทำปุ่ม "เปิดเรื่อง" ใต้คำตอบ เฉพาะรหัสที่มีอยู่จริง */
+/* รหัสsubjectที่ผู้ใช้มีสิทธิ์เห็น (id → หัวข้อ) — ใช้ทำปุ่ม "เปิดsubject" ใต้คำตอบ เฉพาะรหัสที่มีอยู่จริง */
 const aiKnownCases = new Map();
 function aiRememberCases(cs) { (cs || []).forEach(c => c && c.id && aiKnownCases.set(String(c.id), c.subject || '')); }
 function aiCaseRefs(text) {
@@ -372,8 +372,8 @@ function aiCaseRefs(text) {
 }
 
 /* ข้อมูลอ้างอิงที่แนบไปกับคำถาม (ดึงผ่าน API ตามสิทธิ์ผู้ใช้) — ให้โมเดลที่ไม่รองรับ/ไม่ค่อยเรียกเครื่องมือยังตอบจากข้อมูลจริงได้ */
-/** คำสำคัญจากคำถาม — ตัดคำสั่ง/คำเชื่อมที่ไม่ใช่เนื้อหา เช่น "ค้นหาสำนวนเรื่องชู้สาวให้หน่อย" → ["ชู้สาว"] */
-const AI_STOPWORDS = ['ช่วยค้นหา','ช่วยหา','ค้นหา','ขอดู','แสดง','รายการ','สำนวน','เรื่องที่','เรื่อง','หนังสือ','ทั้งหมด','ให้หน่อย','หน่อย','เกี่ยวกับ','เกี่ยวข้องกับ','เกี่ยวข้อง','อะไรบ้าง','บ้าง','ครับ','ค่ะ','ด้วย','ตอนนี้','ในระบบ','please'];
+/** คำสำคัญจากคำถาม — ตัดคำสั่ง/คำเชื่อมที่ไม่ใช่เนื้อหา เช่น "ค้นหาสำนวนsubjectชู้สาวให้หน่อย" → ["ชู้สาว"] */
+const AI_STOPWORDS = ['ช่วยค้นหา','ช่วยหา','ค้นหา','ขอดู','แสดง','รายการ','สำนวน','subjectที่','subject','หนังสือ','ทั้งหมด','ให้หน่อย','หน่อย','เกี่ยวกับ','เกี่ยวข้องกับ','เกี่ยวข้อง','อะไรบ้าง','บ้าง','ครับ','ค่ะ','ด้วย','ตอนนี้','ในระบบ','please'];
 function aiKeywords(q) {
   let s = ' ' + String(q || '').toLowerCase().replace(/[?!,.:;"'()\[\]{}]/g, ' ') + ' ';
   for (const w of [...AI_STOPWORDS].sort((a, b) => b.length - a.length)) s = s.split(w).join(' ');
@@ -439,7 +439,7 @@ function AiChatWidget({ user, pages, currentView, currentCaseId, onNavigate, onO
   useEffect(() => { try { sessionStorage.setItem(storeKey, JSON.stringify(msgs.slice(-60))); } catch (e) {} }, [msgs]);
   useEffect(() => { if (bodyRef.current) bodyRef.current.scrollTop = bodyRef.current.scrollHeight; }, [msgs, busy, status, open, confirmReq]);
   useEffect(() => { if (open && inputRef.current) inputRef.current.focus(); }, [open]);
-  // บทสนทนาเดิม (sessionStorage) → โหลดรายชื่อเรื่องเพื่อให้ปุ่มเปิดเรื่องแสดงได้
+  // บทสนทนาเดิม (sessionStorage) → โหลดรายชื่อsubjectเพื่อให้ปุ่มเปิดsubjectแสดงได้
   const [, setKnownTick] = useState(0);
   useEffect(() => { if (open && !aiKnownCases.size) api.getCases().then(cs => { aiRememberCases(cs); setKnownTick(t => t + 1); }).catch(() => {}); }, [open]);
   useEffect(() => { const f = () => setOpen(true); window.addEventListener('cgts-ai-open', f); return () => window.removeEventListener('cgts-ai-open', f); }, []);
@@ -494,7 +494,7 @@ function AiChatWidget({ user, pages, currentView, currentCaseId, onNavigate, onO
   const clear = () => { if (busy) return; setMsgs([]); setErr(''); };
   const suggestions = activeForm
     ? ['ช่วยกรอกแบบฟอร์มนี้จากข้อมูลที่มี', 'ควรตรวจสอบอะไรก่อนบันทึกแบบฟอร์มนี้']
-    : ['สรุปเรื่องที่เกินกำหนด SLA', 'สถิติเรื่องทั้งหมดของฉัน', 'เรื่องที่ยังไม่ได้มอบหมายมีอะไรบ้าง'];
+    : ['สรุปsubjectที่เกินกำหนด SLA', 'สถิติsubjectทั้งหมดของฉัน', 'subjectที่ยังไม่ได้มอบหมายมีอะไรบ้าง'];
 
   return (
     <>
@@ -520,7 +520,7 @@ function AiChatWidget({ user, pages, currentView, currentCaseId, onNavigate, onO
             {msgs.length === 0 && (
               <div className="ai-empty">
                 <div style={{fontWeight:600,marginBottom:4}}>สวัสดีครับ คุณ{(user && user.display_name) || ''}</div>
-                <div className="faint sm">ถามเรื่องในระบบ ให้ช่วยสรุป ค้นหา หรือช่วยกรอกแบบฟอร์มได้ — ผู้ช่วยเข้าถึงข้อมูลได้เท่าที่สิทธิ์ของคุณอนุญาต</div>
+                <div className="faint sm">ถามsubjectในระบบ ให้ช่วยสรุป ค้นหา หรือช่วยกรอกแบบฟอร์มได้ — ผู้ช่วยเข้าถึงข้อมูลได้เท่าที่สิทธิ์ของคุณอนุญาต</div>
                 {activeForm && <div className="badge badge-maroon" style={{marginTop:10}}><Icon name="edit" style={{width:12,height:12}}/> แบบฟอร์มที่เปิดอยู่: {activeForm.title}</div>}
                 <div style={{display:'flex',flexDirection:'column',gap:6,marginTop:12}}>
                   {suggestions.map(s => <button type="button" key={s} className="ai-sugg" onClick={() => send(s)}>{s}</button>)}
@@ -542,7 +542,7 @@ function AiChatWidget({ user, pages, currentView, currentCaseId, onNavigate, onO
                     <div className="ai-refs">
                       {refs.map(id => (
                         <button type="button" key={id} className="ai-ref" title={aiKnownCases.get(id) || id} onClick={() => onOpenCase(id)}>
-                          <Icon name="eye" style={{width:13,height:13}}/> เปิดเรื่อง <b>{id}</b>
+                          <Icon name="eye" style={{width:13,height:13}}/> เปิดsubject <b>{id}</b>
                           {aiKnownCases.get(id) && <span className="ai-ref-sub">{aiKnownCases.get(id)}</span>}
                         </button>
                       ))}
