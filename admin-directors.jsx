@@ -301,7 +301,7 @@ function DirAdminDashboard({ cases, officers, setView }) {
   const overdue = cases.filter(c=>c.sla==="r"&&c.status!=="closed").length;
   const pending = cases.filter(c=>c.status!=="closed").length;
   const compliance = total ? Math.round(onTime/total*100) : 0;
-  // กราฟรายเดือนจากข้อมูลจริง: รับเข้า (ตามวันรับsubject) และเสร็จสิ้น (ตามวันปิดsubject) 6 เดือนล่าสุด
+  // กราฟรายเดือนจากข้อมูลจริง: รับเข้า (ตามวันรับsubject) และเสร็จสิ้น (ตามวันClose subject) 6 เดือนล่าสุด
   const monthly = React.useMemo(() => {
     const THMON = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
     const ym = (d) => d ? String(d).slice(0,7) : null; // YYYY-MM
