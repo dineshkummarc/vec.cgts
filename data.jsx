@@ -123,7 +123,7 @@ async function apiFetch(path, options = {}) {
     // เซสชันถูกระงับระยะไกล / บัญชีถูกปิด → แจ้งแล้วโหลดหน้าใหม่ (กลับสู่หน้าสาธารณะ)
     if (res.status === 401 && err.code === 'session_revoked' && !window.__SESSION_REVOKED__) {
       window.__SESSION_REVOKED__ = true;
-      alert(err.error || 'เซสชันนี้ถูกระงับ — กรุณาเข้าสู่ระบบใหม่');
+      alert(err.error || 'เซสชันนี้ถูกระงับ — กรุณาLog inใหม่');
       window.location.reload();
     }
     const e = new Error(err.error || res.statusText);
@@ -133,7 +133,7 @@ async function apiFetch(path, options = {}) {
   return res.json();
 }
 
-/* อธิบาย user-agent แบบอ่านง่าย (ใช้ในรายการอุปกรณ์ที่เข้าสู่ระบบ) */
+/* อธิบาย user-agent แบบอ่านง่าย (ใช้ในรายการอุปกรณ์ที่Log in) */
 function describeUA(ua) {
   ua = ua || '';
   const os = /Windows/.test(ua) ? 'Windows' : /iPhone|iPad/.test(ua) ? 'iOS' : /Android/.test(ua) ? 'Android'
