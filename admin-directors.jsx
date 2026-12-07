@@ -1,6 +1,6 @@
 /* ============================================================
    admin-directors.jsx — แดชบอร์ดผู้บริหาร
-   ผอ.กลุ่มนิติการ (ติดตามการสอบสวน) · ผอ.สำนักนิติการ (ภาพรวม)
+   ผอ.Legal Affairs Group (ติดตามการสอบสวน) · ผอ.สำนักนิติการ (ภาพรวม)
    ============================================================ */
 
 /* ---------------- Charts ---------------- */
@@ -216,7 +216,7 @@ function DiskTrend({ history, total, used }) {
   );
 }
 
-/* ---------------- ผอ.กลุ่มนิติการ — ติดตามการสอบสวน ---------------- */
+/* ---------------- ผอ.Legal Affairs Group — ติดตามการสอบสวน ---------------- */
 function DirLegalDashboard({ cases, officers, openCase, setView }) {
   const active = cases.filter(c=>["assigned","investigating","reporting"].includes(c.status));
   const slaOrder = {r:0,a:1,g:2};
@@ -227,7 +227,7 @@ function DirLegalDashboard({ cases, officers, openCase, setView }) {
 
   return (
     <div className="fade-in">
-      <PageHead title="ติดตามการสอบสวน — กลุ่มนิติการ" sub="กำกับความคืบหน้าและกำหนดเวลาของแต่ละสำนวน ตามสายงานวินัยและกฎหมาย">
+      <PageHead title="ติดตามการสอบสวน — Legal Affairs Group" sub="กำกับความคืบหน้าและกำหนดเวลาของแต่ละสำนวน ตามสายงานวินัยและกฎหมาย">
         <button className="btn btn-outline" onClick={()=>setView("cases")}><Icon name="inbox" style={{width:16,height:16}}/> สำนวนทั้งหมด</button>
       </PageHead>
 
@@ -333,7 +333,7 @@ function DirAdminDashboard({ cases, officers, setView }) {
 
   return (
     <div className="fade-in">
-      <PageHead title={"ภาพรวมการดำเนินงาน — " + officeName()} sub="ภาพรวมผลการปฏิบัติงานของกลุ่มนิติการ ประจำปีงบประมาณ 2568">
+      <PageHead title={"ภาพรวมการดำเนินงาน — " + officeName()} sub="ภาพรวมผลการปฏิบัติงานของLegal Affairs Group ประจำปีงบประมาณ 2568">
         <button className="btn btn-outline" onClick={()=>setView && setView("reports")}><Icon name="chart" style={{width:16,height:16}}/> รายงานข้อมูลสถิติ</button>
       </PageHead>
 
@@ -405,7 +405,7 @@ function DirAdminDashboard({ cases, officers, setView }) {
             </table>
           </div>
           <div className="card-pad" style={{paddingTop:16,marginTop:"auto"}}>
-            <div className="notice notice-info" style={{margin:0}}><Icon name="info"/><div>กลุ่มนิติการประกอบด้วยกลุ่มงานวินัย และกลุ่มงานกฎหมายและระเบียบ มีนิติกรรับผิดชอบ {(officers||[]).length} คน</div></div>
+            <div className="notice notice-info" style={{margin:0}}><Icon name="info"/><div>Legal Affairs Groupประกอบด้วยกลุ่มงานวินัย และกลุ่มงานกฎหมายและระเบียบ มีนิติกรรับผิดชอบ {(officers||[]).length} คน</div></div>
           </div>
         </div>
       </div>
