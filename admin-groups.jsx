@@ -56,7 +56,7 @@ function GroupFormModal({ group, onSave, onClose }) {
             <input className="input" value={recvPrefix} maxLength={20}
               onChange={e=>setRecvPrefix(e.target.value)} placeholder="เช่น วน, กม, นต"/>
             <div className="tiny faint" style={{marginTop:4}}>
-              ใช้ออกเลขรับเมื่อเกษียนเรื่องเข้ากลุ่ม รูปแบบ <b>{(recvPrefix.trim()||'PREFIX')}-{new Date().getFullYear()+543}-00001</b>
+              ใช้ออกเลขรับเมื่อเกษียนsubjectเข้ากลุ่ม รูปแบบ <b>{(recvPrefix.trim()||'PREFIX')}-{new Date().getFullYear()+543}-00001</b>
             </div>
           </div>
           <div className="field">
