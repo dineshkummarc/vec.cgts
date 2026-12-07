@@ -51,7 +51,7 @@ function OfficerDashboard({ cases, officers, openCase, setView }) {
         <StatCard ic="inbox" lbl="subjectใหม่รอคัดกรอง" num={cnt(c=>["received","screening"].includes(c.status))} sub="ต้องดำเนินการลงทะเบียน" tone="info"/>
         <StatCard ic="clock" lbl="In progress" num={cnt(c=>["assigned","investigating","reporting"].includes(c.status))} sub="กำลังสอบสวน/พิจารณา" tone="maroon"/>
         <StatCard ic="alert" lbl="ใกล้/เกินกำหนด SLA" num={cnt(c=>["a","r"].includes(c.sla)&&c.status!=="closed")} sub="ต้องเร่งติดตาม" tone="warn"/>
-        <StatCard ic="checkCircle" lbl="เสร็จสิ้น (เดือนนี้)" num={cnt(c=>c.status==="closed")} sub="ปิดสำนวนแล้ว" tone="ok"/>
+        <StatCard ic="checkCircle" lbl="finish (เดือนนี้)" num={cnt(c=>c.status==="closed")} sub="ปิดสำนวนแล้ว" tone="ok"/>
       </div>
 
       <div className="grid" style={{gridTemplateColumns:"1.6fr 1fr",alignItems:"start"}}>
@@ -728,7 +728,7 @@ function CaseListPage({ cases, officers, openCase, title="จัดการsubj
     return true;
   });
 
-  const stChips = [["all","ทั้งหมด"],["received","รับsubject"],["screening","คัดกรอง"],["investigating","สอบสวน"],["reporting","รายงานผล"],["closed","เสร็จสิ้น"]];
+  const stChips = [["all","ทั้งหมด"],["received","รับsubject"],["screening","คัดกรอง"],["investigating","สอบสวน"],["reporting","รายงานผล"],["closed","finish"]];
   const scopeOpts = [["all","ทุกฟิลด์"],["subject","subject/หน่วยงาน"],["number","รหัส/เลขรับ"],["officer","ผู้รับผิดชอบ"],["track","สายงาน"]];
 
   return (
@@ -946,7 +946,7 @@ function PdfModal({ url, filename, onClose }) {
   );
 }
 
-/* ---- modal ยืนยันการเสร็จสิ้นขั้นตอน (ต้องมี note หรือ PDF) ---- */
+/* ---- modal ยืนยันการfinishขั้นตอน (ต้องมี note หรือ PDF) ---- */
 function StepDoneModal({ step, onConfirm, onClose }) {
   const [note,    setNote]    = React.useState('');
   const [file,    setFile]    = React.useState(null);
@@ -1050,7 +1050,7 @@ function StepDoneModal({ step, onConfirm, onClose }) {
           <div style={{display:'flex',gap:8,justifyContent:'flex-end',paddingTop:4}}>
             <button type="button" className="btn btn-ghost btn-sm" onClick={onClose} disabled={busy}>ยกเลิก</button>
             <button type="submit" className="btn btn-primary btn-sm" disabled={busy}>
-              {busy ? '…กำลังบันทึก' : '✓ ยืนยันเสร็จสิ้น'}
+              {busy ? '…กำลังบันทึก' : '✓ ยืนยันfinish'}
             </button>
           </div>
         </form>
@@ -1803,7 +1803,7 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
   // สิทธิ์กดปุ่ม เริ่ม/เสร็จแล้ว to ขั้นตอน SLA
   const canEditStep = (stepKey) => {
     if (role === 'admin') return true; // admin จัดการได้ทุกขั้น
-    // subjectปิดแล้ว (dir_admin ออกคำสั่งเสร็จสิ้น) → ล็อกการแก้ไข
+    // subjectปิดแล้ว (dir_admin ออกคำสั่งfinish) → ล็อกการแก้ไข
     // เฉพาะ dir_admin เท่านั้นที่ยกเลิกคำสั่ง (order) เพื่อเปิดให้แก้ไขใหม่ได้
     if (c.status === 'closed') {
       return role === 'dir_admin' && (stepKey === 'order' || stepKey === 'ga_order');
@@ -2187,21 +2187,21 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
                 {!c.ext_dispatched_at && <button className="btn btn-primary btn-block" style={{marginTop:10}} onClick={()=>setExtAct('dispatch')}>
                   <Icon name="send" style={{width:16,height:16}}/> บันทึกส่งเอกสารออกจากสำนัก</button>}
                 <button className={"btn btn-block " + (c.ext_dispatched_at ? "btn-primary" : "btn-outline")} style={{marginTop:10}} onClick={()=>setExtAct('sign')}>
-                  <Icon name="checkCircle" style={{width:16,height:16}}/> บันทึกการลงนาม — เสร็จสิ้น</button>
+                  <Icon name="checkCircle" style={{width:16,height:16}}/> บันทึกการลงนาม — finish</button>
                 <button className="btn btn-outline btn-block" style={{marginTop:10,borderColor:'var(--sla-a)',color:'var(--sla-a)'}} onClick={()=>setExtAct('return')}>
                   <Icon name="flag" style={{width:16,height:16}}/> ถูกตีกลับให้แก้ไข — ส่งนิติกร</button>
               </>}
             </>}
             {c.sign_name && c.status==="closed" &&
               <div className="notice notice-ok" style={{marginTop:14}}><Icon name="checkCircle"/><div>
-                <b>ลงนามแล้ว — เสร็จสิ้น</b>
+                <b>ลงนามแล้ว — finish</b>
                 <div className="sm" style={{marginTop:4}}>{c.sign_name} · {c.sign_position}{c.sign_date ? ` · ${thDate(String(c.sign_date).slice(0,10))}` : ''}{c.ext_agency ? ` · ส่งถึง ${c.ext_agency}` : ''}</div>
               </div></div>}
 
             {/* หัวหน้าธุรการ: หลังออกคำสั่งเสร็จ → เก็บsubject / ดำเนินการเป็นsubjectใหม่ */}
             {role==="head_secretary" && c.status==="closed" && orderDone && !c.has_archive && <>
               <button className="btn btn-primary btn-block" style={{marginTop:14}} onClick={()=>setHsArchiveOpen(true)}>
-                <Icon name="checkCircle" style={{width:16,height:16}}/> เก็บsubject — เสร็จสิ้นการดำเนินงาน
+                <Icon name="checkCircle" style={{width:16,height:16}}/> เก็บsubject — finishการดำเนินงาน
               </button>
               {!isGeneral && <button className="btn btn-outline btn-block" style={{marginTop:10}} onClick={()=>setHsReopenOpen(true)}>
                 <Icon name="flag" style={{width:16,height:16}}/> ดำเนินการเป็นsubjectใหม่
@@ -2386,9 +2386,9 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
         return <StepDoneModal step={fakeStep} onConfirm={handleConfirm} onClose={()=>setOrderFormOpen(false)}/>;
       })()}
       {hsArchiveOpen && <ForwardUpModal c={c} close={()=>setHsArchiveOpen(false)}
-        action="hs_archive" title="เก็บsubject — เสร็จสิ้นการดำเนินงาน"
-        info="ยืนยันเก็บsubjectนี้เป็นเสร็จสิ้นการดำเนินงาน" noteLabel="หมายเหตุ"
-        prefill={'เก็บsubject เสร็จสิ้นการดำเนินงาน'}
+        action="hs_archive" title="เก็บsubject — finishการดำเนินงาน"
+        info="ยืนยันเก็บsubjectนี้เป็นfinishการดำเนินงาน" noteLabel="หมายเหตุ"
+        prefill={'เก็บsubject finishการดำเนินงาน'}
         onDone={async ()=>{
           setHsArchiveOpen(false);
           const fresh = await api.getCase(c.id); setC(fresh); bumpMemos();
@@ -2669,7 +2669,7 @@ function BossDecisionModal({ c, mode, close, onDone }) {
         <div className="modal-b">
           <div className="notice notice-info" style={{marginBottom:16}}><Icon name="info"/><div>
             {isExt
-              ? <>subjectจะส่งto ให้<b>หัวหน้าธุรการ</b>นำเอกสารส่งออกจากสำนัก เพื่อรอเลขาธิการคณะกรรมการการอาชีวศึกษาหรือผู้ทำหน้าที่แทนลงนาม — เมื่อบันทึกการลงนามแล้วsubjectจะเสร็จสิ้น</>
+              ? <>subjectจะส่งto ให้<b>หัวหน้าธุรการ</b>นำเอกสารส่งออกจากสำนัก เพื่อรอเลขาธิการคณะกรรมการการอาชีวศึกษาหรือผู้ทำหน้าที่แทนลงนาม — เมื่อบันทึกการลงนามแล้วsubjectจะfinish</>
               : <>ส่งรายงานกลับให้นิติกรผู้ดำเนินการ{c.lawyer_name ? <> (<b>{c.lawyer_name}</b>)</> : ''} แก้ไข<b>โดยตรง</b> ไม่ต้องผ่าน ผอ.กลุ่ม — รายงานฉบับแก้ไขจะเสนอตามขั้นตอนเดิม (ผอ.กลุ่ม → ผอ.สำนัก)</>}
           </div></div>
           {isExt && <div style={{display:'grid',gap:10,marginBottom:14}}>
@@ -2708,7 +2708,7 @@ function BossDecisionModal({ c, mode, close, onDone }) {
   );
 }
 
-/* ---------------- หัวหน้าธุรการ: บันทึกการลงนาม (เลขาธิการ กอศ. หรือผู้ทำหน้าที่แทน) → เสร็จสิ้น ---------------- */
+/* ---------------- หัวหน้าธุรการ: บันทึกการลงนาม (เลขาธิการ กอศ. หรือผู้ทำหน้าที่แทน) → finish ---------------- */
 function SignRecordModal({ c, close, onDone }) {
   const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const [name, setName] = useState('');
@@ -2746,7 +2746,7 @@ function SignRecordModal({ c, close, onDone }) {
         </div>
         <div className="modal-b">
           <div className="notice notice-warn" style={{marginBottom:16}}><Icon name="alert"/><div>
-            เมื่อบันทึกการลงนามแล้ว subject/สำนวนนี้จะ<b>เสร็จสิ้นการดำเนินการ</b>{c.ext_agency ? <> · ส่งถึง <b>{c.ext_agency}</b></> : ''}
+            เมื่อบันทึกการลงนามแล้ว subject/สำนวนนี้จะ<b>finishการดำเนินการ</b>{c.ext_agency ? <> · ส่งถึง <b>{c.ext_agency}</b></> : ''}
           </div></div>
           <div style={{display:'grid',gap:12}}>
             <div><label style={lbl}>ผู้ลงนาม <span style={{color:'var(--danger)'}}>*</span></label>
@@ -2768,7 +2768,7 @@ function SignRecordModal({ c, close, onDone }) {
         </div>
         <div className="modal-f">
           <button className="btn btn-outline" onClick={close} disabled={saving}>ยกเลิก</button>
-          <button className="btn btn-primary" disabled={saving} onClick={submit}><Icon name="checkCircle" style={{width:16,height:16}}/> {saving ? 'กำลังบันทึก…' : 'บันทึก — เสร็จสิ้น'}</button>
+          <button className="btn btn-primary" disabled={saving} onClick={submit}><Icon name="checkCircle" style={{width:16,height:16}}/> {saving ? 'กำลังบันทึก…' : 'บันทึก — finish'}</button>
         </div>
       </div>
     </div>
@@ -3618,7 +3618,7 @@ function ChannelManageModal({ initialType, onClose }) {
           <button className="icon-btn" onClick={onClose}><Icon name="x"/></button>
         </div>
         <div className="modal-b"><ChannelManager initialType={initialType}/></div>
-        <div className="modal-f"><button className="btn btn-primary" onClick={onClose}>เสร็จสิ้น</button></div>
+        <div className="modal-f"><button className="btn btn-primary" onClick={onClose}>finish</button></div>
       </div>
     </div>
   );
