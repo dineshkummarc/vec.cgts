@@ -60,8 +60,8 @@ if ($doc && $_SERVER['REQUEST_METHOD'] === 'POST') {
         $hash = hash_file('sha256', $up['tmp_name']);
         @unlink($up['tmp_name']);
         $check = hash_equals((string)$doc['sha256'], $hash)
-            ? ['ok' => true, 'msg' => 'ไฟล์ตรงกับฉบับลงนามที่บันทึกไว้ในระบบทุกไบต์ — ไม่ถูกแก้ไขหลังลงนาม', 'hash' => $hash]
-            : ['ok' => false, 'msg' => 'ไฟล์ไม่ตรงกับฉบับลงนามที่บันทึกไว้ — อาจถูกแก้ไข บันทึกซ้ำ หรือเป็นคนละฉบับ', 'hash' => $hash];
+            ? ['ok' => true, 'msg' => 'The file is byte-for-byte identical to the signed version stored in the system — it has not been altered since it was signed.', 'hash' => $hash]
+            : ['ok' => false, 'msg' => 'The file does not match the saved signed version — it may have been modified, re-saved, or it could be a different document altogether.', 'hash' => $hash];
     }
 }
 
