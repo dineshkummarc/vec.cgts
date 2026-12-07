@@ -4,7 +4,7 @@
  *   - เซสชัน: บันทึกทุกการเข้าสู่ระบบใน user_sessions และตรวจทุก request → ระงับระยะไกลได้
  *   - TOTP (RFC 6238) สำหรับ Google Authenticator / Microsoft Authenticator ฯลฯ
  *   - รหัสสำรอง 2FA
- *   - จำกัดการเดารหัสผ่าน (login_attempts)
+ *   - จำกัดการเดาpassword (login_attempts)
  */
 
 const SEC_SEEN_INTERVAL   = 60;   // อัปเดต last_seen ไม่บ่อยกว่าทุก 60 วินาที
@@ -153,7 +153,7 @@ function sec_session_list(PDO $db, int $userId): array
 }
 
 /* ================================================================
-   จำกัดการเดารหัสผ่าน
+   จำกัดการเดาpassword
    ================================================================ */
 
 /** คืนจำนวนวินาทีที่ต้องรอ (0 = ไม่ถูกจำกัด) */

@@ -577,7 +577,7 @@ if ($action === 'hs_reopen') {
     json_out(['ok' => true, 'new_id' => $newId]);
 }
 
-/* ── หัวหน้าธุรการ: จัดทำหนังสือส่ง (เลขาธิการ สอศ. / หน่วยงานภายนอก) ── */
+/* ── หัวหน้าธุรการ: จัดทำหนังสือส่ง (เลขาธิการ Vocational Education Commission / หน่วยงานภายนอก) ── */
 if ($action === 'hs_send_letter') {
     $recipient = trim($body['recipient'] ?? '');
     $note      = trim($body['note'] ?? '');

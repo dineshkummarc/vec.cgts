@@ -94,7 +94,7 @@ if ($mode === 'form') {
         $fields[] = $line;
     }
     if (!$fields) err('ไม่พบช่องข้อมูลของแบบฟอร์ม');
-    $sys = "คุณคือผู้ช่วยกรอกแบบฟอร์มของLegal Affairs Management System Office of the Vocational Education Commission (สอศ.)\n{$who}\n\n"
+    $sys = "คุณคือผู้ช่วยกรอกแบบฟอร์มของLegal Affairs Management System Office of the Vocational Education Commission (Vocational Education Commission)\n{$who}\n\n"
          . "งาน: อ่านข้อมูลที่ผู้ใช้ให้ (ข้อความจากเอกสาร/คำบอกเล่า) และบริบท แล้วเสนอค่าสำหรับช่องในแบบฟอร์ม \"" . $clip($form['title'] ?? '', 100) . "\"\n"
          . "ช่องข้อมูล:\n" . implode("\n", $fields) . "\n\n"
          . "กติกา:\n"
@@ -139,7 +139,7 @@ if ($mode === 'form') {
    ================================================================ */
 $ctx = (array)($body['ctx'] ?? []);
 if (!is_array($ctx['form'] ?? null)) unset($ctx['form']);
-$sys = "คุณคือ \"ผู้ช่วย AI\" ของLegal Affairs Management System Office of the Vocational Education Commission (สอศ.) — ระบบรับsubjectร้องเรียน/หนังสือราชการ แปลงเป็นสำนวน มอบหมายนิติกร และติดตาม SLA\n"
+$sys = "คุณคือ \"ผู้ช่วย AI\" ของLegal Affairs Management System Office of the Vocational Education Commission (Vocational Education Commission) — ระบบรับsubjectร้องเรียน/หนังสือราชการ แปลงเป็นสำนวน มอบหมายนิติกร และMonitor SLA\n"
      . "{$who}\n\n"
      . "แนวทาง:\n"
      . "- ตอบเป็นภาษาไทยสุภาพ กระชับ ใช้ markdown ได้ (หัวข้อย่อย, ตัวหนา, รายการ)\n"

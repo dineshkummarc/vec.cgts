@@ -915,7 +915,7 @@ if ($method === 'POST') {
                         . (dirname($_SERVER['SCRIPT_NAME'] ?? '', 2)) . '/?view=track&ticket=' . urlencode($displayToken);
             $html = '<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body style="font-family:sans-serif;background:#f5f4f2;margin:0;padding:32px 0">'
                   . '<div style="max-width:520px;margin:0 auto;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,.08)">'
-                  . '<div style="background:#7a1e2e;padding:24px 28px"><h1 style="color:#fff;margin:0;font-size:20px">Legal Affairs Management System · สอศ.</h1></div>'
+                  . '<div style="background:#7a1e2e;padding:24px 28px"><h1 style="color:#fff;margin:0;font-size:20px">Legal Affairs Management System · Vocational Education Commission</h1></div>'
                   . '<div style="padding:28px">'
                   . '<p style="margin:0 0 8px;font-size:15px">ระบบได้รับsubjectของท่านเรียบร้อยแล้ว</p>'
                   . '<p style="margin:0 0 20px;color:#666;font-size:14px">กรุณาบันทึกรหัสติดตามด้านล่างไว้ เพื่อใช้ตรวจสอบสถานะsubjectของท่าน</p>'
@@ -923,7 +923,7 @@ if ($method === 'POST') {
                   . '<div style="font-size:12px;color:#888;margin-bottom:6px">รหัสติดตามsubject (Ticket Code)</div>'
                   . '<div style="font-size:26px;font-weight:700;font-family:monospace;color:#7a1e2e;letter-spacing:.05em">' . htmlspecialchars($displayToken) . '</div>'
                   . '</div>'
-                  . '<a href="' . htmlspecialchars($trackUrl) . '" style="display:inline-block;background:#7a1e2e;color:#fff;text-decoration:none;padding:11px 22px;border-radius:7px;font-size:14px;font-weight:600">Track statussubject</a>'
+                  . '<a href="' . htmlspecialchars($trackUrl) . '" style="display:inline-block;background:#7a1e2e;color:#fff;text-decoration:none;padding:11px 22px;border-radius:7px;font-size:14px;font-weight:600">Track status</a>'
                   . '<p style="margin:20px 0 0;font-size:12px;color:#aaa">อีเมลนี้ส่งจากระบบอัตโนมัติ กรุณาอย่าตอบกลับ</p>'
                   . '</div></div></body></html>';
             @sendMail($contactEmail, '', 'รับsubjectของท่านแล้ว — รหัสติดตาม ' . $displayToken, $html);

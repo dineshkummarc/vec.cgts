@@ -76,9 +76,9 @@ if ($method === 'POST' && !isset($_GET['action'])) {
         }
     }
 
-    if ($username === '')     err('กรุณาระบุชื่อผู้ใช้');
+    if ($username === '')     err('กรุณาระบุUsername');
     if ($display_name === '') err('กรุณาระบุชื่อแสดง (หรือเลือกบุคลากรที่เชื่อมโยง)');
-    if (strlen($password) < 6) err('รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร');
+    if (strlen($password) < 6) err('passwordต้องมีอย่างน้อย 6 ตัวอักษร');
 
     $validRoles = ['officer','clerk','head_secretary','dir_legal','dir_legal2','dir_legal3','dir_admin','secretary','deputy_secretary','admin'];
     $role = ($role === '' || $role === null) ? null : $role;
@@ -98,7 +98,7 @@ if ($method === 'POST' && !isset($_GET['action'])) {
              VALUES (?,?,?,?,?,?,?,?,?,?)"
         )->execute([$username, $hash, $display_name, $email_val, $role, $init ?: null, $job_title ?: null, $group_name ?: null, $officer_id, $can_mgr]);
     } catch (PDOException $e) {
-        if (str_contains($e->getMessage(), 'Duplicate')) err("ชื่อผู้ใช้ '{$username}' มีอยู่แล้ว");
+        if (str_contains($e->getMessage(), 'Duplicate')) err("Username '{$username}' มีอยู่แล้ว");
         throw $e;
     }
 
@@ -152,12 +152,12 @@ if ($method === 'PATCH' && $id) {
     // admin เปลี่ยน username ได้
     if ($actor['role'] === 'admin' && array_key_exists('username', $b)) {
         $newUsername = trim($b['username'] ?? '');
-        if ($newUsername === '') err('ชื่อผู้ใช้ห้ามว่าง');
-        if (!preg_match('/^[a-zA-Z0-9_@.]+$/', $newUsername)) err('ชื่อผู้ใช้ใช้ได้เฉพาะ a-z A-Z 0-9 _ @ .');
+        if ($newUsername === '') err('Usernameห้ามว่าง');
+        if (!preg_match('/^[a-zA-Z0-9_@.]+$/', $newUsername)) err('Usernameใช้ได้เฉพาะ a-z A-Z 0-9 _ @ .');
         // ตรวจ duplicate (ยกเว้นตัวเอง)
         $dup = $db->prepare('SELECT id FROM users WHERE username=? AND id!=?');
         $dup->execute([$newUsername, $id]);
-        if ($dup->fetch()) err("ชื่อผู้ใช้ '{$newUsername}' มีอยู่แล้ว");
+        if ($dup->fetch()) err("Username '{$newUsername}' มีอยู่แล้ว");
         $sets[] = '`username` = ?';
         $vals[] = $newUsername;
     }
@@ -226,22 +226,22 @@ if ($method === 'DELETE' && $id) {
 }
 
 /* ----------------------------------------------------------------
-   POST /api/users.php?action=reset_pass&id= — รีเซ็ตรหัสผ่าน
+   POST /api/users.php?action=reset_pass&id= — รีเซ็ตpassword
 ---------------------------------------------------------------- */
 if ($method === 'POST' && ($_GET['action'] ?? '') === 'reset_pass' && $id) {
     $b = json_decode(file_get_contents('php://input'), true) ?? [];
     $newPass = $b['password'] ?? '';
-    if (strlen($newPass) < 6) err('รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร');
+    if (strlen($newPass) < 6) err('passwordต้องมีอย่างน้อย 6 ตัวอักษร');
 
     $cur = $db->prepare('SELECT role FROM users WHERE id=?');
     $cur->execute([$id]);
     $cur = $cur->fetch();
     if (!$cur) err('ไม่พบผู้ใช้', 404);
-    if ($cur['role'] === 'admin' && $actor['role'] !== 'admin') err('ไม่มีสิทธิ์รีเซ็ตรหัสผ่าน admin', 403);
+    if ($cur['role'] === 'admin' && $actor['role'] !== 'admin') err('ไม่มีสิทธิ์รีเซ็ตpassword admin', 403);
 
     $hash = password_hash($newPass, PASSWORD_BCRYPT, ['cost' => 12]);
     $db->prepare('UPDATE users SET password_hash=? WHERE id=?')->execute([$hash, $id]);
-    if ($id !== (int)$actor['id']) sec_session_revoke_user($db, $id, (int)$actor['id'], 'รีเซ็ตรหัสผ่าน');
+    if ($id !== (int)$actor['id']) sec_session_revoke_user($db, $id, (int)$actor['id'], 'รีเซ็ตpassword');
     if (array_key_exists('must_change_password', $b)) {
         try { $db->prepare('UPDATE users SET must_change_password=? WHERE id=?')->execute([!empty($b['must_change_password']) ? 1 : 0, $id]); } catch (Throwable) {}
     }
@@ -253,7 +253,7 @@ if ($method === 'POST' && ($_GET['action'] ?? '') === 'reset_pass' && $id) {
    POST /api/users.php?action=import_csv — นำเข้าผู้ใช้จากไฟล์ CSV (multipart: file)
      dry_run=1           → ตรวจสอบอย่างเดียว ไม่บันทึก
      default_password    → ใช้เมื่อแถวไม่ได้ระบุ password
-     update_existing=1   → username ที่มีอยู่แล้ว: ตั้งรหัสผ่านใหม่ + บังคับเปลี่ยนรหัส
+     update_existing=1   → username ที่มีอยู่แล้ว: ตั้งpasswordใหม่ + บังคับเปลี่ยนรหัส
                            + ผูก officer_id / role (ถ้าระบุ) — ไม่งั้นจะข้าม
    คอลัมน์: username*, password, display_name, role, officer_id, email,
             can_manage_users, must_change_password (ค่าว่าง = 1)
@@ -328,14 +328,14 @@ if ($method === 'POST' && ($_GET['action'] ?? '') === 'import_csv') {
         if (is_dir_legal($actor['role']) && !in_array($role, ['officer','head_secretary',null], true)) { $fail('ไม่มีสิทธิ์กำหนด role นี้'); continue; }
 
         $password = ($r['password'] ?? '') !== '' ? $r['password'] : $defaultPwd;
-        if (strlen($password) < 6) { $fail('รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร (หรือกำหนดรหัสผ่านเริ่มต้น)'); continue; }
+        if (strlen($password) < 6) { $fail('passwordต้องมีอย่างน้อย 6 ตัวอักษร (หรือกำหนดpasswordเริ่มต้น)'); continue; }
 
         $email = ($r['email'] ?? '') !== '' ? filter_var($r['email'], FILTER_VALIDATE_EMAIL) : null;
         if ($email === false) { $fail('อีเมลไม่ถูกต้อง'); continue; }
         $flag = fn($v, $def) => $v === '' ? $def : (in_array(strtolower($v), ['1','y','yes','true','ใช่'], true) ? 1 : 0);
 
         $res['status'] = $cur ? 'update' : 'create';
-        $res['message'] = $cur ? 'จะตั้งรหัสผ่านใหม่และอัปเดตบัญชีเดิม' : 'จะสร้างบัญชีใหม่';
+        $res['message'] = $cur ? 'จะตั้งpasswordใหม่และอัปเดตบัญชีเดิม' : 'จะสร้างบัญชีใหม่';
         $results[] = $res;
         $toInsert[] = [
             'existing_id' => $cur ? (int)$cur['id'] : null,
@@ -371,7 +371,7 @@ if ($method === 'POST' && ($_GET['action'] ?? '') === 'import_csv') {
                     if ($hasEmail && $u['email']) { $sets[] = 'email = ?'; $v[] = $u['email']; }
                     $v[] = $u['existing_id'];
                     $db->prepare('UPDATE users SET ' . implode(', ', $sets) . ', active = 1 WHERE id = ?')->execute($v);
-                    sec_session_revoke_user($db, $u['existing_id'], (int)$actor['id'], 'ตั้งรหัสผ่านใหม่จากการนำเข้า');
+                    sec_session_revoke_user($db, $u['existing_id'], (int)$actor['id'], 'ตั้งpasswordใหม่จากการนำเข้า');
                     continue;
                 }
                 $v = [$u['username'], password_hash($u['password'], PASSWORD_BCRYPT, ['cost' => 10]), $u['display_name'], $u['role'],
@@ -388,7 +388,7 @@ if ($method === 'POST' && ($_GET['action'] ?? '') === 'import_csv') {
         audit('user_import_csv', null, "นำเข้าผู้ใช้จาก " . ($_FILES['file']['name'] ?? 'CSV') . ": สร้าง {$summary['create']} อัปเดต {$summary['update']}");
         foreach ($results as &$x) {
             if ($x['status'] === 'create') $x['message'] = 'สร้างบัญชีแล้ว';
-            if ($x['status'] === 'update') $x['message'] = 'ตั้งรหัสผ่านใหม่และอัปเดตแล้ว';
+            if ($x['status'] === 'update') $x['message'] = 'ตั้งpasswordใหม่และอัปเดตแล้ว';
         }
         unset($x);
     }

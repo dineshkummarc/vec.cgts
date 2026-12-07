@@ -5,7 +5,7 @@
    POST { action:'bulk_delete',    ids[], password }        — ลบหลายsubject + ทุกอย่างที่เกี่ยวข้อง
    POST { action:'reset_main_seq', next_seq, password }     — ตั้งเลขทะเบียนหลักsubjectถัดไป
    POST { action:'reset_group_seq', group_id, next_seq, password } — ตั้งเลขรับกลุ่มถัดไป
-   ทุก action ที่เขียนข้อมูลต้องยืนยันรหัสผ่าน admin — ยกเว้นการลบ "สำนวนทดสอบ" (เลขลงท้าย -TEST)
+   ทุก action ที่เขียนข้อมูลต้องยืนยันpassword admin — ยกเว้นการลบ "สำนวนทดสอบ" (เลขลงท้าย -TEST)
    GET  ?action=test_info                    — รายการสำนวนทดสอบ (ใช้โดยผู้ช่วย AI / หน้าจัดการข้อมูลทดสอบ)
    POST { action:'purge_test' }              — ลบสำนวนทดสอบทั้งหมด + ข้อมูลที่เกี่ยวข้อง (ไม่แตะข้อมูลจริง)
    ============================================================ */
@@ -16,11 +16,11 @@ if ($auth['role'] !== 'admin') err('เฉพาะ admin เท่านั้�
 $db = getDB();
 
 function verifyAdminPassword(PDO $db, int $userId, string $password): void {
-    if ($password === '') err('กรุณายืนยันรหัสผ่าน admin', 422);
+    if ($password === '') err('กรุณายืนยันpassword admin', 422);
     $s = $db->prepare("SELECT password_hash FROM users WHERE id = ? AND active = 1");
     $s->execute([$userId]);
     $hash = $s->fetchColumn();
-    if (!$hash || !password_verify($password, $hash)) err('รหัสผ่านไม่ถูกต้อง', 403);
+    if (!$hash || !password_verify($password, $hash)) err('passwordไม่ถูกต้อง', 403);
 }
 
 function mainSeqInfo(PDO $db): array {
@@ -82,7 +82,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') err('Method not allowed', 405);
 $body   = json_decode(file_get_contents('php://input'), true) ?? [];
 $action = $body['action'] ?? '';
 
-/* ── ลบสำนวนทดสอบทั้งหมด (ไม่ต้องใช้รหัสผ่าน — ลบได้เฉพาะเลข -TEST เท่านั้น) ── */
+/* ── ลบสำนวนทดสอบทั้งหมด (ไม่ต้องใช้password — ลบได้เฉพาะเลข -TEST เท่านั้น) ── */
 if ($action === 'purge_test') {
     $deleted = []; $failed = [];
     // ลบsubjectย่อย (ยาวกว่า) ก่อนsubjectหลัก

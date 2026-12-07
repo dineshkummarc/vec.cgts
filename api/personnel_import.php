@@ -5,7 +5,7 @@
  * POST multipart: file (CSV UTF-8 / Windows-874)
  *   dry_run=1          ตรวจสอบอย่างเดียว ไม่บันทึก (แสดงสิ่งที่จะเกิดขึ้น)
  *   sync=1             บุคลากรที่ไม่มีในไฟล์ = ยุติการทำงาน → ปิดใช้งานบุคลากร + บัญชีผู้ใช้ที่ผูกอยู่
- *   default_password   รหัสผ่านเริ่มต้นของบัญชีใหม่ (ต้องเปลี่ยนเมื่อเข้าใช้ครั้งแรก)
+ *   default_password   passwordเริ่มต้นของบัญชีใหม่ (ต้องเปลี่ยนเมื่อเข้าใช้ครั้งแรก)
  *
  * คอลัมน์ (แถวแรกเป็นหัวตาราง):
  *   officer_id         รหัสบุคลากรเดิม (ว่าง = หาจาก username / ชื่อ ถ้าไม่พบจะสร้างรหัสใหม่)
@@ -21,7 +21,7 @@
  *
  * ผู้ที่มีหลายบทบาท: บทบาทส่วนตัว (role) + บทบาทหัวหน้ากลุ่ม (group_leader_role)
  *   เช่น ผอ.สำนัก ที่เป็น ผอ.กลุ่มด้วย → role=dir_admin, group_leader_role=dir_legal
- * บัญชีที่ไม่ได้ผูกกับบุคลากร (ผู้บริหาร สอศ., admin) ไม่ถูกแตะต้อง
+ * บัญชีที่ไม่ได้ผูกกับบุคลากร (ผู้บริหาร Vocational Education Commission, admin) ไม่ถูกแตะต้อง
  */
 require_once __DIR__ . '/_common.php';
 
@@ -149,7 +149,7 @@ while (($cells = fgetcsv($fh, 0, ',', '"', '')) !== false) {
     if ($user && $linked && (int)$linked['id'] !== (int)$user['id'] && $linked['active']) {
         $fail("บุคลากร {$oid} ผูกกับบัญชี {$linked['username']} อยู่แล้ว"); continue;
     }
-    if ($username !== '' && !$user && strlen($defaultPwd) < 6) { $fail('ต้องกำหนดรหัสผ่านเริ่มต้น (อย่างน้อย 6 ตัวอักษร) เพื่อสร้างบัญชีใหม่'); continue; }
+    if ($username !== '' && !$user && strlen($defaultPwd) < 6) { $fail('ต้องกำหนดpasswordเริ่มต้น (อย่างน้อย 6 ตัวอักษร) เพื่อสร้างบัญชีใหม่'); continue; }
     if ($user && $user['role'] === 'admin') { $fail('ไม่แก้ไขบัญชีผู้ดูแลระบบผ่านการนำเข้า'); continue; }
     $res['user_action'] = $user ? ($user['active'] ? 'update' : 'reactivate') : ($username !== '' ? 'create' : '');
 

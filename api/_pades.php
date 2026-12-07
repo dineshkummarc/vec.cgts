@@ -105,7 +105,7 @@ function pades_load_p12(string $p12, string $pass): array {
         $errs = implode(' ', pades_clear_errors());
         if (preg_match('/unsupported|RC2|legacy|algorithm/i', $errs) && !preg_match('/mac verify|bad decrypt/i', $errs))
             throw new RuntimeException('ไฟล์ใบรับรองใช้การเข้ารหัสแบบเก่า (RC2/3DES) — กรุณา export ใหม่โดยเลือก AES-256');
-        throw new RuntimeException('รหัสผ่านใบรับรองไม่ถูกต้อง หรือไฟล์ไม่ใช่ .p12/.pfx');
+        throw new RuntimeException('passwordใบรับรองไม่ถูกต้อง หรือไฟล์ไม่ใช่ .p12/.pfx');
     }
     $pkey = openssl_pkey_get_private($c['pkey']);
     if (!$pkey || !openssl_x509_check_private_key($c['cert'], $pkey)) throw new RuntimeException('กุญแจส่วนตัวไม่ตรงกับใบรับรอง');

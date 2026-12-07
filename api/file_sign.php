@@ -5,14 +5,14 @@
    POST multipart:
      file_id       — ไฟล์ที่นำมาลงนาม (ต้นฉบับ หรือฉบับลงนามก่อนหน้า เพื่อลงนามto )
      signature_id  — ลายเซ็นของผู้ลงนามที่ใช้ (ต้องเป็นของผู้ใช้เอง)
-     password      — ยืนยันรหัสผ่านทุกครั้งที่ลงนาม
+     password      — ยืนยันpasswordทุกครั้งที่ลงนาม
      note          — ข้อสั่งการ (อาจว่างได้)
      meta          — JSON ตำแหน่ง/ขนาดกล่องลงนาม (บันทึกเพื่อตรวจสอบย้อนหลัง)
      file          — ไฟล์ที่ประทับกล่องลงนามแล้ว (ประกอบในเบราว์เซอร์ด้วย pdf-lib / canvas)
      verify_code   — (ระยะ 2) รหัสตรวจสอบ 16 ตัวที่ฝังใน QR ของกล่องลงนาม → verify.php?c=
      request_step  — (ระยะ 2) ลงนามตามคำขอลงนาม: id ของขั้น (sign_request_steps) ที่ถึงลำดับผู้ใช้
      digital       — (ระยะ 3) personal | org : เติมลายเซ็นดิจิทัล PAdES ในช่องที่เบราว์เซอร์สำรองไว้ (เฉพาะ PDF)
-     cert_password — (ระยะ 3) รหัสผ่านของใบรับรองส่วนตัว (.p12) — ใช้ครั้งเดียว ไม่จัดเก็บ
+     cert_password — (ระยะ 3) passwordของใบรับรองส่วนตัว (.p12) — ใช้ครั้งเดียว ไม่จัดเก็บ
 
    ไฟล์ต้นฉบับไม่ถูกแก้ไขหรือเขียนทับเด็ดขาด — ทุกการลงนามสร้าง "ฉบับลงนาม" ใหม่ใน case_files
    (kind='signed', parent_file_id = ต้นฉบับ, source_file_id = ไฟล์ที่นำมาลงนาม) พร้อม SHA-256 ของทั้งสองไฟล์
@@ -78,13 +78,13 @@ $srcExt = strtolower(pathinfo((string)$src['stored_name'], PATHINFO_EXTENSION));
 if (!in_array($srcExt, ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp'], true)) err('ลงนามได้เฉพาะไฟล์ PDF หรือรูปภาพ', 422);
 
 /* ── ยืนยันตัวตน ── */
-if ($pass === '') err('กรุณายืนยันรหัสผ่านเพื่อลงนาม', 422);
+if ($pass === '') err('กรุณายืนยันpasswordเพื่อลงนาม', 422);
 $pw = $db->prepare("SELECT password_hash, display_name FROM users WHERE id = ? AND active = 1");
 $pw->execute([$uid]);
 $me = $pw->fetch();
 if (!$me || !password_verify($pass, $me['password_hash'])) {
-    audit('file_sign_denied', $caseId, "file={$fileId} รหัสผ่านไม่ถูกต้อง");
-    err('รหัสผ่านไม่ถูกต้อง', 403);
+    audit('file_sign_denied', $caseId, "file={$fileId} passwordไม่ถูกต้อง");
+    err('passwordไม่ถูกต้อง', 403);
 }
 $sg = $db->prepare("SELECT label FROM user_signatures WHERE id = ? AND user_id = ?");
 $sg->execute([$sigId, $uid]);
@@ -113,7 +113,7 @@ if ($digital !== '') {
     try {
         [$signedPdf, $dsigInfo] = dsig_sign_pdf($db, $auth, $digital, (string)($_POST['cert_password'] ?? ''), (string)file_get_contents($tmp));
     } catch (RuntimeException $e) {
-        if (str_contains($e->getMessage(), 'รหัสผ่านใบรับรอง')) audit('file_sign_denied', $caseId, "file={$fileId} รหัสผ่านใบรับรองไม่ถูกต้อง");
+        if (str_contains($e->getMessage(), 'passwordใบรับรอง')) audit('file_sign_denied', $caseId, "file={$fileId} passwordใบรับรองไม่ถูกต้อง");
         err($e->getMessage(), 422);
     }
     if (file_put_contents($uploadDir . $storedName, $signedPdf) === false) err('บันทึกไฟล์ล้มเหลว', 500);

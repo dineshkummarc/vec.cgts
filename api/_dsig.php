@@ -1,7 +1,7 @@
 <?php
 /* ============================================================
    api/_dsig.php — ใบรับรองสำหรับลายเซ็นดิจิทัล PAdES (ฟีเจอร์ทดลอง — ระยะ 3) — ต้อง require _common.php ก่อน
-   - ใบรับรองส่วนตัว: ตาราง user_certificates (.p12 เข้ารหัส · ไม่เก็บรหัสผ่านของไฟล์)
+   - ใบรับรองส่วนตัว: ตาราง user_certificates (.p12 เข้ารหัส · ไม่เก็บpasswordของไฟล์)
    - ตราประทับดิจิทัลของหน่วยงาน (e-seal): app_settings dsig_org_p12 / dsig_org_pass (เข้ารหัสทั้งคู่ — ระบบใช้ลงนามได้เอง)
    - dsig_tsa_url: RFC 3161 TSA (ว่าง = PAdES B-B, มีค่า = B-T)
    - dsig_org_scope: exec (เฉพาะผู้บริหาร/admin) | all (ผู้ลงนามทุกบทบาท)
@@ -68,7 +68,7 @@ function dsig_inspect_p12(string $p12, string $pass): array {
 
 /**
  * ลงนามดิจิทัลในไฟล์ PDF ที่มีช่องลายเซ็นสำรองไว้แล้ว
- * $mode: personal (ต้องมีรหัสผ่าน .p12) | org (ตราประทับของหน่วยงาน)
+ * $mode: personal (ต้องมีpassword .p12) | org (ตราประทับของหน่วยงาน)
  * คืน [ไบต์ PDF ที่ลงนามแล้ว, ข้อมูลลายเซ็นสำหรับ stamp_meta]
  */
 function dsig_sign_pdf(PDO $db, array $auth, string $mode, string $certPass, string $pdf): array {
@@ -79,7 +79,7 @@ function dsig_sign_pdf(PDO $db, array $auth, string $mode, string $certPass, str
     } elseif ($mode === 'personal') {
         $row = dsig_personal($db, (int)$auth['id']);
         if (!$row) throw new RuntimeException('ยังไม่ได้เพิ่มใบรับรองดิจิทัลส่วนตัว');
-        if ($certPass === '') throw new RuntimeException('กรุณากรอกรหัสผ่านของใบรับรอง');
+        if ($certPass === '') throw new RuntimeException('กรุณากรอกpasswordของใบรับรอง');
         $c = pades_load_p12(base64_decode(ai_decrypt($row['p12_enc'])), $certPass);
     } else {
         throw new RuntimeException('รูปแบบลายเซ็นดิจิทัลไม่ถูกต้อง');

@@ -107,7 +107,7 @@ function emailTemplate(string $title, string $body, string $caseId): string {
 <body style="font-family:sans-serif;color:#222;background:#f8f8f8;padding:24px">
   <div style="max-width:520px;margin:0 auto;background:#fff;border-radius:10px;padding:28px;box-shadow:0 2px 8px rgba(0,0,0,.1)">
     <div style="background:#6b1d2a;color:#fff;border-radius:8px;padding:16px 20px;margin-bottom:20px">
-      <b>ระบบรับsubjectร้องเรียน–ร้องทุกข์ สอศ.</b>
+      <b>ระบบรับsubjectร้องเรียน–ร้องทุกข์ Vocational Education Commission</b>
     </div>
     <h2 style="margin:0 0 12px;font-size:17px;color:#6b1d2a">{$title}</h2>
     <p style="margin:0 0 16px;line-height:1.7;color:#444">{$body}</p>

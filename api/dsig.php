@@ -3,7 +3,7 @@
    api/dsig.php — จัดการใบรับรองลายเซ็นดิจิทัล PAdES (ฟีเจอร์ทดลอง — ระยะ 3)
 
    GET  → { ready, personal, org:{available, info}, admin? }
-   POST action=personal_upload   multipart: file (.p12/.pfx), cert_password, password (รหัสผ่านเข้าระบบ)
+   POST action=personal_upload   multipart: file (.p12/.pfx), cert_password, password (passwordเข้าระบบ)
         action=personal_test     JSON: { cert_password, password }   สร้างใบรับรองทดสอบ self-signed ของตนเอง
         action=personal_delete   JSON: { password }
    admin:
@@ -42,8 +42,8 @@ function dsig_check_login_password(PDO $db, int $uid, string $pass, string $what
     $q = $db->prepare("SELECT password_hash FROM users WHERE id = ? AND active = 1");
     $q->execute([$uid]);
     if ($pass === '' || !password_verify($pass, (string)$q->fetchColumn())) {
-        audit('dsig_denied', null, "{$what}: รหัสผ่านเข้าระบบไม่ถูกต้อง");
-        err('รหัสผ่านเข้าระบบไม่ถูกต้อง', 403);
+        audit('dsig_denied', null, "{$what}: passwordเข้าระบบไม่ถูกต้อง");
+        err('passwordเข้าระบบไม่ถูกต้อง', 403);
     }
 }
 
@@ -86,7 +86,7 @@ try {
         case 'personal_test': {
             dsig_check_login_password($db, $uid, (string)($in['password'] ?? ''), 'personal_test');
             $cp = (string)($in['cert_password'] ?? '');
-            if (mb_strlen($cp) < 6) err('รหัสผ่านของใบรับรองต้องยาวอย่างน้อย 6 ตัวอักษร', 422);
+            if (mb_strlen($cp) < 6) err('passwordของใบรับรองต้องยาวอย่างน้อย 6 ตัวอักษร', 422);
             $u = $db->prepare("SELECT display_name, group_name FROM users WHERE id = ?");
             $u->execute([$uid]);
             $me = $u->fetch() ?: [];
