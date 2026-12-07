@@ -1948,7 +1948,7 @@ function ReportCenter({ role }) {
       <table><thead><tr><th>ผู้ใช้</th><th class="num">จำนวนครั้ง</th></tr></thead><tbody>
         ${audit.top_users.map(r=>`<tr><td>${esc(r.name)}</td><td class="num">${r.n}</td></tr>`).join('')}
       </tbody></table>
-      <p style="font-size:11px;color:#888">* สอดคล้องตาม พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคล (PDPA) — บันทึกการเข้าถึงเพื่อการตรวจสอบ</p>`;
+      <p style="font-size:11px;color:#888">* สอดคล้องตาม พ.ร.บ.Personal Data Protection (PDPA) — บันทึกการเข้าถึงเพื่อการตรวจสอบ</p>`;
   };
 
   // ── CSV ──
