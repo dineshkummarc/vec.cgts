@@ -1855,7 +1855,7 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
             <div key={g} className="vcenter between" style={{gap:10,marginTop:8,padding:'8px 12px',background:'var(--info-soft, var(--surface-2))',border:'1px solid var(--line)',borderRadius:8,fontSize:13,flexWrap:'wrap'}}>
               <span className="vcenter" style={{gap:6}}><Icon name="users" style={{width:14,height:14,color:'var(--maroon)'}}/>
                 กลุ่มของท่าน (<b>{g}</b>) เป็นกลุ่มร่วมดำเนินการ — มอบหมายนิติกรและรายงานผลจากsubjectของกลุ่มท่านเอง</span>
-              {k ? <button className="btn btn-primary btn-sm" onClick={()=>onOpenCase && onOpenCase(k.id)}>เปิดsubjectของกลุ่ม ({k.id})</button>
+              {k ? <button className="btn btn-primary btn-sm" onClick={()=>onOpenCase && onOpenCase(k.id)}>เClose subjectของกลุ่ม ({k.id})</button>
                  : <button className="btn btn-primary btn-sm" disabled={splitBusy} onClick={()=>doCoSplit(g)}>{splitBusy ? 'กำลังสร้าง…' : 'แยกเป็นsubjectของกลุ่ม'}</button>}
             </div>); })}
           <div className="vcenter" style={{gap:8,marginTop:16,flexWrap:"wrap"}}>
