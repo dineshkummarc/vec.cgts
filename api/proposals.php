@@ -281,7 +281,7 @@ if ($method === 'PATCH') {
 
         $db->prepare("INSERT INTO case_events (case_id, title, actor, moment, detail, ev_status, icon, sort_order) VALUES (?,?,?,?,?,?,?,?)")
            ->execute([
-               $prop['case_id'], 'มอบหมายผู้รับผิดชอบ', 'ผอ.กลุ่มนิติการ',
+               $prop['case_id'], 'มอบหมายผู้รับผิดชอบ', 'ผอ.Legal Affairs Group',
                date('j') . ' ' . ['','ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'][(int)date('n')] . ' ' . $thYear,
                "อนุมัติมอบหมาย {$oname} (เสนอโดยหัวหน้าธุรการ)" . ($reviewNote ? " · {$reviewNote}" : ''),
                'done', 'gavel', $ord,
