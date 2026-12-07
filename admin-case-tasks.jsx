@@ -2,7 +2,7 @@
    admin-case-tasks.jsx — ระบบงานย่อย 5 ขั้นตอนของสำนวน
    ============================================================ */
 
-const TASK_NAMES = ['รับเรื่อง','ตรวจสอบเอกสาร','ทำหนังสือ/จัดทำสำนวน','เสนอผู้บังคับบัญชา','ออกคำสั่ง/แจ้งผล'];
+const TASK_NAMES = ['รับsubject','ตรวจสอบเอกสาร','ทำหนังสือ/จัดทำสำนวน','เสนอผู้บังคับบัญชา','ออกคำสั่ง/แจ้งผล'];
 
 const TASK_STATUS_LABEL = { pending:'รอดำเนินการ', in_progress:'กำลังดำเนินการ', done:'เสร็จสิ้น' };
 const TASK_STATUS_COLOR = { pending:'var(--ink-3)', in_progress:'var(--accent)', done:'var(--ok)' };
@@ -37,7 +37,7 @@ function InitTasksModal({ caseId, officers, onDone, onClose }) {
           <p className="sm muted" style={{margin:0}}>ระบบจะสร้างรายการงาน 5 ขั้นตอนสำหรับสำนวนนี้ และมอบหมายงานที่ 1 ให้ผู้รับผิดชอบที่เลือก</p>
           {err && <div className="notice notice-err"><Icon name="alert"/><div>{err}</div></div>}
           <div className="field">
-            <label>ผู้รับผิดชอบงานที่ 1 (รับเรื่อง)</label>
+            <label>ผู้รับผิดชอบงานที่ 1 (รับsubject)</label>
             <select className="input" value={oid} onChange={e=>setOid(e.target.value)}>
               {officers.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}
             </select>
