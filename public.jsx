@@ -336,7 +336,7 @@ function ComplaintForm({ go }) {
   });
   const [ticket, setTicket] = useState("");
   const set = (k,v) => setData(d=>({...d,[k]:v}));
-  const steps = ["วิธียื่น & ข้อมูลผู้ร้อง","รายละเอียดsubject","ยินยอม PDPA","ทบทวนและยืนยัน"];
+  const steps = ["Submission Method & Applicant Information","รายละเอียดsubject","ยินยอม PDPA","ทบทวนและยืนยัน"];
 
   const canNext = () => {
     if(step===0) return !!(data.identity && data.type &&
