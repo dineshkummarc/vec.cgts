@@ -687,7 +687,7 @@ function TrackStatus({ go, preset }) {
     <div className="container fade-in" style={{maxWidth:760,padding:"40px 28px 80px"}}>
       <button className="btn btn-ghost btn-sm" onClick={()=>go("home")} style={{marginBottom:14}}><Icon name="chevL" style={{width:16,height:16}}/> กลับHome</button>
       <h1 style={{fontSize:26}}>Track statussubject</h1>
-      <p className="muted" style={{marginTop:6,marginBottom:24}}>กรอกรหัสติดตามและอีเมลที่ใช้ยื่นsubjectเพื่อดูสถานะ (เพื่อความปลอดภัย ระบบจะแสดงเฉพาะสถานะย่อ ไม่เปิดเผยข้อมูลส่วนบุคคล)</p>
+      <p className="muted" style={{marginTop:6,marginBottom:24}}>Enter your tracking code and the email address used for your submission to view the status. (For security reasons, the system will display only a summary status and will not reveal any personal information.)</p>
 
       <div className="card card-pad">
         <div className="grid" style={{gridTemplateColumns:"1.2fr 1fr auto",gap:12,alignItems:"flex-end"}}>
