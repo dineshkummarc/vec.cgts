@@ -321,7 +321,7 @@ function DsigPersonalCard() {
     setBusy(false);
   };
   const submit = () => {
-    if (!password) { setErr('กรุณากรอกรหัสผ่านเข้าระบบ'); return; }
+    if (!password) { setErr('กรุณากรอกpasswordเข้าระบบ'); return; }
     if (mode === 'upload') {
       const f = fileRef.current?.files?.[0];
       if (!f) { setErr('กรุณาเลือกไฟล์ .p12 หรือ .pfx'); return; }
@@ -329,8 +329,8 @@ function DsigPersonalCard() {
       fd.append('action', 'personal_upload'); fd.append('file', f); fd.append('cert_password', certPass); fd.append('password', password);
       run(() => api.dsigUpload(fd));
     } else if (mode === 'test') {
-      if (certPass.length < 6) { setErr('รหัสผ่านของใบรับรองต้องยาวอย่างน้อย 6 ตัวอักษร'); return; }
-      if (certPass !== certPass2) { setErr('รหัสผ่านของใบรับรองไม่ตรงกัน'); return; }
+      if (certPass.length < 6) { setErr('passwordของใบรับรองต้องยาวอย่างน้อย 6 ตัวอักษร'); return; }
+      if (certPass !== certPass2) { setErr('passwordของใบรับรองไม่ตรงกัน'); return; }
       run(() => api.dsigAction({ action: 'personal_test', cert_password: certPass, password }));
     } else if (mode === 'delete') {
       run(() => api.dsigAction({ action: 'personal_delete', password }));
@@ -347,23 +347,23 @@ function DsigPersonalCard() {
           {st.personal && <button type="button" className="btn btn-ghost btn-sm" onClick={()=>setMode('delete')}>ลบ</button>}
         </div>}
       </div>
-      <div className="tiny muted">ใช้ลงลายมือชื่อดิจิทัลในไฟล์ PDF (ตรวจได้ใน Adobe Acrobat Reader) — ไฟล์ใบรับรองเก็บแบบเข้ารหัส ไม่เก็บรหัสผ่านของไฟล์ ท่านต้องกรอกทุกครั้งที่ลงนาม</div>
+      <div className="tiny muted">ใช้ลงลายมือชื่อดิจิทัลในไฟล์ PDF (ตรวจได้ใน Adobe Acrobat Reader) — ไฟล์ใบรับรองเก็บแบบเข้ารหัส ไม่เก็บpasswordของไฟล์ ท่านต้องกรอกทุกครั้งที่ลงนาม</div>
       {err && <div className="notice notice-err"><Icon name="alert"/><div>{err}</div></div>}
       {!st ? <Skel h={50}/> : st.personal ? <DsigCertSummary info={st.personal}/> : !mode && <div className="sm muted">ยังไม่มีใบรับรอง</div>}
       {mode && (
         <div style={{border:'1px dashed var(--line)',borderRadius:10,padding:12,display:'flex',flexDirection:'column',gap:8}}>
           {mode === 'upload' && <>
             <input ref={fileRef} type="file" accept=".p12,.pfx,application/x-pkcs12"/>
-            <input className="input" type="password" placeholder="รหัสผ่านของไฟล์ใบรับรอง" value={certPass} onChange={e=>setCertPass(e.target.value)} autoComplete="off"/>
+            <input className="input" type="password" placeholder="passwordของไฟล์ใบรับรอง" value={certPass} onChange={e=>setCertPass(e.target.value)} autoComplete="off"/>
             <span className="hint">ใบรับรองจากผู้ให้บริการออกใบรับรอง (CA) — ไฟล์ที่ export ด้วยการเข้ารหัสแบบเก่า (RC2/3DES) ต้อง export ใหม่ด้วย AES-256</span>
           </>}
           {mode === 'test' && <>
             <div className="notice notice-warn"><Icon name="alert"/><div className="sm">ใบรับรองทดสอบแบบ self-signed ใช้ศึกษาแนวทางเท่านั้น — โปรแกรมอ่าน PDF จะแสดงว่า "ไม่รู้จักผู้ลงนาม" และไม่ใช่ลายมือชื่ออิเล็กทรอนิกส์ที่เชื่อถือได้</div></div>
-            <input className="input" type="password" placeholder="ตั้งรหัสผ่านของใบรับรอง (อย่างน้อย 6 ตัว)" value={certPass} onChange={e=>setCertPass(e.target.value)} autoComplete="new-password"/>
-            <input className="input" type="password" placeholder="ยืนยันรหัสผ่านของใบรับรอง" value={certPass2} onChange={e=>setCertPass2(e.target.value)} autoComplete="new-password"/>
+            <input className="input" type="password" placeholder="ตั้งpasswordของใบรับรอง (อย่างน้อย 6 ตัว)" value={certPass} onChange={e=>setCertPass(e.target.value)} autoComplete="new-password"/>
+            <input className="input" type="password" placeholder="ยืนยันpasswordของใบรับรอง" value={certPass2} onChange={e=>setCertPass2(e.target.value)} autoComplete="new-password"/>
           </>}
           {mode === 'delete' && <div className="sm">ลบใบรับรองดิจิทัลของท่านออกจากระบบ (ไฟล์ที่ลงนามไปแล้วไม่ได้รับผลกระทบ)</div>}
-          <input className="input" type="password" placeholder="รหัสผ่านเข้าระบบ (ยืนยันตัวตน)" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password"
+          <input className="input" type="password" placeholder="passwordเข้าระบบ (ยืนยันตัวตน)" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password"
             onKeyDown={e=>{ if (e.key === 'Enter') submit(); }}/>
           <div className="vcenter" style={{gap:6,justifyContent:'flex-end'}}>
             <button type="button" className="btn btn-ghost btn-sm" onClick={reset} disabled={busy}>ยกเลิก</button>
@@ -444,8 +444,8 @@ function DigitalSignSettingsPage() {
           <div style={{border:'1px dashed var(--line)',borderRadius:10,padding:12,display:'flex',flexDirection:'column',gap:8}}>
             {orgMode === 'upload' ? <>
               <input ref={fileRef} type="file" accept=".p12,.pfx,application/x-pkcs12"/>
-              <input className="input" type="password" placeholder="รหัสผ่านของไฟล์ใบรับรอง" value={certPass} onChange={e=>setCertPass(e.target.value)} autoComplete="off"/>
-              <span className="hint">ระบบเก็บทั้งไฟล์และรหัสผ่านแบบเข้ารหัส เพื่อให้ลงนามในนามหน่วยงานได้โดยไม่ต้องกรอกรหัสผ่านทุกครั้ง</span>
+              <input className="input" type="password" placeholder="passwordของไฟล์ใบรับรอง" value={certPass} onChange={e=>setCertPass(e.target.value)} autoComplete="off"/>
+              <span className="hint">ระบบเก็บทั้งไฟล์และpasswordแบบเข้ารหัส เพื่อให้ลงนามในนามหน่วยงานได้โดยไม่ต้องกรอกpasswordทุกครั้ง</span>
             </> : <>
               <div className="notice notice-warn"><Icon name="alert"/><div className="sm">ใบรับรองทดสอบใช้ศึกษาแนวทางเท่านั้น — ใช้งานจริงควรขอใบรับรองจากผู้ให้บริการออกใบรับรอง (CA)</div></div>
               <input className="input" placeholder="ชื่อบนใบรับรอง เช่น สำนักนิติการ (ตราประทับทดสอบ)" value={orgName} onChange={e=>setOrgName(e.target.value)} maxLength={60}/>
@@ -567,7 +567,7 @@ function SignatureManagerModal({ onClose }) {
           <button className="icon-btn" onClick={onClose} disabled={busy}><Icon name="x"/></button>
         </div>
         <div className="modal-b" style={{display:'flex',flexDirection:'column',gap:14}}>
-          <div className="notice notice-info"><Icon name="shieldCheck"/><div className="sm">เก็บได้สูงสุด {max} ลายเซ็น · เข้ารหัสก่อนบันทึก · ใช้ได้เฉพาะเจ้าของบัญชี และต้องยืนยันรหัสผ่านทุกครั้งที่ลงนาม</div></div>
+          <div className="notice notice-info"><Icon name="shieldCheck"/><div className="sm">เก็บได้สูงสุด {max} ลายเซ็น · เข้ารหัสก่อนบันทึก · ใช้ได้เฉพาะเจ้าของบัญชี และต้องยืนยันpasswordทุกครั้งที่ลงนาม</div></div>
           {err && <div className="notice notice-err"><Icon name="alert"/><div>{err}</div></div>}
           {!data ? <SkeletonRows rows={2}/> : <>
             <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(170px,1fr))',gap:10}}>
@@ -699,7 +699,7 @@ function SignFileModal({ file, currentUser, onClose, onDone, prior = [], request
         }
         if (!dead) setDocState({ loading: false });
       } catch (e) {
-        if (!dead) setDocState({ loading: false, error: /password|encrypt/i.test(e.message || '') ? 'ไฟล์ PDF นี้มีรหัสผ่าน — กรุณาปลดล็อกก่อนลงนาม' : (e.message || 'เปิดไฟล์ไม่ได้') });
+        if (!dead) setDocState({ loading: false, error: /password|encrypt/i.test(e.message || '') ? 'ไฟล์ PDF นี้มีpassword — กรุณาปลดล็อกก่อนลงนาม' : (e.message || 'เปิดไฟล์ไม่ได้') });
       }
     })();
     return () => { dead = true; };
@@ -779,8 +779,8 @@ function SignFileModal({ file, currentUser, onClose, onDone, prior = [], request
   const submit = async () => {
     setErr('');
     if (!sig) { setErr('กรุณาเลือกลายเซ็น'); return; }
-    if (!password) { setErr('กรุณายืนยันรหัสผ่าน'); return; }
-    if (dsigMode === 'personal' && !certPass) { setErr('กรุณากรอกรหัสผ่านของใบรับรองดิจิทัล'); return; }
+    if (!password) { setErr('กรุณายืนยันpassword'); return; }
+    if (dsigMode === 'personal' && !certPass) { setErr('กรุณากรอกpasswordของใบรับรองดิจิทัล'); return; }
     setBusy(true);
     try {
       localStorage.setItem('cgts_sign_position', position.trim());
@@ -929,7 +929,7 @@ function SignFileModal({ file, currentUser, onClose, onDone, prior = [], request
                     <input type="radio" name="dsig" checked={dsigMode==='org'} onChange={()=>setDsigMode('org')}/>
                     ตราประทับดิจิทัลของหน่วยงาน — {dsig.org.info?.subject_cn}{dsig.org.info?.self_signed ? ' (ทดสอบ)' : ''}</label>}
                 </div>
-                {dsigMode === 'personal' && <input className="input" type="password" style={{marginTop:6}} placeholder="รหัสผ่านของใบรับรอง (.p12)" value={certPass}
+                {dsigMode === 'personal' && <input className="input" type="password" style={{marginTop:6}} placeholder="passwordของใบรับรอง (.p12)" value={certPass}
                   onChange={e=>setCertPass(e.target.value)} autoComplete="off"/>}
                 {dsigMode && <span className="hint">ตรวจลายเซ็นได้ใน Adobe Acrobat Reader · ถ้าไฟล์ต้นทางมีลายเซ็นดิจิทัลอยู่ ลายเซ็นเดิมจะไม่ติดมาในฉบับใหม่ (ฉบับเดิมยังเก็บและตรวจสอบได้)</span>}
               </div>
@@ -937,7 +937,7 @@ function SignFileModal({ file, currentUser, onClose, onDone, prior = [], request
             {isPdf && dsig && dsig.ready !== false && !dsig.personal && !dsig.org?.available &&
               <span className="tiny muted">ลายเซ็นดิจิทัล PAdES: เพิ่มใบรับรองได้ที่ "ลายเซ็นของฉัน" → ใบรับรองดิจิทัลของฉัน</span>}
             <div className="field">
-              <label>ยืนยันรหัสผ่าน <span className="req">*</span></label>
+              <label>ยืนยันpassword <span className="req">*</span></label>
               <input className="input" type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password"
                 onKeyDown={e=>{ if (e.key === 'Enter') submit(); }}/>
             </div>
