@@ -38,13 +38,13 @@ function RoleLabelsPage({ roleLabels, onUpdate }) {
   }
 
   const ROLE_DESC = {
-    officer:          'เจ้าหน้าที่ปฏิบัติงาน รับsubject และดำเนินการสำนวน',
-    dir_legal:        'ผู้อำนวยการLegal Affairs Group กำกับดูแลงานสอบสวน',
+    officer:          'เจ้าหน้าที่ปฏิบัติงาน รับเรื่อง และดำเนินการสำนวน',
+    dir_legal:        'ผู้อำนวยการกลุ่มนิติการ กำกับดูแลงานสอบสวน',
     dir_legal2:       'ผู้อำนวยการกลุ่ม (สิทธิ์เท่า dir_legal) — กลุ่มที่ดูแลกำหนดจากหัวหน้ากลุ่ม',
     dir_legal3:       'ผู้อำนวยการกลุ่ม (สิทธิ์เท่า dir_legal) — กลุ่มที่ดูแลกำหนดจากหัวหน้ากลุ่ม',
     dir_admin:        'ผู้อำนวยการ' + officeName() + ' ติดตามภาพรวมสำนัก',
-    secretary:        'เลขาธิการ Vocational Education Commission',
-    deputy_secretary: 'รองเลขาธิการ Vocational Education Commission',
+    secretary:        'เลขาธิการ สอศ.',
+    deputy_secretary: 'รองเลขาธิการ สอศ.',
     admin:            'ผู้ดูแลระบบ มีสิทธิ์เต็มในทุกส่วนของระบบ',
   };
 
@@ -329,14 +329,14 @@ function SystemSettingsPage({ tab: fixedTab }) {
         {tab === 'security' && <>
         <h3 style={{fontSize:15,marginBottom:16}}>การลงชื่อเข้าใช้</h3>
         <div className="field">
-          <label>จำนวนอุปกรณ์สูงสุดที่ลงชื่อเข้าใช้พร้อมกันได้ (to ผู้ใช้)</label>
+          <label>จำนวนอุปกรณ์สูงสุดที่ลงชื่อเข้าใช้พร้อมกันได้ (ต่อผู้ใช้)</label>
           <div className="vcenter" style={{gap:8}}>
             <input className="input" style={{width:90,fontWeight:600}} type="number" min="1" max="20"
               value={maxSess} onChange={e=>setMaxSess(e.target.value.replace(/\D/g,'').slice(0,2))}/>
             <span className="faint sm">อุปกรณ์ (1–20, ค่าเริ่มต้น 3)</span>
           </div>
           <div className="faint tiny" style={{marginTop:4}}>
-            ผู้ใช้กำหนดจำนวนของตัวเองให้น้อยกว่านี้ได้ที่เมนู "ความปลอดภัยบัญชี" · เมื่อLog inเกินจำนวน อุปกรณ์ที่ไม่ได้ใช้งานนานที่สุดจะถูกออกจากระบบ · การลดค่านี้มีผลกับเซสชันที่ใช้งานอยู่ทันที
+            ผู้ใช้กำหนดจำนวนของตัวเองให้น้อยกว่านี้ได้ที่เมนู "ความปลอดภัยบัญชี" · เมื่อเข้าสู่ระบบเกินจำนวน อุปกรณ์ที่ไม่ได้ใช้งานนานที่สุดจะถูกออกจากระบบ · การลดค่านี้มีผลกับเซสชันที่ใช้งานอยู่ทันที
           </div>
         </div>
         <div className="faint tiny" style={{marginTop:4}}>
@@ -346,14 +346,14 @@ function SystemSettingsPage({ tab: fixedTab }) {
         {tab === 'upload' && <>
         <h3 style={{fontSize:15,marginBottom:16}}>ไฟล์อัปโหลด</h3>
         <div className="field">
-          <label>ขนาดไฟล์อัปโหลดสูงสุด (to ไฟล์)</label>
+          <label>ขนาดไฟล์อัปโหลดสูงสุด (ต่อไฟล์)</label>
           <div className="vcenter" style={{gap:8}}>
             <input className="input" style={{width:90,fontWeight:600}} type="number" min="1" max="500"
               value={maxUp} onChange={e=>setMaxUp(e.target.value.replace(/\D/g,'').slice(0,3))}/>
             <span className="faint sm">MB (1–500, ค่าเริ่มต้น 20)</span>
           </div>
           <div className="faint tiny" style={{marginTop:4}}>
-            ใช้กับไฟล์แนบsubjectร้องเรียน เอกสารในสำนวน และไฟล์ที่ประชาชนแนบผ่านหน้ายื่นsubject
+            ใช้กับไฟล์แนบเรื่องร้องเรียน เอกสารในสำนวน และไฟล์ที่ประชาชนแนบผ่านหน้ายื่นเรื่อง
             {settings.upload_limits && <> · เซิร์ฟเวอร์ (PHP) รับได้สูงสุด <b>{settings.upload_limits.server_cap_label}</b> — มีผลจริง <b>{settings.upload_limits.effective_label}</b></>}
           </div>
           {settings.upload_limits && settings.upload_limits.server_cap_bytes > 0 && Number(maxUp) * 1048576 > settings.upload_limits.server_cap_bytes && (
@@ -376,13 +376,13 @@ function SystemSettingsPage({ tab: fixedTab }) {
           <div className="faint tiny" style={{marginTop:4}}>ใช้ตัวอักษรภาษาอังกฤษหรือตัวเลข ไม่มีขีด (-) จะเพิ่มให้อัตโนมัติ</div>
         </div>
         <div className="field">
-          <label>เลขลำดับNext <span className="faint" style={{fontWeight:400}}>(ปล่อยว่าง = to จากเลขล่าสุดอัตโนมัติ)</span></label>
+          <label>เลขลำดับถัดไป <span className="faint" style={{fontWeight:400}}>(ปล่อยว่าง = ต่อจากเลขล่าสุดอัตโนมัติ)</span></label>
           <div className="vcenter" style={{gap:8}}>
             <input className="input" style={{width:120,fontFamily:'monospace',fontWeight:600}} type="number" min="1"
               value={nextSeq} placeholder="อัตโนมัติ"
               onChange={e=>setNextSeq(e.target.value.replace(/\D/g,''))}
             />
-            {preview && <span className="faint sm">รหัสNext: <b style={{fontFamily:'monospace',color:'var(--maroon)'}}>{preview}</b></span>}
+            {preview && <span className="faint sm">รหัสถัดไป: <b style={{fontFamily:'monospace',color:'var(--maroon)'}}>{preview}</b></span>}
           </div>
           <div className="faint tiny" style={{marginTop:4}}>ใช้ครั้งเดียว — หลังออกเลขแล้วจะกลับเป็นอัตโนมัติ</div>
         </div>
@@ -444,15 +444,15 @@ function TestDataPage({ cases = [], onChanged }) {
       setDelPw('');
       const failed = r.failed || [];
       if (failed.length) {
-        setDelErr(`✓ passwordถูกต้อง · ลบสำเร็จ ${r.deleted.length} · ลบไม่ได้ ${failed.length} subject: ` + failed.map(f=>`${f.id} (${f.error})`).join(', '));
+        setDelErr(`✓ รหัสผ่านถูกต้อง · ลบสำเร็จ ${r.deleted.length} · ลบไม่ได้ ${failed.length} เรื่อง: ` + failed.map(f=>`${f.id} (${f.error})`).join(', '));
       } else {
         setConfirmDel(false);
-        flash(`✓ passwordถูกต้อง · ลบสำเร็จ ${r.deleted.length} subject` + (r.not_found.length ? ` · ไม่พบ ${r.not_found.length} subject (${r.not_found.join(', ')})` : ''));
+        flash(`✓ รหัสผ่านถูกต้อง · ลบสำเร็จ ${r.deleted.length} เรื่อง` + (r.not_found.length ? ` · ไม่พบ ${r.not_found.length} เรื่อง (${r.not_found.join(', ')})` : ''));
       }
       if (onChanged) onChanged(); load();
     } catch(e) {
       // แสดงในกล่องยืนยัน (ไม่ปิดกล่อง ไม่ล้างการเลือก — ข้อมูลยังไม่ถูกลบ)
-      setDelErr(/password/.test(e.message) ? '✗ password admin ไม่ถูกต้อง — ยังไม่ได้ลบข้อมูลใด ๆ' : ('ยังไม่ได้ลบข้อมูล: ' + e.message));
+      setDelErr(/รหัสผ่าน/.test(e.message) ? '✗ รหัสผ่าน admin ไม่ถูกต้อง — ยังไม่ได้ลบข้อมูลใด ๆ' : ('ยังไม่ได้ลบข้อมูล: ' + e.message));
     }
     setDelBusy(false);
   };
@@ -461,7 +461,7 @@ function TestDataPage({ cases = [], onChanged }) {
     setMainBusy(true); setErr('');
     try {
       const r = await api.testDataAction({ action:'reset_main_seq', next_seq: parseInt(mainNext,10), password: mainPw });
-      flash(`ตั้งเลขทะเบียนหลักNext: ${r.next_id}`);
+      flash(`ตั้งเลขทะเบียนหลักถัดไป: ${r.next_id}`);
       setMainNext(''); setMainPw(''); load();
     } catch(e) { setErr(e.message); }
     setMainBusy(false);
@@ -481,20 +481,20 @@ function TestDataPage({ cases = [], onChanged }) {
 
   return (
     <div className="fade-in">
-      <PageHead title="จัดการข้อมูลทดสอบ" sub="ลบsubjectทดสอบ + รีเซ็ตเลขทะเบียน — สำหรับผู้ดูแลระบบเท่านั้น"/>
+      <PageHead title="จัดการข้อมูลทดสอบ" sub="ลบเรื่องทดสอบ + รีเซ็ตเลขทะเบียน — สำหรับผู้ดูแลระบบเท่านั้น"/>
 
       {msg && <div className="notice notice-ok" style={{marginBottom:14}}><Icon name="checkCircle"/><div>{msg}</div></div>}
       {err && <div className="notice notice-danger" style={{marginBottom:14}}><Icon name="alert"/><div>{err}</div></div>}
 
       <div className="card card-pad" style={{marginBottom:18,borderLeft:'3px solid var(--danger)'}}>
-        <h3 style={{fontSize:15,marginBottom:6,color:'var(--danger)'}}><Icon name="alert" style={{width:16,height:16}}/> ลบsubjectทดสอบ (หลายsubjectพร้อมกัน)</h3>
-        <div className="notice notice-danger" style={{marginBottom:12}}><Icon name="alert"/><div>การดำเนินการนี้<b>มีความเสี่ยงสูงและไม่สามารถBackได้</b> — จะลบสำนวน ไฟล์ ไทม์ไลน์ การเกษียน การแจ้งเตือน และเลขรับกลุ่มที่เกี่ยวข้องทั้งหมด</div></div>
-        <input className="input" value={q} onChange={e=>setQ(e.target.value)} placeholder="ค้นหา รหัส / ชื่อsubject…" style={{maxWidth:340,marginBottom:10}}/>
+        <h3 style={{fontSize:15,marginBottom:6,color:'var(--danger)'}}><Icon name="alert" style={{width:16,height:16}}/> ลบเรื่องทดสอบ (หลายเรื่องพร้อมกัน)</h3>
+        <div className="notice notice-danger" style={{marginBottom:12}}><Icon name="alert"/><div>การดำเนินการนี้<b>มีความเสี่ยงสูงและไม่สามารถย้อนกลับได้</b> — จะลบสำนวน ไฟล์ ไทม์ไลน์ การเกษียน การแจ้งเตือน และเลขรับกลุ่มที่เกี่ยวข้องทั้งหมด</div></div>
+        <input className="input" value={q} onChange={e=>setQ(e.target.value)} placeholder="ค้นหา รหัส / ชื่อเรื่อง…" style={{maxWidth:340,marginBottom:10}}/>
         <div className="table-wrap" style={{maxHeight:360,overflowY:'auto',border:'1px solid var(--line)',borderRadius:8}}>
           <table className="tbl">
             <thead><tr>
               <th style={{width:40,textAlign:'center'}}><input type="checkbox" checked={allVisibleSelected} onChange={toggleAll}/></th>
-              <th>เลขทะเบียน</th><th>ชื่อsubject</th><th>สถานะล่าสุด</th>
+              <th>เลขทะเบียน</th><th>ชื่อเรื่อง</th><th>สถานะล่าสุด</th>
             </tr></thead>
             <tbody>
               {rows.map(c => (
@@ -505,23 +505,23 @@ function TestDataPage({ cases = [], onChanged }) {
                   <td><StatusBadge s={c.status}/></td>
                 </tr>
               ))}
-              {rows.length===0 && <tr><td colSpan={4} className="faint sm" style={{textAlign:'center',padding:'14px'}}>ไม่พบsubject</td></tr>}
+              {rows.length===0 && <tr><td colSpan={4} className="faint sm" style={{textAlign:'center',padding:'14px'}}>ไม่พบเรื่อง</td></tr>}
             </tbody>
           </table>
         </div>
-        <div className="faint tiny" style={{marginTop:6}}>เลือก {idList.length} จาก {cases.length} subject</div>
+        <div className="faint tiny" style={{marginTop:6}}>เลือก {idList.length} จาก {cases.length} เรื่อง</div>
         {!confirmDel
           ? <button className="btn btn-outline" style={{marginTop:12,color:'var(--danger)',borderColor:'var(--danger)'}} disabled={idList.length===0} onClick={()=>{setConfirmDel(true);setDelErr('');}}>
-              <Icon name="x" style={{width:15,height:15}}/> ดำเนินการลบ {idList.length||''} subject
+              <Icon name="x" style={{width:15,height:15}}/> ดำเนินการลบ {idList.length||''} เรื่อง
             </button>
           : <div style={{marginTop:12,padding:'14px 16px',background:'var(--danger-bg,#fef2f2)',borderRadius:8}}>
-              <div style={{fontWeight:600,marginBottom:8,color:'var(--danger)'}}>ยืนยันการลบถาวร {idList.length} subject</div>
+              <div style={{fontWeight:600,marginBottom:8,color:'var(--danger)'}}>ยืนยันการลบถาวร {idList.length} เรื่อง</div>
               {/* รายการที่จะถูกลบ — แสดงให้เห็นชัดโดยไม่ขึ้นกับช่องค้นหา */}
               <div style={{maxHeight:120,overflowY:'auto',background:'var(--surface)',borderRadius:6,padding:'8px 10px',marginBottom:10,fontSize:12,fontFamily:'monospace',lineHeight:1.8}}>
                 {idList.map(id => <span key={id} style={{display:'inline-block',marginRight:8}}>{id}</span>)}
               </div>
-              <label style={{fontSize:13,fontWeight:600,display:'block',marginBottom:4}}>กรอกpassword admin เพื่อยืนยัน</label>
-              <input className="input" type="password" value={delPw} onChange={e=>{setDelPw(e.target.value);setDelErr('');}} placeholder="password admin" style={{maxWidth:280}} autoFocus/>
+              <label style={{fontSize:13,fontWeight:600,display:'block',marginBottom:4}}>กรอกรหัสผ่าน admin เพื่อยืนยัน</label>
+              <input className="input" type="password" value={delPw} onChange={e=>{setDelPw(e.target.value);setDelErr('');}} placeholder="รหัสผ่าน admin" style={{maxWidth:280}} autoFocus/>
               {delErr && <div className="tiny" style={{color:'var(--danger)',fontWeight:600,marginTop:6}}>{delErr}</div>}
               <div className="vcenter" style={{gap:8,marginTop:10}}>
                 <button className="btn btn-ghost" onClick={()=>{setConfirmDel(false);setDelPw('');setDelErr('');}} disabled={delBusy}>ยกเลิก</button>
@@ -532,10 +532,10 @@ function TestDataPage({ cases = [], onChanged }) {
 
       <div className="card card-pad" style={{marginBottom:18}}>
         <h3 style={{fontSize:15,marginBottom:10}}>เลขทะเบียนหนังสือหลัก (ระบบ)</h3>
-        <div className="faint sm" style={{marginBottom:10}}>รูปแบบ {info.main.prefix}XXXX · เลขล่าสุดในระบบ: <b className="tnum">{String(info.main.max_seq).padStart(4,'0')}</b>{info.main.next_override ? ` · ตั้งเลขNextไว้: ${String(info.main.next_override).padStart(4,'0')}` : ''}</div>
+        <div className="faint sm" style={{marginBottom:10}}>รูปแบบ {info.main.prefix}XXXX · เลขล่าสุดในระบบ: <b className="tnum">{String(info.main.max_seq).padStart(4,'0')}</b>{info.main.next_override ? ` · ตั้งเลขถัดไปไว้: ${String(info.main.next_override).padStart(4,'0')}` : ''}</div>
         <div className="vcenter" style={{gap:8,flexWrap:'wrap'}}>
-          <input className="input" type="number" min="1" value={mainNext} onChange={e=>setMainNext(e.target.value)} placeholder="เลขNext" style={{width:120}}/>
-          <input className="input" type="password" value={mainPw} onChange={e=>setMainPw(e.target.value)} placeholder="password admin" style={{width:200}}/>
+          <input className="input" type="number" min="1" value={mainNext} onChange={e=>setMainNext(e.target.value)} placeholder="เลขถัดไป" style={{width:120}}/>
+          <input className="input" type="password" value={mainPw} onChange={e=>setMainPw(e.target.value)} placeholder="รหัสผ่าน admin" style={{width:200}}/>
           <button className="btn btn-primary" disabled={mainBusy || !mainNext || !mainPw} onClick={saveMainSeq}>{mainBusy?'กำลังบันทึก…':'บันทึก'}</button>
         </div>
         <div className="faint tiny" style={{marginTop:6}}>ต้องมากกว่าเลขล่าสุดที่มีอยู่ ({String(info.main.max_seq).padStart(4,'0')}) เพื่อป้องกันเลขซ้ำ</div>
@@ -550,17 +550,17 @@ function TestDataPage({ cases = [], onChanged }) {
                 <div key={g.id} className="between" style={{gap:12,flexWrap:'wrap',padding:'10px 0',borderBottom:'1px solid var(--line)'}}>
                   <div style={{minWidth:200}}>
                     <div style={{fontWeight:600}}>{g.name}</div>
-                    <div className="faint tiny">{g.recv_prefix || '(ยังไม่ตั้ง prefix)'} · เลขล่าสุด {String(g.max_seq).padStart(5,'0')}{g.next_override ? ` · ตั้งNext ${String(g.next_override).padStart(5,'0')}` : ''}</div>
+                    <div className="faint tiny">{g.recv_prefix || '(ยังไม่ตั้ง prefix)'} · เลขล่าสุด {String(g.max_seq).padStart(5,'0')}{g.next_override ? ` · ตั้งถัดไป ${String(g.next_override).padStart(5,'0')}` : ''}</div>
                   </div>
                   <div className="vcenter" style={{gap:8}}>
-                    <input className="input" type="number" min="1" value={grpNext[g.id]||''} onChange={e=>setGrpNext(s=>({...s,[g.id]:e.target.value}))} placeholder="เลขNext" style={{width:110}}/>
+                    <input className="input" type="number" min="1" value={grpNext[g.id]||''} onChange={e=>setGrpNext(s=>({...s,[g.id]:e.target.value}))} placeholder="เลขถัดไป" style={{width:110}}/>
                     <button className="btn btn-outline btn-sm" disabled={grpBusy===g.id || !grpNext[g.id] || !grpPw} onClick={()=>saveGroupSeq(g.id)}>{grpBusy===g.id?'…':'บันทึก'}</button>
                   </div>
                 </div>
               ))}
               <div className="vcenter" style={{gap:8,marginTop:6}}>
                 <Icon name="lock" style={{width:15,height:15,color:'var(--ink-3)'}}/>
-                <input className="input" type="password" value={grpPw} onChange={e=>setGrpPw(e.target.value)} placeholder="password admin (ใช้กับการบันทึกเลขกลุ่ม)" style={{maxWidth:320}}/>
+                <input className="input" type="password" value={grpPw} onChange={e=>setGrpPw(e.target.value)} placeholder="รหัสผ่าน admin (ใช้กับการบันทึกเลขกลุ่ม)" style={{maxWidth:320}}/>
               </div>
             </div>}
       </div>
@@ -570,7 +570,7 @@ function TestDataPage({ cases = [], onChanged }) {
 
 /* ============================================================
    BackupPage — สำรองข้อมูลสำนวนเป็นไฟล์ .zip ตามช่วงเวลา
-   admin / dir_admin: คดี + subjectธุรการทั่วไป ; head_secretary: เฉพาะธุรการทั่วไป
+   admin / dir_admin: คดี + เรื่องธุรการทั่วไป ; head_secretary: เฉพาะธุรการทั่วไป
    ============================================================ */
 function BackupPage({ currentUser, onChanged }) {
   const role = currentUser?.role;
@@ -599,17 +599,17 @@ function BackupPage({ currentUser, onChanged }) {
   const loadLog = () => api.getBackupLog().then(setLog).catch(() => setLog([]));
   React.useEffect(() => { loadLog(); }, []);
 
-  const SCOPE_LABEL = { both:'ทั้งหมด', legal:'เฉพาะคดี', general:'subjectธุรการทั่วไป' };
+  const SCOPE_LABEL = { both:'ทั้งหมด', legal:'เฉพาะคดี', general:'เรื่องธุรการทั่วไป' };
   const fmtSize = (b) => { b = +b||0; return b >= 1048576 ? (b/1048576).toFixed(1)+' MB' : Math.round(b/1024)+' KB'; };
   const fmtWhen = (s) => { const d = new Date((s||'').replace(' ','T')); return isNaN(d) ? (s||'') : d.toLocaleString('th-TH', {dateStyle:'medium', timeStyle:'short'}); };
 
   const scopeOptions = canAll
     ? [
-        { v:'both',    l:'ทั้งหมด',              d:'ทั้งคดีและsubjectธุรการทั่วไป' },
-        { v:'legal',   l:'เฉพาะคดี',            d:'subjectที่มอบหมายกลุ่มงานนิติการ' },
-        { v:'general', l:'เฉพาะsubjectธุรการทั่วไป', d:'subjectที่มอบหมายกลุ่มบริหารงานทั่วไป' },
+        { v:'both',    l:'ทั้งหมด',              d:'ทั้งคดีและเรื่องธุรการทั่วไป' },
+        { v:'legal',   l:'เฉพาะคดี',            d:'เรื่องที่มอบหมายกลุ่มงานนิติการ' },
+        { v:'general', l:'เฉพาะเรื่องธุรการทั่วไป', d:'เรื่องที่มอบหมายกลุ่มบริหารงานทั่วไป' },
       ]
-    : [{ v:'general', l:'subjectธุรการทั่วไป', d:'subjectที่มอบหมายกลุ่มบริหารงานทั่วไป' }];
+    : [{ v:'general', l:'เรื่องธุรการทั่วไป', d:'เรื่องที่มอบหมายกลุ่มบริหารงานทั่วไป' }];
 
   const doBackup = async () => {
     setErr(''); setMsg('');
@@ -631,7 +631,7 @@ function BackupPage({ currentUser, onChanged }) {
       a.download = `backup_${scope}_${from}_${to}.zip`;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-      setMsg(`ดาวน์โหลดไฟล์สำรองเรียบร้อย — ${count} subject`);
+      setMsg(`ดาวน์โหลดไฟล์สำรองเรียบร้อย — ${count} เรื่อง`);
       loadLog();
     } catch(e) { setErr(e.message); }
     setBusy(false);
@@ -652,8 +652,8 @@ function BackupPage({ currentUser, onChanged }) {
 
   return (
     <div className="fade-in">
-      <PageHead title="สำรองข้อมูล" sub="ส่งออกสำนวนตามช่วงเวลาเป็นไฟล์ .zip (แยกโฟลเดอร์รายsubject)"
-        info={<>ไฟล์ .zip จะแยกเป็นโฟลเดอร์ย่อยตามเลขที่สำนวน แต่ละโฟลเดอร์มี <b>case.json</b> (รายละเอียดsubject + ไฟล์)
+      <PageHead title="สำรองข้อมูล" sub="ส่งออกสำนวนตามช่วงเวลาเป็นไฟล์ .zip (แยกโฟลเดอร์รายเรื่อง)"
+        info={<>ไฟล์ .zip จะแยกเป็นโฟลเดอร์ย่อยตามเลขที่สำนวน แต่ละโฟลเดอร์มี <b>case.json</b> (รายละเอียดเรื่อง + ไฟล์)
           และโฟลเดอร์ <b>files/</b> เก็บไฟล์แนบทั้งหมด</>}/>
 
       {msg && <div className="notice notice-ok" style={{marginBottom:14}}><Icon name="checkCircle"/><div>{msg}</div></div>}
@@ -699,9 +699,9 @@ function BackupPage({ currentUser, onChanged }) {
 
         {rErr && <div className="notice notice-danger" style={{marginBottom:12}}><Icon name="alert"/><div>{rErr}</div></div>}
         {rResult && <div className="notice notice-ok" style={{marginBottom:12}}><Icon name="checkCircle"/><div>
-          กู้คืนสำเร็จ {rResult.imported.length} subject
-          {rResult.skipped.length > 0 && <> · ข้าม {rResult.skipped.length} subject</>}
-          {rResult.errors.length > 0 && <> · ผิดพลาด {rResult.errors.length} subject</>}
+          กู้คืนสำเร็จ {rResult.imported.length} เรื่อง
+          {rResult.skipped.length > 0 && <> · ข้าม {rResult.skipped.length} เรื่อง</>}
+          {rResult.errors.length > 0 && <> · ผิดพลาด {rResult.errors.length} เรื่อง</>}
           {rResult.skipped.length > 0 && <div className="tiny faint" style={{marginTop:6}}>ข้าม: {rResult.skipped.join(' · ')}</div>}
           {rResult.errors.length > 0 && <div className="tiny" style={{marginTop:6, color:'var(--danger)'}}>{rResult.errors.join(' · ')}</div>}
         </div></div>}
@@ -711,15 +711,15 @@ function BackupPage({ currentUser, onChanged }) {
 
         {canAll && <label className="vcenter" style={{gap:8, marginBottom:14, cursor:'pointer'}}>
           <input type="checkbox" checked={rOver} onChange={e=>setROver(e.target.checked)}/>
-          <span className="sm">เขียนทับsubjectที่มีอยู่แล้ว (ถ้าไม่เลือก จะข้ามsubjectที่ซ้ำ)</span>
+          <span className="sm">เขียนทับเรื่องที่มีอยู่แล้ว (ถ้าไม่เลือก จะข้ามเรื่องที่ซ้ำ)</span>
         </label>}
 
         <div className="notice notice-warn" style={{marginBottom:14}}><Icon name="alert"/><div>
           {rOver
             ? <b>โหมดเขียนทับ:</b>
             : 'ค่าเริ่มต้น:'} {rOver
-              ? ' subjectที่มีเลขซ้ำจะถูกลบและแทนที่ด้วยข้อมูลจากไฟล์สำรอง (ไม่สามารถBackได้)'
-              : ' subjectที่มีเลขซ้ำอยู่แล้วจะถูกข้าม เพิ่มเฉพาะsubjectใหม่'}
+              ? ' เรื่องที่มีเลขซ้ำจะถูกลบและแทนที่ด้วยข้อมูลจากไฟล์สำรอง (ไม่สามารถย้อนกลับได้)'
+              : ' เรื่องที่มีเลขซ้ำอยู่แล้วจะถูกข้าม เพิ่มเฉพาะเรื่องใหม่'}
         </div></div>
 
         {!rConfirm
@@ -750,7 +750,7 @@ function BackupPage({ currentUser, onChanged }) {
                     <th style={{padding:'8px 10px'}}>ผู้สั่งสำรอง</th>
                     <th style={{padding:'8px 10px'}}>ขอบเขต</th>
                     <th style={{padding:'8px 10px'}}>ช่วงข้อมูล</th>
-                    <th style={{padding:'8px 10px', textAlign:'right'}}>จำนวนsubject</th>
+                    <th style={{padding:'8px 10px', textAlign:'right'}}>จำนวนเรื่อง</th>
                     <th style={{padding:'8px 10px', textAlign:'right'}}>ขนาด</th>
                   </tr></thead>
                   <tbody>
