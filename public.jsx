@@ -1,5 +1,5 @@
 /* ============================================================
-   public.jsx — ฝั่งประชาชน: หน้าแรก, แบบฟอร์ม, ติดตามสถานะ
+   public.jsx — For the Public: Home, Forms, Track Status
    ============================================================ */
 
 function ThemeToggle({ theme, setTheme }) {
@@ -226,8 +226,8 @@ function PublicHome({ go }) {
         <img className="crest" src="assets/ovec-logo.svg" alt=""/>
         <div className="container hero-in">
           <span className="eyebrow"><Icon name="shield" style={{width:15,height:15}}/> ช่องทางราชการอย่างเป็นทางการ</span>
-          <h1>แจ้งเรื่องร้องเรียน และร้องทุกข์<br/>ต่อOffice of the Vocational Education Commission</h1>
-          <p>ช่องทางกลางสำหรับประชาชนและบุคลากร ในการแจ้งเรื่องร้องเรียน ร้องทุกข์ และแจ้งเบาะแส โปร่งใส ตรวจสอบได้ และคุ้มครองข้อมูลผู้ร้องตามกฎหมาย</p>
+          <h1>Submitting complaints and grievances<br/>to Office of the Vocational Education Commission</h1>
+          <p>A centralized channel for the public and personnel to submit complaints, grievances, or tips—ensuring transparency, accountability, and legal protection for the identity of the person filing the report.</p>
           <div className="hero-cta">
             <button className="btn btn-primary btn-lg" onClick={()=>go("form")}>
               <Icon name="filePlus"/> ยื่นเรื่องร้องเรียน–ร้องทุกข์
@@ -421,17 +421,17 @@ function Step1({ data, set }) {
     <div className="grid" style={{gap:24}}>
       <div>
         <h3 style={{fontSize:16,marginBottom:4}}>1. เลือกวิธีการยื่นเรื่อง</h3>
-        <p className="muted sm" style={{marginBottom:14}}>ระบุตัวตนเพื่อความน่าเชื่อถือ หรือเลือกไม่ประสงค์ออกนามได้ — ทั้งสองกรณีต้องให้อีเมลสำหรับติดต่อกลับ</p>
+        <p className="muted sm" style={{marginBottom:14}}>ระบุตัวตนเพื่อความน่าเชื่อถือ หรือเลือกไม่ประสงค์ออกนามได้ — ทั้งสองกรณีต้องให้อีเมลสำหรับติดto กลับ</p>
         <div className="choices" style={{gridTemplateColumns:"1fr 1fr"}}>
           <div className={"choice "+(data.identity==="named"?"active":"")} onClick={()=>set("identity","named")}>
             <span className="radio"></span>
             <Icon name="shieldCheck" style={{width:20,height:20,flex:"none",marginTop:1,color:"var(--maroon)"}}/>
-            <div style={{flex:1,minWidth:0}}><div className="ct">ระบุตัวตน</div><div className="cd">ระบุชื่อ–นามสกุล และอีเมลสำหรับติดต่อกลับ</div></div>
+            <div style={{flex:1,minWidth:0}}><div className="ct">ระบุตัวตน</div><div className="cd">ระบุชื่อ–นามสกุล และอีเมลสำหรับติดto กลับ</div></div>
           </div>
           <div className={"choice "+(data.identity==="anon"?"active":"")} onClick={()=>set("identity","anon")}>
             <span className="radio"></span>
             <Icon name="user" style={{width:20,height:20,flex:"none",marginTop:1,color:"var(--maroon)"}}/>
-            <div style={{flex:1,minWidth:0}}><div className="ct">ไม่ประสงค์ออกนาม</div><div className="cd">ไม่เปิดเผยชื่อ ระบุเพียงอีเมลสำหรับติดต่อกลับ</div></div>
+            <div style={{flex:1,minWidth:0}}><div className="ct">ไม่ประสงค์ออกนาม</div><div className="cd">ไม่เปิดเผยชื่อ ระบุเพียงอีเมลสำหรับติดto กลับ</div></div>
           </div>
         </div>
         {data.identity==="named" &&
@@ -452,7 +452,7 @@ function Step1({ data, set }) {
             </div>
             <div className="grid" style={{gridTemplateColumns:"1fr 1fr",gap:14}}>
               <div className="field">
-                <label>อีเมลสำหรับติดต่อกลับ <span className="req">*</span></label>
+                <label>อีเมลสำหรับติดto กลับ <span className="req">*</span></label>
                 <input className="input" type="email" placeholder="you@email.com" value={data.email} onChange={e=>set("email",filterEmail(e.target.value))} />
               </div>
               <div className="field">
@@ -463,9 +463,9 @@ function Step1({ data, set }) {
           </>}
           {data.identity==="anon" &&
             <div className="field">
-              <label>อีเมลสำหรับติดต่อกลับ <span className="req">*</span></label>
+              <label>อีเมลสำหรับติดto กลับ <span className="req">*</span></label>
               <input className="input" type="email" placeholder="you@email.com" value={data.email} onChange={e=>set("email",filterEmail(e.target.value))} />
-              <span className="help">ใช้รับแจ้งสถานะและรับหมายเลขติดตามเรื่อง — จะไม่เปิดเผยต่อผู้ถูกร้อง</span>
+              <span className="help">ใช้รับแจ้งสถานะและรับหมายเลขติดตามเรื่อง — จะไม่เปิดเผยto ผู้ถูกร้อง</span>
             </div>}
         </div>}
       </div>
@@ -543,7 +543,7 @@ function Step2({ data, set, addFiles }) {
             : <>
                 <Icon name="paperclip" style={{width:24,height:24,color:"var(--maroon)",margin:"0 auto 8px"}}/>
                 <div style={{fontWeight:600,fontSize:14}}>คลิกเพื่อแนบไฟล์</div>
-                <div className="help" style={{marginTop:4}}>รองรับ PDF, JPG, PNG, ZIP, DOCX, XLSX · ไม่เกิน {maxUploadLabel()} ต่อไฟล์</div>
+                <div className="help" style={{marginTop:4}}>รองรับ PDF, JPG, PNG, ZIP, DOCX, XLSX · ไม่เกิน {maxUploadLabel()} to ไฟล์</div>
               </>}
         </div>
         {uploadErr && <div className="notice notice-warn" style={{marginTop:8}}><Icon name="alert"/><div>{uploadErr}</div></div>}
@@ -569,7 +569,7 @@ function Step2({ data, set, addFiles }) {
 function Step3({ data, set }) {
   return (
     <div className="grid" style={{gap:18}}>
-      <div className="notice notice-info"><Icon name="shieldCheck"/><div>โปรดอ่านและยินยอมการเก็บรวบรวมข้อมูลส่วนบุคคลก่อนดำเนินการต่อ</div></div>
+      <div className="notice notice-info"><Icon name="shieldCheck"/><div>โปรดอ่านและยินยอมการเก็บรวบรวมข้อมูลส่วนบุคคลก่อนดำเนินการto </div></div>
       <div className={"check "+(data.pdpa?"on":"")} onClick={()=>set("pdpa",!data.pdpa)} style={{alignItems:"flex-start"}}>
         <span className="box"><Icon name="check"/></span>
         <span>ข้าพเจ้ายินยอมให้Office of the Vocational Education Commissionเก็บรวบรวม ใช้ และเปิดเผยข้อมูลส่วนบุคคลข้างต้น เพื่อวัตถุประสงค์ในการพิจารณาและดำเนินการเรื่องร้องเรียน–ร้องทุกข์เท่านั้น ตามพระราชบัญญัติPersonal Data Protection พ.ศ. 2562 <span className="req">*</span></span>
@@ -591,7 +591,7 @@ function Step4({ data }) {
         <dt>รายละเอียด</dt><dd style={{fontWeight:400,color:"var(--ink-2)"}}>{data.detail||"—"}</dd>
         <dt>ไฟล์แนบ</dt><dd>{data.files.length?data.files.map(f=>f.n).join(", "):"ไม่มี"}</dd>
         <dt>ผู้ร้อง</dt><dd>{data.identity==="anon"?"ไม่ประสงค์ออกนาม":(data.name||"—")}{data.position?" · "+data.position:""}</dd>
-        <dt>อีเมลติดต่อกลับ</dt><dd>{data.email||"—"}</dd>
+        <dt>อีเมลติดto กลับ</dt><dd>{data.email||"—"}</dd>
         {data.phone && <><dt>เบอร์โทรศัพท์</dt><dd>{data.phone}</dd></>}
       </dl>
     </div>
@@ -779,7 +779,7 @@ function TrackStatus({ go, preset }) {
               })}
             </div>
           )}
-          <div className="notice notice-info" style={{marginTop:18}}><Icon name="info"/><div>เรื่องของท่านอยู่ระหว่างการดำเนินการของLegal Affairs Group หากต้องการข้อมูลเพิ่มเติม เจ้าหน้าที่จะติดต่อกลับผ่านช่องทางที่ท่านให้ไว้</div></div>
+          <div className="notice notice-info" style={{marginTop:18}}><Icon name="info"/><div>เรื่องของท่านอยู่ระหว่างการดำเนินการของLegal Affairs Group หากต้องการข้อมูลเพิ่มเติม เจ้าหน้าที่จะติดto กลับผ่านช่องทางที่ท่านให้ไว้</div></div>
           <div className="muted tiny" style={{marginTop:14}}>อัปเดตล่าสุด: {thDate(result.received)} · ช่องทางยื่น: {result.channel}</div>
         </div>}
       {searched && notFound && (
