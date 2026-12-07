@@ -228,7 +228,7 @@ const api = {
   updateSignature:  (id, data)   => apiFetch('/api/signatures.php?id=' + id, { method:'PATCH', body: JSON.stringify(data) }),
   deleteSignature:  (id)         => apiFetch('/api/signatures.php?id=' + id, { method:'DELETE' }),
   signFile:         (formData)   => apiFetch('/api/file_sign.php', { method:'POST', body: formData }),
-  // คำขอลงนามต่อกันหลายคน (ทดลอง — ระยะ 2)
+  // คำขอลงนามto กันหลายคน (ทดลอง — ระยะ 2)
   getSignQueueCount: ()          => apiFetch('/api/sign_requests.php?count=1'),
   getMySignRequests: ()          => apiFetch('/api/sign_requests.php?mine=1'),
   getCaseSignRequests: (caseId)  => apiFetch('/api/sign_requests.php?case=' + encodeURIComponent(caseId)),
@@ -347,7 +347,7 @@ function IconTip({ ic, tone = "neutral", label, desc, className = "" }) {
   );
 }
 
-/* ---------------- ข้อมูลเพิ่มเติมของหน้า: ไอคอน (i) ต่อท้ายคำอธิบายใต้ชื่อหน้า ----------------
+/* ---------------- ข้อมูลเพิ่มเติมของหน้า: ไอคอน (i) to ท้ายคำอธิบายใต้ชื่อหน้า ----------------
    ชี้เมาส์ / โฟกัส = แสดงชั่วคราว · คลิก = ปักไว้ (คลิกที่อื่น / Esc / เลื่อนหน้า = ปิด)
    ใช้แทนกล่อง notice-info ใต้หัวหน้า เพื่อประหยัดพื้นที่ — PageHead รับผ่าน prop info */
 function InfoTip({ children, label = "ข้อมูลเพิ่มเติม" }) {
