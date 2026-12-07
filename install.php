@@ -479,22 +479,22 @@ function headStyles(): void { ?>
           <input type="text" name="host" id="host" value="<?= htmlspecialchars($cfg['host']) ?>" placeholder="localhost หรือ IP" autocomplete="off">
           <input type="number" name="port" id="port" value="<?= htmlspecialchars($cfg['port']) ?>" placeholder="พอร์ต" min="1" max="65535">
         </div>
-        <span class="hint">โดยทั่วไปใช้ localhost และพอร์ต 3306</span>
+        <span class="hint">Typically, localhost and port 3306 are used.</span>
       </div>
 
       <div class="field">
-        <label>Usernameฐานข้อมูล <span class="req">*</span></label>
+        <label>Database username <span class="req">*</span></label>
         <input type="text" name="dbuser" id="dbuser" value="<?= htmlspecialchars($cfg['user']) ?>" autocomplete="off">
       </div>
       <div class="field">
-        <label>passwordฐานข้อมูล</label>
+        <label>database password</label>
         <input type="password" name="dbpass" id="dbpass" placeholder="<?= $cfg['pass'] !== '' ? '(มีpasswordอยู่แล้ว — เว้นว่างเพื่อใช้ค่าเดิม)' : '(เว้นว่างหากไม่มี)' ?>" autocomplete="new-password" data-saved="<?= $cfg['pass'] !== '' ? '1' : '0' ?>">
       </div>
 
       <div class="field form-full">
-        <label>ชื่อฐานข้อมูล <span class="req">*</span></label>
+        <label>Database Name <span class="req">*</span></label>
         <input type="text" name="dbname" id="dbname" value="<?= htmlspecialchars($cfg['dbname']) ?>" autocomplete="off">
-        <span class="hint">หากยังไม่มีฐานข้อมูลนี้ ระบบจะสร้างให้อัตโนมัติ</span>
+        <span class="hint">If this database does not yet exist, the system will create it automatically.</span>
       </div>
     </div>
 
