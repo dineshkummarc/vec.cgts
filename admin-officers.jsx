@@ -6,7 +6,7 @@ const EMPTY_OFFICER = {
   id: '', name: '', job_title: '', duty: '', group_name: '', init: '', active: 1,
 };
 
-/* สร้าง ID ถัดไปจากรายการที่มีอยู่ (o1, o2, … → oN+1) */
+/* สร้าง ID Nextจากรายการที่มีอยู่ (o1, o2, … → oN+1) */
 function nextOfficer(officers) {
   const nums = officers
     .map(o => parseInt((o.id || '').replace(/^o/, ''), 10))
@@ -436,7 +436,7 @@ function PersonnelImportModal({ roleLabels, initialFile, onDone, onClose }) {
         </div>
         <div className="modal-f">
           {done ? <button className="btn btn-primary" onClick={onClose}>ปิด</button> : preview ? <>
-            <button className="btn btn-outline" disabled={busy} onClick={()=>{ setPreview(null); setErr(''); }}>ย้อนกลับ</button>
+            <button className="btn btn-outline" disabled={busy} onClick={()=>{ setPreview(null); setErr(''); }}>Back</button>
             <button className="btn btn-primary" disabled={busy || S.errors > 0} onClick={()=>run(false)}>
               <Icon name="check" style={{width:15,height:15}}/> {busy ? 'กำลังนำเข้า…' : 'ยืนยันนำเข้า'}</button>
           </> : <>
