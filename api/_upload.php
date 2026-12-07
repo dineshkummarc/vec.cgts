@@ -25,7 +25,7 @@ function upload_ini_bytes(string $v): int
     return (int)$n;
 }
 
-/** ขนาดสูงสุดที่เซิร์ฟเวอร์ (PHP) รับได้ต่อไฟล์ — 0 = ไม่จำกัด */
+/** ขนาดสูงสุดที่เซิร์ฟเวอร์ (PHP) รับได้to ไฟล์ — 0 = ไม่จำกัด */
 function upload_server_cap(): int
 {
     $caps = array_filter([upload_ini_bytes((string)ini_get('upload_max_filesize')), upload_ini_bytes((string)ini_get('post_max_size'))]);
@@ -52,7 +52,7 @@ function upload_limit_bytes(?PDO $db = null): int
 }
 
 /**
- * ชื่อไฟล์ต้นฉบับแบบปลอดภัยต่อภาษาไทย — basename() ของ PHP ขึ้นกับ locale
+ * ชื่อไฟล์ต้นฉบับแบบปลอดภัยto ภาษาไทย — basename() ของ PHP ขึ้นกับ locale
  * (บนเซิร์ฟเวอร์ locale C อาจตัดอักษรไทยทิ้งจนเหลือชื่อว่าง/".pdf")
  */
 function upload_orig_name(string $name): string

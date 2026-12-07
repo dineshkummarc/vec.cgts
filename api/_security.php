@@ -8,8 +8,8 @@
  */
 
 const SEC_SEEN_INTERVAL   = 60;   // อัปเดต last_seen ไม่บ่อยกว่าทุก 60 วินาที
-const SEC_MAX_FAIL_USER   = 5;    // ผิดได้กี่ครั้งต่อ username ใน SEC_FAIL_WINDOW
-const SEC_MAX_FAIL_IP     = 20;   // ผิดได้กี่ครั้งต่อ IP ใน SEC_FAIL_WINDOW
+const SEC_MAX_FAIL_USER   = 5;    // ผิดได้กี่ครั้งto  username ใน SEC_FAIL_WINDOW
+const SEC_MAX_FAIL_IP     = 20;   // ผิดได้กี่ครั้งto  IP ใน SEC_FAIL_WINDOW
 const SEC_FAIL_WINDOW     = 900;  // 15 นาที
 const SEC_DEFAULT_MAX_SESSIONS = 3;
 const SEC_MAX_SESSIONS_CAP     = 20;

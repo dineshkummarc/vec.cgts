@@ -17,7 +17,7 @@ if (!$case) err('ไม่พบสำนวน', 404);
 
 $memos = [];
 
-/* ชื่อผู้รับเรื่องของแต่ละขั้น (แสดง "ถึง …" ต่อท้ายหัวข้อการเกษียน) */
+/* ชื่อผู้รับเรื่องของแต่ละขั้น (แสดง "ถึง …" to ท้ายหัวข้อการเกษียน) */
 $q1 = function (string $sql, array $p = []) use ($db) {
     try { $s = $db->prepare($sql); $s->execute($p); return $s->fetchColumn() ?: null; } catch (Throwable) { return null; }
 };

@@ -225,7 +225,7 @@ function buildCase(array $row, PDO $db): array {
     }
     $row['steps'] = $steps;
 
-    // ชื่อผู้ดำรงตำแหน่งของเรื่องนี้ — แสดงต่อท้ายชื่อขั้นตอนในไทม์ไลน์ (เช่น "เสนอ ผอ.กลุ่ม · นายวรวุฒิ")
+    // ชื่อผู้ดำรงตำแหน่งของเรื่องนี้ — แสดงto ท้ายชื่อขั้นตอนในไทม์ไลน์ (เช่น "เสนอ ผอ.กลุ่ม · นายวรวุฒิ")
     $row['position_people'] = (function () use ($db, $row) {
         $pp = [];
         $one = function (string $sql, array $p = []) use ($db) {

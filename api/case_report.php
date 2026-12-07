@@ -6,7 +6,7 @@
      action = 'report'     → นิติกรรายงานผลการดำเนินการ (ข้อความ/แนบไฟล์)
      action = 'forward_up' → ผอ.กลุ่ม เกษียนรายงานผลถึง ผอ.สำนัก ผ่านธุรการ
      action = 'revise'     → ผอ.กลุ่ม ส่งรายงานกลับให้แก้ไข { note, lawyer_id?, file_ids? } (ค่าเริ่มต้น = นิติกรคนเดิม)
-     action = 'boss_external' → ผอ.สำนัก ส่งรายงานให้หน่วยงานภายนอก { agency, note, file_ids? } (ส่งต่อหัวหน้าธุรการ)
+     action = 'boss_external' → ผอ.สำนัก ส่งรายงานให้หน่วยงานภายนอก { agency, note, file_ids? } (ส่งto หัวหน้าธุรการ)
      action = 'boss_return'   → ผอ.สำนัก ส่งกลับให้นิติกรแก้ไขโดยตรง { note, file_ids? }
      action = 'hs_dispatch' / 'hs_signed' / 'hs_returned' → หัวหน้าธุรการ: ส่งเอกสารออก / บันทึกการลงนาม / ถูกตีกลับ → นิติกร
      action = 'co_split'   → ผอ.กลุ่มร่วมดำเนินการ แยกเป็นเรื่องย่อยของกลุ่มตน { group? }
@@ -148,7 +148,7 @@ if ($action === 'report_send') {
     json_out(['ok' => true]);
 }
 
-/* ── ผอ.กลุ่ม ส่งรายงานกลับให้นิติกรแก้ไข (นิติกรคนเดิม หรือเลือกนิติกรคนอื่นดำเนินการต่อ) ── */
+/* ── ผอ.กลุ่ม ส่งรายงานกลับให้นิติกรแก้ไข (นิติกรคนเดิม หรือเลือกนิติกรคนอื่นดำเนินการto ) ── */
 if ($action === 'revise') {
     if (!in_array('report_sent_at', $caseCols) || !in_array('lawyer_id', $caseCols)) err('ระบบยังไม่รองรับการส่งกลับให้แก้ไข', 409);
     $leader = groupLeaderUserId($db, $case['assigned_group'] ?? null);
@@ -158,7 +158,7 @@ if ($action === 'revise') {
     $done = $db->prepare("SELECT 1 FROM case_events WHERE case_id = ? AND title IN ('ผอ.กลุ่มส่งรายงานให้ธุรการ','ผอ.กลุ่มเสนอรายงานถึง ผอ.สำนัก','หัวหน้าธุรการเสนอรายงานถึง ผอ.สำนัก')
                           AND id > COALESCE((SELECT MAX(id) FROM case_events WHERE case_id = ? AND title IN ('รายงานผลการดำเนินการ','ผอ.สำนักส่งกลับให้ ผอ.กลุ่มแก้ไข')), 0) LIMIT 1");
     $done->execute([$caseId, $caseId]);
-    if ($done->fetchColumn()) err('เสนอรายงานต่อ ผอ.สำนัก แล้ว ไม่สามารถส่งกลับให้แก้ไขได้', 409);
+    if ($done->fetchColumn()) err('เสนอรายงานto  ผอ.สำนัก แล้ว ไม่สามารถส่งกลับให้แก้ไขได้', 409);
 
     $note = trim($body['note'] ?? '');
     if (mb_strlen($note) < 3) err('กรุณาระบุประเด็นที่ต้องแก้ไขอย่างน้อย 3 ตัวอักษร', 422);
@@ -171,7 +171,7 @@ if ($action === 'revise') {
     if (!$newName) err('ไม่พบนิติกรที่เลือก', 404);
     $changed = $newLawyer !== $oldLawyer;
 
-    // ปลดล็อกรายงาน (ร่างเดิมยังอยู่ให้แก้ต่อ) · ถ้าเปลี่ยนคน ส่งเรื่องให้นิติกรคนใหม่ทันที (ล็อกการเปลี่ยนไว้เหมือนเดิม)
+    // ปลดล็อกรายงาน (ร่างเดิมยังอยู่ให้แก้to ) · ถ้าเปลี่ยนคน ส่งเรื่องให้นิติกรคนใหม่ทันที (ล็อกการเปลี่ยนไว้เหมือนเดิม)
     $db->prepare("UPDATE cases SET report_sent_at = NULL, status = 'reporting'"
         . ($changed ? ', lawyer_id = ?' . (in_array('lawyer_sent_at', $caseCols) ? ', lawyer_sent_at = NOW()' : '') : '')
         . " WHERE id = ?")->execute($changed ? [$newLawyer, $caseId] : [$caseId]);
@@ -191,11 +191,11 @@ if ($action === 'revise') {
     $lu = $db->prepare("SELECT id FROM users WHERE officer_id = ? AND active = 1 LIMIT 1");
     $lu->execute([$newLawyer]);
     notifyUser($db, $lu->fetchColumn() ?: null, $caseId, 'revise',
-        ($changed ? "⚖️ ได้รับมอบหมายให้ดำเนินการต่อและแก้ไขรายงาน: " : "✏️ ผอ.กลุ่มส่งรายงานกลับให้แก้ไข: ") . $subjShort, $note . $attLine);
+        ($changed ? "⚖️ ได้รับมอบหมายให้ดำเนินการto และแก้ไขรายงาน: " : "✏️ ผอ.กลุ่มส่งรายงานกลับให้แก้ไข: ") . $subjShort, $note . $attLine);
     if ($changed && $oldLawyer !== '') {
         $lu->execute([$oldLawyer]);
         notifyUser($db, $lu->fetchColumn() ?: null, $caseId, 'revise',
-            "ℹ️ ผอ.กลุ่มมอบหมายให้ {$newName} ดำเนินการต่อ: {$subjShort}", $note);
+            "ℹ️ ผอ.กลุ่มมอบหมายให้ {$newName} ดำเนินการto : {$subjShort}", $note);
     }
     audit('report_revise', $caseId, ($changed ? "lawyer {$oldLawyer}->{$newLawyer} " : '') . $note);
     json_out(['ok' => true, 'lawyer_changed' => $changed]);
@@ -260,7 +260,7 @@ function sendBackToLawyer(PDO $db, array $case, string $newLawyer, string $note,
 }
 
 /* ── ผอ.สำนัก พิจารณารายงานผล ──
-      boss_external → ส่งรายงานให้หน่วยงานภายนอก: ส่งต่อหัวหน้าธุรการนำเอกสารออก รอเลขาธิการ กอศ. (หรือผู้แทน) ลงนาม
+      boss_external → ส่งรายงานให้หน่วยงานภายนอก: ส่งto หัวหน้าธุรการนำเอกสารออก รอเลขาธิการ กอศ. (หรือผู้แทน) ลงนาม
       boss_return   → ส่งกลับให้นิติกรผู้ดำเนินการแก้ไขโดยตรง (ไม่ผ่าน ผอ.กลุ่ม) — รายงานฉบับแก้ไขเสนอตามขั้นตอนเดิม */
 if ($action === 'boss_external' || $action === 'boss_return') {
     if (!in_array($auth['role'], ['dir_admin', 'admin'], true)) err('เฉพาะผู้อำนวยการสำนัก', 403);
@@ -438,13 +438,13 @@ if ($action === 'forward_up') {
         $cu = $db->prepare("SELECT id FROM users WHERE officer_id = ? AND active = 1 LIMIT 1");
         $cu->execute([$case['assignee_id']]);
         notifyUser($db, $cu->fetchColumn() ?: null, $caseId, 'forward_up',
-            "📤 ผอ.กลุ่มส่งรายงานผลกลับให้ท่าน โปรดเกษียนต่อ ผอ.สำนัก: {$subjShort}", $note);
+            "📤 ผอ.กลุ่มส่งรายงานผลกลับให้ท่าน โปรดเกษียนto  ผอ.สำนัก: {$subjShort}", $note);
     }
     audit('forward_report_up', $caseId, $note);
     json_out(['ok' => true]);
 }
 
-/* ── ธุรการเกษียนรายงานผลต่อ ผอ.สำนัก (เริ่มขั้นเสนอผู้บังคับบัญชา) ── */
+/* ── ธุรการเกษียนรายงานผลto  ผอ.สำนัก (เริ่มขั้นเสนอผู้บังคับบัญชา) ── */
 if ($action === 'clerk_forward') {
     $note = trim($body['note'] ?? '');
     if (mb_strlen($note) < 3) err('กรุณาระบุข้อความอย่างน้อย 3 ตัวอักษร', 422);
@@ -588,7 +588,7 @@ if ($action === 'hs_send_letter') {
     addEvent($db, $caseId, 'จัดทำหนังสือส่ง', $actorName, $moment,
         "ถึง: {$recipient}\n{$note}" . ($fileCount > 0 ? "\n📎 แนบไฟล์หลักฐาน {$fileCount} ไฟล์ (ดูในคลังสำนวน)" : ''), 'send');
 
-    // ปลายทางเป็นผู้บริหารระดับสูงในระบบ → แจ้งเตือน; ไม่ใช่ → บันทึกเป็นหน่วยงานภายนอกไว้ใช้ครั้งต่อไป
+    // ปลายทางเป็นผู้บริหารระดับสูงในระบบ → แจ้งเตือน; ไม่ใช่ → บันทึกเป็นหน่วยงานภายนอกไว้ใช้ครั้งto ไป
     $eu = $db->prepare("SELECT id FROM users WHERE display_name = ? AND role IN ('secretary','deputy_secretary') AND active=1 LIMIT 1");
     $eu->execute([$recipient]);
     $execId = $eu->fetchColumn();

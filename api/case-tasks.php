@@ -91,7 +91,7 @@ if ($method === 'PATCH' && $id > 0) {
     json_out(loadTasks($t['case_id'], $db));
 }
 
-/* ====== POST ?action=complete&id=xxx — ทำงานเสร็จ + เสนอมอบหมายต่อ ====== */
+/* ====== POST ?action=complete&id=xxx — ทำงานเสร็จ + เสนอมอบหมายto  ====== */
 if ($method === 'POST' && $action === 'complete' && $id > 0) {
     $body = json_decode(file_get_contents('php://input'), true) ?? [];
 

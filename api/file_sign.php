@@ -3,7 +3,7 @@
    api/file_sign.php — ลงนามด้วยลายเซ็นพร้อมข้อสั่งการ ในไฟล์ PDF / รูปภาพ (ฟีเจอร์ทดลอง — ไม่บังคับในขั้นตอนงาน)
 
    POST multipart:
-     file_id       — ไฟล์ที่นำมาลงนาม (ต้นฉบับ หรือฉบับลงนามก่อนหน้า เพื่อลงนามต่อ)
+     file_id       — ไฟล์ที่นำมาลงนาม (ต้นฉบับ หรือฉบับลงนามก่อนหน้า เพื่อลงนามto )
      signature_id  — ลายเซ็นของผู้ลงนามที่ใช้ (ต้องเป็นของผู้ใช้เอง)
      password      — ยืนยันรหัสผ่านทุกครั้งที่ลงนาม
      note          — ข้อสั่งการ (อาจว่างได้)
@@ -126,7 +126,7 @@ $newHash = hash_file('sha256', $uploadDir . $storedName);
 $size    = filesize($uploadDir . $storedName);
 $sizeLabel = $size >= 1048576 ? round($size / 1048576, 1) . ' MB' : round($size / 1024, 0) . ' KB';
 
-// ต้นฉบับ (root) — ถ้าลงนามต่อจากฉบับลงนาม ใช้ต้นฉบับเดิม
+// ต้นฉบับ (root) — ถ้าลงนามto จากฉบับลงนาม ใช้ต้นฉบับเดิม
 $rootId = ($src['kind'] ?? 'original') === 'signed' && $src['parent_file_id'] ? (int)$src['parent_file_id'] : (int)$src['id'];
 $rq = $db->prepare("SELECT filename FROM case_files WHERE id = ?");
 $rq->execute([$rootId]);

@@ -1,6 +1,6 @@
 <?php
 /* ============================================================
-   api/case_events.php — สร้างและอัปเดต event ต่อขั้นตอน
+   api/case_events.php — สร้างและอัปเดต event to ขั้นตอน
    POST          — สร้าง event ใหม่สำหรับ step (officer ขึ้นไป)
    PATCH ?id=    — อัปเดต event ที่มีอยู่แล้ว
    ============================================================ */
@@ -149,7 +149,7 @@ if (in_array($event['step_key'], ['order','ga_order'], true) && array_key_exists
         // ออกคำสั่งเสร็จ → ดำเนินการเสร็จสิ้น
         $db->prepare("UPDATE cases SET status='closed' WHERE id=?")->execute([$event['case_id']]);
         audit('case_closed', $event['case_id'], 'ออกคำสั่ง — ปิดเรื่อง');
-        // ส่งเรื่องต่อให้หัวหน้าธุรการพิจารณา (เก็บเรื่อง / ดำเนินการใหม่)
+        // ส่งเรื่องto ให้หัวหน้าธุรการพิจารณา (เก็บเรื่อง / ดำเนินการใหม่)
         try {
             $cs = $db->prepare("SELECT subject FROM cases WHERE id=?");
             $cs->execute([$event['case_id']]);
@@ -162,7 +162,7 @@ if (in_array($event['step_key'], ['order','ga_order'], true) && array_key_exists
             }
         } catch (Throwable) {}
     } elseif (in_array($newSt, ['active','pending'], true)) {
-        // ยกเลิกคำสั่ง → เปิดเรื่องให้ดำเนินการต่อ (กลับสู่ขั้นรายงาน)
+        // ยกเลิกคำสั่ง → เปิดเรื่องให้ดำเนินการto  (กลับสู่ขั้นรายงาน)
         $db->prepare("UPDATE cases SET status='reporting' WHERE id=? AND status='closed'")->execute([$event['case_id']]);
         audit('case_reopen', $event['case_id'], 'ยกเลิกคำสั่ง — เปิดเรื่องใหม่');
     }

@@ -1,11 +1,11 @@
 <?php
 /* ============================================================
-   api/ai_providers.php — ตั้งค่าการเชื่อมต่อ LLM (admin เท่านั้น)
+   api/ai_providers.php — ตั้งค่าการเชื่อมto  LLM (admin เท่านั้น)
    GET                         รายการผู้ให้บริการ (ไม่ส่ง api_key)
    POST                        เพิ่ม
    PATCH  ?id=                 แก้ไข (api_key ว่าง = คงค่าเดิม, clear_key=true = ลบคีย์)
    DELETE ?id=                 ลบ
-   POST   ?action=test[&id=]   ทดสอบการเชื่อมต่อ + ดึงรายชื่อโมเดล (body = ค่าในฟอร์มที่ยังไม่บันทึกก็ได้)
+   POST   ?action=test[&id=]   ทดสอบการเชื่อมto  + ดึงรายชื่อโมเดล (body = ค่าในฟอร์มที่ยังไม่บันทึกก็ได้)
    POST   ?action=ping&id=     ส่งข้อความทดสอบไปยังโมเดล {model}
    ============================================================ */
 require_once __DIR__ . '/_common.php';
@@ -25,7 +25,7 @@ function aip_get(PDO $db, int $id): array {
     $s = $db->prepare('SELECT * FROM ai_providers WHERE id = ?');
     $s->execute([$id]);
     $r = $s->fetch();
-    if (!$r) err('ไม่พบการเชื่อมต่อ', 404);
+    if (!$r) err('ไม่พบการเชื่อมto ', 404);
     return $r;
 }
 
@@ -34,12 +34,12 @@ function aip_clean(array $b, bool $partial): array {
     $out = [];
     if (!$partial || array_key_exists('name', $b)) {
         $n = trim((string)($b['name'] ?? ''));
-        if ($n === '') err('กรุณาระบุชื่อการเชื่อมต่อ');
+        if ($n === '') err('กรุณาระบุชื่อการเชื่อมto ');
         $out['name'] = mb_substr($n, 0, 100);
     }
     if (!$partial || array_key_exists('type', $b)) {
         $t = (string)($b['type'] ?? 'openai');
-        if (!in_array($t, ['openai', 'gemini'], true)) err('ชนิดการเชื่อมต่อไม่ถูกต้อง');
+        if (!in_array($t, ['openai', 'gemini'], true)) err('ชนิดการเชื่อมto ไม่ถูกต้อง');
         $out['type'] = $t;
     }
     if (!$partial || array_key_exists('base_url', $b)) {
@@ -70,7 +70,7 @@ function aip_clean(array $b, bool $partial): array {
     return $out;
 }
 
-/* ---------- ทดสอบการเชื่อมต่อ ---------- */
+/* ---------- ทดสอบการเชื่อมto  ---------- */
 if ($method === 'POST' && $action === 'test') {
     $saved = $id ? aip_get($db, $id) : [];
     $p = array_merge($saved, array_intersect_key($body, array_flip(['type', 'base_url', 'extra_headers'])));

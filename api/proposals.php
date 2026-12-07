@@ -259,7 +259,7 @@ if ($method === 'PATCH') {
         json_out(['ok' => true, 'case_id' => $prop['case_id'], 'direct' => true, 'recv_no' => $r['recv_no']]);
     }
 
-    // มอบหมายสำนวนจริง (ขั้นตอนเดิม: ส่งให้เจ้าหน้าที่/ธุรการ แล้วเกษียนต่อ ผอ.กลุ่ม)
+    // มอบหมายสำนวนจริง (ขั้นตอนเดิม: ส่งให้เจ้าหน้าที่/ธุรการ แล้วเกษียนto  ผอ.กลุ่ม)
     if ($finalOfficer) {
         $caseCols = $db->query("SHOW COLUMNS FROM cases")->fetchAll(PDO::FETCH_COLUMN);
         $hasAssignedGroup = in_array('assigned_group', $caseCols);

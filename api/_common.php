@@ -34,7 +34,7 @@ function json_out(mixed $data, int $code = 200): never {
 
 set_exception_handler(function (Throwable $e) {
     error_log($e->getMessage());
-    json_out(['error' => 'เกิดข้อผิดพลาดที่ระบบ — กรุณาติดต่อผู้ดูแลระบบ'], 500);
+    json_out(['error' => 'เกิดข้อผิดพลาดที่ระบบ — กรุณาติดto ผู้ดูแลระบบ'], 500);
 });
 
 function err(string $msg, int $code = 400): never {
@@ -354,7 +354,7 @@ function getRoleCandidates(PDO $db, int $userId, ?string $personalRole, ?string 
     $uniq = array_values(array_unique(array_filter($candidates, fn($c) => in_array($c, ROLE_PRIORITY, true))));
     usort($uniq, fn($a, $b) => array_search($b, ROLE_PRIORITY, true) - array_search($a, ROLE_PRIORITY, true));
     $uniq = $uniq ?: ['officer'];
-    // (4) ได้รับมอบหมายให้ทำหน้าที่แทนหัวหน้าธุรการ — ต่อท้าย ไม่เป็นบทบาทเริ่มต้น
+    // (4) ได้รับมอบหมายให้ทำหน้าที่แทนหัวหน้าธุรการ — to ท้าย ไม่เป็นบทบาทเริ่มต้น
     return $withDelegation ? hs_apply_delegation($db, $userId, $uniq) : $uniq;
 }
 
@@ -363,7 +363,7 @@ function resolveEffectiveRole(PDO $db, int $userId, ?string $personalRole, ?stri
     return getRoleCandidates($db, $userId, $personalRole, $groupName)[0] ?? 'officer';
 }
 
-/** getLeaderGroups — กลุ่มที่ผู้ใช้เป็นหัวหน้า พร้อม leader_role (สำหรับแสดงชื่อกลุ่มต่อท้ายบทบาท) */
+/** getLeaderGroups — กลุ่มที่ผู้ใช้เป็นหัวหน้า พร้อม leader_role (สำหรับแสดงชื่อกลุ่มto ท้ายบทบาท) */
 function getLeaderGroups(PDO $db, int $userId): array {
     try {
         $s = $db->prepare('SELECT name, leader_role FROM `groups` WHERE leader_id = ?');

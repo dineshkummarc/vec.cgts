@@ -95,12 +95,12 @@ function ai_http(string $method, string $url, array $headers, ?string $body = nu
     $res = @file_get_contents($url, false, $ctx);
     $code = 0;
     foreach ($http_response_header ?? [] as $h) if (preg_match('#^HTTP/\S+\s+(\d+)#', $h, $m)) $code = (int)$m[1];
-    return [$code, $res === false ? '' : $res, $res === false ? 'เชื่อมต่อไม่ได้' : ''];
+    return [$code, $res === false ? '' : $res, $res === false ? 'เชื่อมto ไม่ได้' : ''];
 }
 
 /** ข้อความ error ที่อ่านได้จาก response ของผู้ให้บริการ */
 function ai_err_text(int $code, string $body, string $curlErr): string {
-    if ($curlErr) return 'เชื่อมต่อไม่ได้: ' . $curlErr;
+    if ($curlErr) return 'เชื่อมto ไม่ได้: ' . $curlErr;
     $j = json_decode($body, true);
     $m = '';
     if (is_array($j)) {
@@ -130,8 +130,8 @@ function ai_list_models(array $p, string $apiKey): array {
     }
     ksort($out, SORT_NATURAL | SORT_FLAG_CASE);
     $out = array_values($out);
-    if (!$out) return [false, [], 'เชื่อมต่อได้ แต่ไม่พบรายชื่อโมเดล'];
-    return [true, $out, 'เชื่อมต่อสำเร็จ — พบ ' . count($out) . ' โมเดล'];
+    if (!$out) return [false, [], 'เชื่อมto ได้ แต่ไม่พบรายชื่อโมเดล'];
+    return [true, $out, 'เชื่อมto สำเร็จ — พบ ' . count($out) . ' โมเดล'];
 }
 
 /**
