@@ -113,17 +113,17 @@ $fmt  = fn($c) => implode('-', str_split($c, 4));
   </div>
 
 <?php if ($error): ?>
-  <div class="status bad"><div><b><?= h($error) ?></b><span class="muted">ตรวจสอบรหัสอีกครั้ง หรือติดต่อหน่วยงานผู้ออกเอกสาร</span></div></div>
+  <div class="status bad"><div><b><?= h($error) ?></b><span class="muted">Please double-check the code or contact the issuing authority.</span></div></div>
 <?php elseif ($doc): ?>
   <div class="card">
-    <div class="status ok"><div><b>พบเอกสารลงนามนี้ในระบบ</b>รหัส <?= h($fmt($code)) ?></div></div>
+    <div class="status ok"><div><b>This signed document was found in the system.</b>code <?= h($fmt($code)) ?></div></div>
 <?php if ($newer): ?>
-    <div class="status warn"><div><b>ฉบับนี้มีการลงนามต่อแล้ว</b>มีผู้ลงนามเพิ่มเติมในฉบับที่ใหม่กว่า — ฉบับที่ท่านถืออยู่อาจยังไม่ใช่ฉบับล่าสุด</div></div>
+    <div class="status warn"><div><b>This version has already been signed.</b>There are additional signatories in a newer version — the copy you hold may not be the most recent one.</div></div>
 <?php endif; ?>
     <dl>
-      <dt>ผู้ลงนาม</dt><dd><?= h($meta['signer_name'] ?? '' ?: ($doc['display_name'] ?? '-')) ?></dd>
+      <dt>Signer</dt><dd><?= h($meta['signer_name'] ?? '' ?: ($doc['display_name'] ?? '-')) ?></dd>
 <?php if (!empty($meta['signer_position'])): ?>
-      <dt>ตำแหน่ง</dt><dd><?= h($meta['signer_position']) ?></dd>
+      <dt>position</dt><dd><?= h($meta['signer_position']) ?></dd>
 <?php endif; ?>
       <dt>ลงนามเมื่อ</dt><dd><?= h(th_dt($doc['signed_at'])) ?></dd>
       <dt>ชนิดเอกสาร</dt><dd><?= h($type) ?><?= !empty($meta['version']) ? ' · ฉบับลงนามที่ ' . (int)$meta['version'] : '' ?></dd>
