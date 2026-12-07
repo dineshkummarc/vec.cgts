@@ -49,9 +49,9 @@ try {
         if (!$r) {
             echo '<span class="err">✗ ไม่พบ username: ' . htmlspecialchars($u) . '</span>';
         } elseif (password_verify($p, $r['password_hash'])) {
-            echo '<span class="ok">✓ passwordถูกต้องสำหรับ ' . htmlspecialchars($u) . '</span>';
+            echo '<span class="ok">✓ รหัสผ่านถูกต้องสำหรับ ' . htmlspecialchars($u) . '</span>';
         } else {
-            echo '<span class="err">✗ passwordไม่ตรง สำหรับ ' . htmlspecialchars($u) . '</span>';
+            echo '<span class="err">✗ รหัสผ่านไม่ตรง สำหรับ ' . htmlspecialchars($u) . '</span>';
             echo '<br><span class="warn">Hash prefix: ' . substr($r['password_hash'], 0, 7) . '...</span>';
         }
     } else {
