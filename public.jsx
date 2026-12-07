@@ -1,11 +1,11 @@
 /* ============================================================
-   public.jsx — For the Public: Home, Forms, Track Status
+   public.jsx — ฝั่งประชาชน: หน้าแรก, แบบฟอร์ม, ติดตามสถานะ
    ============================================================ */
 
 function ThemeToggle({ theme, setTheme }) {
   const opts = [["light","sun"],["dark","moon"],["system","monitor"]];
   return (
-    <div className="seg" role="group" aria-label="Display mode">
+    <div className="seg" role="group" aria-label="โหมดแสดงผล">
       {opts.map(([v,ic]) => (
         <button key={v} className={theme===v?"active":""} onClick={()=>setTheme(v)} title={{light:"สว่าง",dark:"มืด",system:"ตามระบบ"}[v]}>
           <Icon name={ic} style={{width:15,height:15}} />
@@ -20,18 +20,18 @@ function PubHeader({ go, active, theme, setTheme }) {
     <header className="pub-header">
       <div className="container inner">
         <div className="pub-logo" style={{cursor:"pointer"}} onClick={()=>go("home")}>
-          <img src="assets/ovec-logo.svg" alt="ตราOffice of the Vocational Education Commission" />
+          <img src="assets/ovec-logo.svg" alt="ตราสำนักงานคณะกรรมการการอาชีวศึกษา" />
           <div>
-            <div className="t1">Legal Affairs Management System</div>
-            <div className="t2">Office of the Vocational Education Commission · Legal Affairs Group</div>
+            <div className="t1">ระบบบริหารงานนิติการ</div>
+            <div className="t2">สำนักงานคณะกรรมการการอาชีวศึกษา · กลุ่มนิติการ</div>
           </div>
         </div>
         <nav className="pub-nav">
-          <a className={active==="home"?"":""} onClick={()=>go("home")}>Home</a>
-          <a onClick={()=>go("track")}>Track status</a>
+          <a className={active==="home"?"":""} onClick={()=>go("home")}>หน้าแรก</a>
+          <a onClick={()=>go("track")}>ติดตามสถานะ</a>
           <ThemeToggle theme={theme} setTheme={setTheme} />
           <button className="btn btn-primary btn-sm" onClick={()=>go("form")} style={{marginLeft:6}}>
-            <Icon name="filePlus" style={{width:16,height:16}}/> ยื่นsubject
+            <Icon name="filePlus" style={{width:16,height:16}}/> ยื่นเรื่อง
           </button>
           <button className="btn btn-outline btn-sm" onClick={()=>go("login")}>
             <Icon name="lock" style={{width:15,height:15}}/> เจ้าหน้าที่
@@ -49,17 +49,17 @@ function PubFooter() {
         <div className="pub-logo">
           <img src="assets/ovec-logo.svg" style={{width:42,height:42}} alt=""/>
           <div>
-            <div className="t1" style={{fontSize:14}}>Office of the Vocational Education Commission</div>
-            <div className="t2">Ratchadamnoen Nok Road, Dusit District, Bangkok 10300</div>
+            <div className="t1" style={{fontSize:14}}>สำนักงานคณะกรรมการการอาชีวศึกษา</div>
+            <div className="t2">ถนนราชดำเนินนอก เขตดุสิต กรุงเทพมหานคร 10300</div>
           </div>
         </div>
         <div style={{maxWidth:420}}>
-          <div style={{fontWeight:600,color:"var(--ink)",marginBottom:6}}>Personal Data Protection (PDPA)</div>
-          Data is collected only to the extent necessary for processing complaints and grievances. Complainants may choose to remain anonymous. All data is encrypted and accessible only to authorized personnel responsible for handling such matters.
+          <div style={{fontWeight:600,color:"var(--ink)",marginBottom:6}}>คุ้มครองข้อมูลส่วนบุคคล (PDPA)</div>
+          ระบบจัดเก็บข้อมูลเท่าที่จำเป็นเพื่อการพิจารณาเรื่องร้องเรียน–ร้องทุกข์ ผู้ร้องสามารถเลือกไม่เปิดเผยตัวตนได้ ข้อมูลทั้งหมดถูกเข้ารหัสและเข้าถึงได้เฉพาะเจ้าหน้าที่ผู้รับผิดชอบตามสิทธิ์
         </div>
       </div>
       <div className="container" style={{marginTop:24,paddingTop:18,borderTop:"1px solid var(--line)",fontSize:12.5}} >
-        © {new Date().getFullYear() + 543} Office of the Vocational Education Commission · Legal Affairs Management System
+        © {new Date().getFullYear() + 543} สำนักงานคณะกรรมการการอาชีวศึกษา · ระบบบริหารจัดการงานนิติการ
       </div>
     </footer>
   );
@@ -101,17 +101,17 @@ function PublicStats() {
   return (
     <div>
       <div style={{textAlign:'center',marginBottom:34}}>
-        <span className="badge badge-maroon">Transparency</span>
-        <h2 style={{fontSize:26,marginTop:14}}>Operational Statistics</h2>
-        <p className="muted" style={{marginTop:8}}>Summary Information on {stats.updated_at} O'Clock · No personal information</p>
+        <span className="badge badge-maroon">ความโปร่งใส</span>
+        <h2 style={{fontSize:26,marginTop:14}}>สถิติการดำเนินงาน</h2>
+        <p className="muted" style={{marginTop:8}}>ข้อมูลรวม ณ {stats.updated_at} น. · ไม่มีข้อมูลส่วนบุคคล</p>
       </div>
 
       {/* ตัวเลขหลัก */}
       <div className="grid" style={{gridTemplateColumns:'repeat(4,1fr)',gap:16}}>
-        <KV icon="inbox"       value={stats.total.toLocaleString()}      label="All subjects"       sub={`ปีนี้ ${stats.this_year} subject`} />
-        <KV icon="checkCircle" value={stats.closed.toLocaleString()}     label="Completed"  sub={`${closedPct}% ของทั้งหมด`} color="var(--ok)" />
-        <KV icon="clock"       value={stats.active.toLocaleString()}     label="In progress" sub={`ค้างพิจารณา`} color="var(--info)" />
-        <KV icon="trend"       value={`${stats.on_time_pct}%`}           label="Within the SLA timeframe"      sub="ใน active cases" color={stats.on_time_pct>=80?'var(--ok)':stats.on_time_pct>=60?'var(--warn)':'var(--danger)'} />
+        <KV icon="inbox"       value={stats.total.toLocaleString()}      label="เรื่องทั้งหมด"       sub={`ปีนี้ ${stats.this_year} เรื่อง`} />
+        <KV icon="checkCircle" value={stats.closed.toLocaleString()}     label="ดำเนินการแล้วเสร็จ"  sub={`${closedPct}% ของทั้งหมด`} color="var(--ok)" />
+        <KV icon="clock"       value={stats.active.toLocaleString()}     label="อยู่ระหว่างดำเนินการ" sub={`ค้างพิจารณา`} color="var(--info)" />
+        <KV icon="trend"       value={`${stats.on_time_pct}%`}           label="ทันกรอบเวลา SLA"      sub="ใน active cases" color={stats.on_time_pct>=80?'var(--ok)':stats.on_time_pct>=60?'var(--warn)':'var(--danger)'} />
       </div>
 
       {/* แถบสัดส่วนสายงาน + ช่องทาง */}
@@ -162,14 +162,14 @@ function PublicStats() {
                   <div style={{width:12,height:12,borderRadius:3,background:'var(--maroon)',flexShrink:0}}/>
                   <span style={{fontSize:13}}>สายวินัย</span>
                 </div>
-                <div style={{fontWeight:700,fontSize:18,color:'var(--maroon)',marginLeft:18}}>{discipline} <span style={{fontSize:12,fontWeight:400,color:'var(--ink-3)'}}>subject ({discPct}%)</span></div>
+                <div style={{fontWeight:700,fontSize:18,color:'var(--maroon)',marginLeft:18}}>{discipline} <span style={{fontSize:12,fontWeight:400,color:'var(--ink-3)'}}>เรื่อง ({discPct}%)</span></div>
               </div>
               <div>
                 <div className="vcenter" style={{gap:6,marginBottom:2}}>
                   <div style={{width:12,height:12,borderRadius:3,background:'var(--info)',flexShrink:0}}/>
                   <span style={{fontSize:13}}>สายกฎหมาย</span>
                 </div>
-                <div style={{fontWeight:700,fontSize:18,color:'var(--info)',marginLeft:18}}>{legal} <span style={{fontSize:12,fontWeight:400,color:'var(--ink-3)'}}>subject ({legalPct}%)</span></div>
+                <div style={{fontWeight:700,fontSize:18,color:'var(--info)',marginLeft:18}}>{legal} <span style={{fontSize:12,fontWeight:400,color:'var(--ink-3)'}}>เรื่อง ({legalPct}%)</span></div>
               </div>
             </div>
           </div>
@@ -179,7 +179,7 @@ function PublicStats() {
         <div className="card card-pad">
           <div className="vcenter" style={{gap:8,marginBottom:14}}>
             <Icon name="send" style={{width:17,height:17,color:'var(--maroon)'}}/>
-            <span style={{fontWeight:600,fontSize:14}}>ช่องทางที่ใช้ยื่นsubject</span>
+            <span style={{fontWeight:600,fontSize:14}}>ช่องทางที่ใช้ยื่นเรื่อง</span>
           </div>
           {stats.channels.length === 0
             ? <p className="muted sm">ยังไม่มีข้อมูล</p>
@@ -206,17 +206,17 @@ function PublicStats() {
   );
 }
 
-/* ---------------- Home ---------------- */
+/* ---------------- หน้าแรก ---------------- */
 function PublicHome({ go }) {
   const features = [
     { ic:"shieldCheck", t:"ยื่นได้อย่างมั่นใจ", d:"เลือกยืนยันตัวตนด้วยบัญชี Google เพื่อความน่าเชื่อถือ หรือยื่นแบบไม่ประสงค์ออกนามก็ได้" },
     { ic:"lock", t:"ปลอดภัยตามมาตรฐาน", d:"ข้อมูลและไฟล์แนบถูกเข้ารหัส ป้องกันสแปม และเข้าถึงได้เฉพาะเจ้าหน้าที่ผู้รับผิดชอบ" },
-    { ic:"search", t:"ติดตามได้ทุกขั้นตอน", d:"รับTracking Code (Ticket) ทันทีหลังยื่นsubject ตรวจสอบสถานะการดำเนินงานได้ตลอดเวลา" },
+    { ic:"search", t:"ติดตามได้ทุกขั้นตอน", d:"รับรหัสติดตาม (Ticket) ทันทีหลังยื่นเรื่อง ตรวจสอบสถานะการดำเนินงานได้ตลอดเวลา" },
   ];
   const process = [
-    { t:"ยื่นsubject", d:"กรอกแบบฟอร์มและแนบหลักฐาน ยืนยันความยินยอม PDPA" },
-    { t:"รับsubject & คัดกรอง", d:"Legal Affairs Groupตรวจสอบและลงทะเบียนเลขรับsubject" },
-    { t:"แปลงเป็นสำนวน", d:"มอบหมายนิติกรเจ้าของsubjectตามสายงานวินัย/กฎหมาย" },
+    { t:"ยื่นเรื่อง", d:"กรอกแบบฟอร์มและแนบหลักฐาน ยืนยันความยินยอม PDPA" },
+    { t:"รับเรื่อง & คัดกรอง", d:"กลุ่มนิติการตรวจสอบและลงทะเบียนเลขรับเรื่อง" },
+    { t:"แปลงเป็นสำนวน", d:"มอบหมายนิติกรเจ้าของเรื่องตามสายงานวินัย/กฎหมาย" },
     { t:"พิจารณา & แจ้งผล", d:"ดำเนินการตามระเบียบ ติดตามกำหนดเวลา และแจ้งผลกลับ" },
   ];
   return (
@@ -225,15 +225,15 @@ function PublicHome({ go }) {
       <section className="hero">
         <img className="crest" src="assets/ovec-logo.svg" alt=""/>
         <div className="container hero-in">
-          <span className="eyebrow"><Icon name="shield" style={{width:15,height:15}}/> Official government channels</span>
-          <h1>Submitting complaints and grievances<br/>to Office of the Vocational Education Commission</h1>
-          <p>A centralized channel for the public and personnel to submit complaints, grievances, or tips—ensuring transparency, accountability, and legal protection for the identity of the person filing the report.</p>
+          <span className="eyebrow"><Icon name="shield" style={{width:15,height:15}}/> ช่องทางราชการอย่างเป็นทางการ</span>
+          <h1>แจ้งเรื่องร้องเรียน และร้องทุกข์<br/>ต่อสำนักงานคณะกรรมการการอาชีวศึกษา</h1>
+          <p>ช่องทางกลางสำหรับประชาชนและบุคลากร ในการแจ้งเรื่องร้องเรียน ร้องทุกข์ และแจ้งเบาะแส โปร่งใส ตรวจสอบได้ และคุ้มครองข้อมูลผู้ร้องตามกฎหมาย</p>
           <div className="hero-cta">
             <button className="btn btn-primary btn-lg" onClick={()=>go("form")}>
-              <Icon name="filePlus"/> Submit a complaint or grievance
+              <Icon name="filePlus"/> ยื่นเรื่องร้องเรียน–ร้องทุกข์
             </button>
             <button className="btn btn-outline btn-lg" onClick={()=>go("track")}>
-              <Icon name="search"/> Track statusด้วยรหัส
+              <Icon name="search"/> ติดตามสถานะด้วยรหัส
             </button>
           </div>
         </div>
@@ -258,8 +258,8 @@ function PublicHome({ go }) {
         <div style={{marginTop:56}}>
           <div style={{textAlign:"center",marginBottom:34}}>
             <span className="badge badge-maroon">ขั้นตอนการดำเนินงาน</span>
-            <h2 style={{fontSize:26,marginTop:14}}>subjectของท่านดำเนินไปอย่างไร</h2>
-            <p className="muted" style={{marginTop:8}}>ทุกsubjectผ่านกระบวนการที่ได้มาตรฐานของLegal Affairs Group Vocational Education Commission</p>
+            <h2 style={{fontSize:26,marginTop:14}}>เรื่องของท่านดำเนินไปอย่างไร</h2>
+            <p className="muted" style={{marginTop:8}}>ทุกเรื่องผ่านกระบวนการที่ได้มาตรฐานของกลุ่มนิติการ สอศ.</p>
           </div>
           <div className="grid" style={{gridTemplateColumns:"repeat(4,1fr)"}}>
             {process.map((s,i)=>(
@@ -275,10 +275,10 @@ function PublicHome({ go }) {
         {/* CTA panel */}
         <div className="card" style={{marginTop:48,overflow:"hidden",display:"grid",gridTemplateColumns:"1.4fr 1fr"}}>
           <div className="card-pad" style={{padding:"38px 40px"}}>
-            <h2 style={{fontSize:24}}>Is there something you would like to report?</h2>
-            <p className="muted" style={{marginTop:10,maxWidth:440}}>It will take only a few minutes. You may choose whether or not to reveal your identity, but please provide a way for us to contact you so we can keep you updated on the progress.</p>
+            <h2 style={{fontSize:24}}>มีเรื่องที่ต้องการแจ้ง?</h2>
+            <p className="muted" style={{marginTop:10,maxWidth:440}}>ใช้เวลาเพียงไม่กี่นาที ท่านสามารถเลือกเปิดเผยหรือไม่เปิดเผยตัวตนก็ได้ แต่ขอช่องทางติดต่อกลับเพื่อแจ้งความคืบหน้า</p>
             <div className="row" style={{marginTop:24}}>
-              <button className="btn btn-primary btn-lg" onClick={()=>go("form")}><Icon name="filePlus"/> เริ่มยื่นsubject</button>
+              <button className="btn btn-primary btn-lg" onClick={()=>go("form")}><Icon name="filePlus"/> เริ่มยื่นเรื่อง</button>
             </div>
             <div className="vcenter" style={{marginTop:22,gap:18,flexWrap:"wrap"}}>
               <span className="vcenter tiny muted"><Icon name="shieldCheck" style={{width:16,height:16,color:"var(--ok)"}}/> เข้ารหัสปลอดภัย</span>
@@ -316,7 +316,7 @@ function ShareFormButton() {
   return (
     <button type="button" onClick={copy}
       className="btn btn-sm"
-      title="คัดลอกลิงก์ตรงไปยังหน้ายื่นsubject"
+      title="คัดลอกลิงก์ตรงไปยังหน้ายื่นเรื่อง"
       style={{flexShrink:0,marginTop:4,gap:6,transition:"all .2s",
         border:"1px solid var(--line)",borderRadius:"var(--r-md)",
         background: copied ? "var(--ok-bg)" : "var(--surface)",
@@ -327,7 +327,7 @@ function ShareFormButton() {
   );
 }
 
-/* ---------------- แบบฟอร์มยื่นsubject ---------------- */
+/* ---------------- แบบฟอร์มยื่นเรื่อง ---------------- */
 function ComplaintForm({ go }) {
   const [step, setStep] = useState(0);
   const [data, setData] = useState({
@@ -336,7 +336,7 @@ function ComplaintForm({ go }) {
   });
   const [ticket, setTicket] = useState("");
   const set = (k,v) => setData(d=>({...d,[k]:v}));
-  const steps = ["Submission Method & Applicant Information","รายละเอียดsubject","ยินยอม PDPA","ทบทวนและยืนยัน"];
+  const steps = ["วิธียื่น & ข้อมูลผู้ร้อง","รายละเอียดเรื่อง","ยินยอม PDPA","ทบทวนและยืนยัน"];
 
   const canNext = () => {
     if(step===0) return !!(data.identity && data.type &&
@@ -364,11 +364,11 @@ function ComplaintForm({ go }) {
 
   return (
     <div className="container fade-in" style={{maxWidth:780,padding:"34px 28px 80px"}}>
-      <button className="btn btn-ghost btn-sm" onClick={()=>go("home")} style={{marginBottom:14}}><Icon name="chevL" style={{width:16,height:16}}/> Return Home</button>
+      <button className="btn btn-ghost btn-sm" onClick={()=>go("home")} style={{marginBottom:14}}><Icon name="chevL" style={{width:16,height:16}}/> กลับหน้าแรก</button>
       <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}>
         <div>
-          <h1 style={{fontSize:26,margin:0}}>Submit a complaint or grievance</h1>
-          <p className="muted" style={{marginTop:6,marginBottom:0}}>Please provide complete information to ensure a prompt review by our staff · It takes about 5 minutes.</p>
+          <h1 style={{fontSize:26,margin:0}}>ยื่นเรื่องร้องเรียน–ร้องทุกข์</h1>
+          <p className="muted" style={{marginTop:6,marginBottom:0}}>กรอกข้อมูลให้ครบถ้วนเพื่อให้เจ้าหน้าที่พิจารณาได้รวดเร็ว · ใช้เวลาประมาณ 5 นาที</p>
         </div>
         <ShareFormButton/>
       </div>
@@ -396,12 +396,12 @@ function ComplaintForm({ go }) {
 
       <div className="between" style={{marginTop:22}}>
         <button className="btn btn-outline" onClick={()=> step===0 ? go("home") : setStep(step-1)}>
-          <Icon name="chevL" style={{width:16,height:16}}/> {step===0?"ยกเลิก":"Back"}
+          <Icon name="chevL" style={{width:16,height:16}}/> {step===0?"ยกเลิก":"ย้อนกลับ"}
         </button>
         {step<3
-          ? <button className="btn btn-primary" disabled={!canNext()} onClick={()=>setStep(step+1)}>Next <Icon name="chevR" style={{width:16,height:16}}/></button>
+          ? <button className="btn btn-primary" disabled={!canNext()} onClick={()=>setStep(step+1)}>ถัดไป <Icon name="chevR" style={{width:16,height:16}}/></button>
           : <button className="btn btn-primary" disabled={!canNext()||submitting} onClick={submit}>
-              {submitting ? <LoadingSpinner/> : <><Icon name="send" style={{width:16,height:16}}/> ยืนยันยื่นsubject</>}
+              {submitting ? <LoadingSpinner/> : <><Icon name="send" style={{width:16,height:16}}/> ยืนยันยื่นเรื่อง</>}
             </button>}
         {submitErr && <div className="notice notice-warn" style={{marginTop:10}}><Icon name="alert"/><div>{submitErr}</div></div>}
       </div>
@@ -413,25 +413,25 @@ const filterEmail = v => v.replace(/[^\x21-\x7E]/g, '').replace(/\s/g, '');
 
 function Step1({ data, set }) {
   const types = [
-    {v:"complaint", t:"ร้องเรียน", d:"แจ้งsubjectการกระทำที่ไม่ถูกต้อง ทุจริต หรือประพฤติมิชอบ"},
+    {v:"complaint", t:"ร้องเรียน", d:"แจ้งเรื่องการกระทำที่ไม่ถูกต้อง ทุจริต หรือประพฤติมิชอบ"},
     {v:"grievance", t:"ร้องทุกข์", d:"ขอความเป็นธรรม หรือได้รับความเดือดร้อนจากการปฏิบัติงาน"},
     {v:"tip", t:"แจ้งเบาะแส", d:"ให้ข้อมูล/เบาะแสการกระทำผิด โดยอาจไม่ประสงค์ออกนาม"},
   ];
   return (
     <div className="grid" style={{gap:24}}>
       <div>
-        <h3 style={{fontSize:16,marginBottom:4}}>1. Select a submission method</h3>
-        <p className="muted sm" style={{marginBottom:14}}>You can identify yourself for credibility or choose to remain anonymous — in both cases, you must provide a contact email address.</p>
+        <h3 style={{fontSize:16,marginBottom:4}}>1. เลือกวิธีการยื่นเรื่อง</h3>
+        <p className="muted sm" style={{marginBottom:14}}>ระบุตัวตนเพื่อความน่าเชื่อถือ หรือเลือกไม่ประสงค์ออกนามได้ — ทั้งสองกรณีต้องให้อีเมลสำหรับติดต่อกลับ</p>
         <div className="choices" style={{gridTemplateColumns:"1fr 1fr"}}>
           <div className={"choice "+(data.identity==="named"?"active":"")} onClick={()=>set("identity","named")}>
             <span className="radio"></span>
             <Icon name="shieldCheck" style={{width:20,height:20,flex:"none",marginTop:1,color:"var(--maroon)"}}/>
-            <div style={{flex:1,minWidth:0}}><div className="ct">ระบุตัวตน</div><div className="cd">ระบุชื่อ–นามสกุล และอีเมลสำหรับติดto กลับ</div></div>
+            <div style={{flex:1,minWidth:0}}><div className="ct">ระบุตัวตน</div><div className="cd">ระบุชื่อ–นามสกุล และอีเมลสำหรับติดต่อกลับ</div></div>
           </div>
           <div className={"choice "+(data.identity==="anon"?"active":"")} onClick={()=>set("identity","anon")}>
             <span className="radio"></span>
             <Icon name="user" style={{width:20,height:20,flex:"none",marginTop:1,color:"var(--maroon)"}}/>
-            <div style={{flex:1,minWidth:0}}><div className="ct">ไม่ประสงค์ออกนาม</div><div className="cd">ไม่เปิดเผยชื่อ ระบุเพียงอีเมลสำหรับติดto กลับ</div></div>
+            <div style={{flex:1,minWidth:0}}><div className="ct">ไม่ประสงค์ออกนาม</div><div className="cd">ไม่เปิดเผยชื่อ ระบุเพียงอีเมลสำหรับติดต่อกลับ</div></div>
           </div>
         </div>
         {data.identity==="named" &&
@@ -452,7 +452,7 @@ function Step1({ data, set }) {
             </div>
             <div className="grid" style={{gridTemplateColumns:"1fr 1fr",gap:14}}>
               <div className="field">
-                <label>อีเมลสำหรับติดto กลับ <span className="req">*</span></label>
+                <label>อีเมลสำหรับติดต่อกลับ <span className="req">*</span></label>
                 <input className="input" type="email" placeholder="you@email.com" value={data.email} onChange={e=>set("email",filterEmail(e.target.value))} />
               </div>
               <div className="field">
@@ -463,9 +463,9 @@ function Step1({ data, set }) {
           </>}
           {data.identity==="anon" &&
             <div className="field">
-              <label>อีเมลสำหรับติดto กลับ <span className="req">*</span></label>
+              <label>อีเมลสำหรับติดต่อกลับ <span className="req">*</span></label>
               <input className="input" type="email" placeholder="you@email.com" value={data.email} onChange={e=>set("email",filterEmail(e.target.value))} />
-              <span className="help">ใช้รับแจ้งสถานะและรับหมายเลขติดตามsubject — จะไม่เปิดเผยto ผู้ถูกร้อง</span>
+              <span className="help">ใช้รับแจ้งสถานะและรับหมายเลขติดตามเรื่อง — จะไม่เปิดเผยต่อผู้ถูกร้อง</span>
             </div>}
         </div>}
       </div>
@@ -473,7 +473,7 @@ function Step1({ data, set }) {
       <hr className="hr"/>
 
       <div>
-        <h3 style={{fontSize:16,marginBottom:14}}>2. Category/Subject</h3>
+        <h3 style={{fontSize:16,marginBottom:14}}>2. ประเภทเรื่อง</h3>
         <div className="choices">
           {types.map(t=>(
             <div key={t.v} className={"choice "+(data.type===t.v?"active":"")} onClick={()=>set("type",t.v)}>
@@ -518,8 +518,8 @@ function Step2({ data, set, addFiles }) {
   return (
     <div className="grid" style={{gap:18}}>
       <div className="field">
-        <label>หัวข้อsubject <span className="req">*</span></label>
-        <input className="input" placeholder="สรุปsubjectโดยย่อ เช่น ร้องเรียนการจัดซื้อจัดจ้างไม่โปร่งใส"
+        <label>หัวข้อเรื่อง <span className="req">*</span></label>
+        <input className="input" placeholder="สรุปเรื่องโดยย่อ เช่น ร้องเรียนการจัดซื้อจัดจ้างไม่โปร่งใส"
           value={data.subject} onChange={e=>set("subject",e.target.value)} />
       </div>
       <div className="field">
@@ -528,7 +528,7 @@ function Step2({ data, set, addFiles }) {
           value={data.agency} onChange={e=>set("agency",e.target.value)} />
       </div>
       <div className="field">
-        <label>รายละเอียดของsubject <span className="req">*</span></label>
+        <label>รายละเอียดของเรื่อง <span className="req">*</span></label>
         <textarea className="textarea" placeholder="โปรดอธิบายเหตุการณ์ วันเวลา สถานที่ บุคคลที่เกี่ยวข้อง และข้อเท็จจริงให้ครบถ้วน"
           value={data.detail} onChange={e=>set("detail",e.target.value)} />
         <span className="help">ระบุรายละเอียดอย่างน้อย 10 ตัวอักษร · ปัจจุบัน {data.detail.length} ตัวอักษร</span>
@@ -543,7 +543,7 @@ function Step2({ data, set, addFiles }) {
             : <>
                 <Icon name="paperclip" style={{width:24,height:24,color:"var(--maroon)",margin:"0 auto 8px"}}/>
                 <div style={{fontWeight:600,fontSize:14}}>คลิกเพื่อแนบไฟล์</div>
-                <div className="help" style={{marginTop:4}}>รองรับ PDF, JPG, PNG, ZIP, DOCX, XLSX · ไม่เกิน {maxUploadLabel()} to ไฟล์</div>
+                <div className="help" style={{marginTop:4}}>รองรับ PDF, JPG, PNG, ZIP, DOCX, XLSX · ไม่เกิน {maxUploadLabel()} ต่อไฟล์</div>
               </>}
         </div>
         {uploadErr && <div className="notice notice-warn" style={{marginTop:8}}><Icon name="alert"/><div>{uploadErr}</div></div>}
@@ -569,10 +569,10 @@ function Step2({ data, set, addFiles }) {
 function Step3({ data, set }) {
   return (
     <div className="grid" style={{gap:18}}>
-      <div className="notice notice-info"><Icon name="shieldCheck"/><div>โปรดอ่านและยินยอมการเก็บรวบรวมข้อมูลส่วนบุคคลก่อนดำเนินการto </div></div>
+      <div className="notice notice-info"><Icon name="shieldCheck"/><div>โปรดอ่านและยินยอมการเก็บรวบรวมข้อมูลส่วนบุคคลก่อนดำเนินการต่อ</div></div>
       <div className={"check "+(data.pdpa?"on":"")} onClick={()=>set("pdpa",!data.pdpa)} style={{alignItems:"flex-start"}}>
         <span className="box"><Icon name="check"/></span>
-        <span>ข้าพเจ้ายินยอมให้Office of the Vocational Education Commissionเก็บรวบรวม ใช้ และเปิดเผยข้อมูลส่วนบุคคลข้างต้น เพื่อวัตถุประสงค์ในการพิจารณาและดำเนินการsubjectร้องเรียน–ร้องทุกข์เท่านั้น ตามพระราชบัญญัติPersonal Data Protection พ.ศ. 2562 <span className="req">*</span></span>
+        <span>ข้าพเจ้ายินยอมให้สำนักงานคณะกรรมการการอาชีวศึกษาเก็บรวบรวม ใช้ และเปิดเผยข้อมูลส่วนบุคคลข้างต้น เพื่อวัตถุประสงค์ในการพิจารณาและดำเนินการเรื่องร้องเรียน–ร้องทุกข์เท่านั้น ตามพระราชบัญญัติคุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 <span className="req">*</span></span>
       </div>
     </div>
   );
@@ -582,16 +582,16 @@ function Step4({ data }) {
   const typeLabel = {complaint:"ร้องเรียน",grievance:"ร้องทุกข์",tip:"แจ้งเบาะแส"}[data.type];
   return (
     <div className="grid" style={{gap:20}}>
-      <div className="notice notice-info"><Icon name="info"/><div>โปรดตรวจทานข้อมูลก่อนยืนยัน เมื่อยื่นแล้วระบบจะออกTracking Code (Ticket) และส่งอีเมลยืนยันให้ท่าน</div></div>
+      <div className="notice notice-info"><Icon name="info"/><div>โปรดตรวจทานข้อมูลก่อนยืนยัน เมื่อยื่นแล้วระบบจะออกรหัสติดตาม (Ticket) และส่งอีเมลยืนยันให้ท่าน</div></div>
       <dl className="kv">
         <dt>วิธีการยื่น</dt><dd>{data.identity==="named"?"ระบุตัวตน":"ไม่ประสงค์ออกนาม"}</dd>
-        <dt>Category/Subject</dt><dd>{typeLabel}</dd>
-        <dt>หัวข้อsubject</dt><dd>{data.subject||"—"}</dd>
+        <dt>ประเภทเรื่อง</dt><dd>{typeLabel}</dd>
+        <dt>หัวข้อเรื่อง</dt><dd>{data.subject||"—"}</dd>
         <dt>หน่วยงานเกี่ยวข้อง</dt><dd>{data.agency||"—"}</dd>
         <dt>รายละเอียด</dt><dd style={{fontWeight:400,color:"var(--ink-2)"}}>{data.detail||"—"}</dd>
         <dt>ไฟล์แนบ</dt><dd>{data.files.length?data.files.map(f=>f.n).join(", "):"ไม่มี"}</dd>
         <dt>ผู้ร้อง</dt><dd>{data.identity==="anon"?"ไม่ประสงค์ออกนาม":(data.name||"—")}{data.position?" · "+data.position:""}</dd>
-        <dt>อีเมลติดto กลับ</dt><dd>{data.email||"—"}</dd>
+        <dt>อีเมลติดต่อกลับ</dt><dd>{data.email||"—"}</dd>
         {data.phone && <><dt>เบอร์โทรศัพท์</dt><dd>{data.phone}</dd></>}
       </dl>
     </div>
@@ -604,26 +604,26 @@ function SubmitSuccess({ ticket, data, go }) {
       <div style={{width:84,height:84,borderRadius:"50%",background:"var(--ok-bg)",display:"grid",placeItems:"center",margin:"0 auto 22px"}}>
         <Icon name="checkCircle" style={{width:42,height:42,color:"var(--ok)"}}/>
       </div>
-      <h1 style={{fontSize:27}}>ยื่นsubjectเรียบร้อยแล้ว</h1>
-      <p className="muted" style={{marginTop:10,marginBottom:24}}>ระบบได้รับsubjectของท่านและส่งอีเมลยืนยันไปยัง <b style={{color:"var(--ink)"}}>{data.email}</b> แล้ว</p>
+      <h1 style={{fontSize:27}}>ยื่นเรื่องเรียบร้อยแล้ว</h1>
+      <p className="muted" style={{marginTop:10,marginBottom:24}}>ระบบได้รับเรื่องของท่านและส่งอีเมลยืนยันไปยัง <b style={{color:"var(--ink)"}}>{data.email}</b> แล้ว</p>
       <div className="card card-pad" style={{textAlign:"left",padding:24}}>
-        <div className="muted sm">รหัสติดตามsubject (Ticket Code)</div>
+        <div className="muted sm">รหัสติดตามเรื่อง (Ticket Code)</div>
         <div className="between" style={{marginTop:6}}>
           <div className="code" style={{fontSize:26}}>{ticket}</div>
-          <span className="badge badge-info"><span className="dot"></span>รับsubject</span>
+          <span className="badge badge-info"><span className="dot"></span>รับเรื่อง</span>
         </div>
         <hr className="hr" style={{margin:"18px 0"}}/>
-        <div className="notice notice-warn"><Icon name="info"/><div>โปรดบันทึกรหัสนี้ไว้ ท่านสามารถใช้รหัสร่วมกับอีเมลเพื่อTrack statusได้ตลอดเวลา โดยจะเห็นเฉพาะสถานะย่อเพื่อความปลอดภัย</div></div>
+        <div className="notice notice-warn"><Icon name="info"/><div>โปรดบันทึกรหัสนี้ไว้ ท่านสามารถใช้รหัสร่วมกับอีเมลเพื่อติดตามสถานะได้ตลอดเวลา โดยจะเห็นเฉพาะสถานะย่อเพื่อความปลอดภัย</div></div>
       </div>
       <div className="row" style={{justifyContent:"center",marginTop:24}}>
-        <button className="btn btn-outline" onClick={()=>go("home")}>Return Home</button>
-        <button className="btn btn-primary" onClick={()=>go("track",{ticket})}><Icon name="search" style={{width:16,height:16}}/> Track status</button>
+        <button className="btn btn-outline" onClick={()=>go("home")}>กลับหน้าแรก</button>
+        <button className="btn btn-primary" onClick={()=>go("track",{ticket})}><Icon name="search" style={{width:16,height:16}}/> ติดตามสถานะ</button>
       </div>
     </div>
   );
 }
 
-/* ---------------- Track status ---------------- */
+/* ---------------- ติดตามสถานะ ---------------- */
 const COOLDOWN_SEC = 60;
 
 function TrackStatus({ go, preset }) {
@@ -680,20 +680,20 @@ function TrackStatus({ go, preset }) {
       setLoading(false);
     }
   };
-  const pubSteps = ["รับsubject","คัดกรอง","แปลงเป็นสำนวน","ดำเนินการ","แจ้งผล"];
+  const pubSteps = ["รับเรื่อง","คัดกรอง","แปลงเป็นสำนวน","ดำเนินการ","แจ้งผล"];
   const stepOf = (s)=>({received:0,screening:1,rejected:1,case:2,assigned:3,investigating:3,reporting:3,closed:4}[s]??0);
 
   return (
     <div className="container fade-in" style={{maxWidth:760,padding:"40px 28px 80px"}}>
-      <button className="btn btn-ghost btn-sm" onClick={()=>go("home")} style={{marginBottom:14}}><Icon name="chevL" style={{width:16,height:16}}/> Return Home</button>
-      <h1 style={{fontSize:26}}>Track status</h1>
-      <p className="muted" style={{marginTop:6,marginBottom:24}}>Enter your tracking code and the email address used for your submission to view the status. (For security reasons, the system will display only a summary status and will not reveal any personal information.)</p>
+      <button className="btn btn-ghost btn-sm" onClick={()=>go("home")} style={{marginBottom:14}}><Icon name="chevL" style={{width:16,height:16}}/> กลับหน้าแรก</button>
+      <h1 style={{fontSize:26}}>ติดตามสถานะเรื่อง</h1>
+      <p className="muted" style={{marginTop:6,marginBottom:24}}>กรอกรหัสติดตามและอีเมลที่ใช้ยื่นเรื่องเพื่อดูสถานะ (เพื่อความปลอดภัย ระบบจะแสดงเฉพาะสถานะย่อ ไม่เปิดเผยข้อมูลส่วนบุคคล)</p>
 
       <div className="card card-pad">
         <div className="grid" style={{gridTemplateColumns:"1.2fr 1fr auto",gap:12,alignItems:"flex-end"}}>
-          <div className="field"><label>Tracking Code (Ticket)</label>
-            <input className="input" placeholder="For example, A3F8C20D91" value={code} onChange={e=>setCode(e.target.value.toUpperCase())} /></div>
-          <div className="field"><label>Email address used for submission</label>
+          <div className="field"><label>รหัสติดตาม (Ticket)</label>
+            <input className="input" placeholder="เช่น A3F8C20D91" value={code} onChange={e=>setCode(e.target.value.toUpperCase())} /></div>
+          <div className="field"><label>อีเมลที่ใช้ยื่นเรื่อง</label>
             <input className="input" placeholder="you@email.com" value={email} onChange={e=>setEmail(e.target.value)} /></div>
           <button className="btn btn-primary" onClick={()=>doSearch()} disabled={loading || !!cooldownUntil} style={{height:43}}><Icon name="search" style={{width:16,height:16}}/> ค้นหา</button>
         </div>
@@ -712,7 +712,7 @@ function TrackStatus({ go, preset }) {
           {result.subject &&
             <div style={{marginTop:10,padding:"10px 14px",background:"var(--surface-2)",borderRadius:8,display:"flex",alignItems:"center",gap:10}}>
               <Icon name="file" style={{width:16,height:16,color:"var(--maroon)",flex:"none"}}/>
-              <span className="sm" style={{color:"var(--ink-2)"}}>หัวข้อsubject:</span>
+              <span className="sm" style={{color:"var(--ink-2)"}}>หัวข้อเรื่อง:</span>
               <span style={{fontWeight:600,letterSpacing:"0.03em"}}>{maskSubject(result.subject, result.email_ok)}</span>
               {!result.email_ok && <span className="muted tiny" style={{marginLeft:"auto"}}>ระบุอีเมลที่ถูกต้องเพื่อดูเพิ่มเติม</span>}
             </div>}
@@ -758,7 +758,7 @@ function TrackStatus({ go, preset }) {
                         {active && <span className="badge" style={{background:"var(--maroon)",color:"#fff",fontSize:11}}>กำลังดำเนินการ</span>}
                       </div>
                       {dateStr && <div className="muted tiny" style={{marginTop:2}}>
-                        {done?"finish":"เริ่ม"}: {dateStr}
+                        {done?"เสร็จสิ้น":"เริ่ม"}: {dateStr}
                       </div>}
                     </div>
                   </div>
@@ -779,7 +779,7 @@ function TrackStatus({ go, preset }) {
               })}
             </div>
           )}
-          <div className="notice notice-info" style={{marginTop:18}}><Icon name="info"/><div>subjectของท่านอยู่ระหว่างการดำเนินการของLegal Affairs Group หากต้องการข้อมูลเพิ่มเติม เจ้าหน้าที่จะติดto กลับผ่านช่องทางที่ท่านให้ไว้</div></div>
+          <div className="notice notice-info" style={{marginTop:18}}><Icon name="info"/><div>เรื่องของท่านอยู่ระหว่างการดำเนินการของกลุ่มนิติการ หากต้องการข้อมูลเพิ่มเติม เจ้าหน้าที่จะติดต่อกลับผ่านช่องทางที่ท่านให้ไว้</div></div>
           <div className="muted tiny" style={{marginTop:14}}>อัปเดตล่าสุด: {thDate(result.received)} · ช่องทางยื่น: {result.channel}</div>
         </div>}
       {searched && notFound && (
@@ -789,7 +789,7 @@ function TrackStatus({ go, preset }) {
               <Icon name="alert" style={{width:20,height:20,color:'var(--warn,#d97706)'}}/>
             </div>
             <div style={{flex:1}}>
-              <div style={{fontWeight:700,fontSize:15,marginBottom:4,color:'var(--ink)'}}>ไม่พบsubjectที่ตรงกับรหัสที่ระบุ</div>
+              <div style={{fontWeight:700,fontSize:15,marginBottom:4,color:'var(--ink)'}}>ไม่พบเรื่องที่ตรงกับรหัสที่ระบุ</div>
               <div style={{fontSize:13,color:'var(--ink-2)',lineHeight:1.7}}>
                 โปรดตรวจสอบรหัสติดตามและอีเมลให้ถูกต้อง<br/>
                 <b>เพื่อความปลอดภัย</b> ระบบจะอนุญาตให้ค้นหาอีกครั้งใน&nbsp;
