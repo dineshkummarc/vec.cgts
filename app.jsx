@@ -299,7 +299,7 @@ function AccountSecurityModal({ user, onClose }) {
                 <div className="vcenter" style={{gap:8,flexWrap:"wrap"}}>
                   <input className="input" type="password" style={{flex:"1 1 220px"}} placeholder="ยืนยันด้วยpasswordปัจจุบัน" value={password}
                     onChange={e => setPassword(e.target.value)} autoComplete="current-password" autoFocus/>
-                  <button className="btn btn-primary" disabled={busy || !password} onClick={startSetup}>ถัดไป</button>
+                  <button className="btn btn-primary" disabled={busy || !password} onClick={startSetup}>Next</button>
                   <button className="btn btn-ghost" onClick={reset}>ยกเลิก</button>
                 </div>
               )}
