@@ -341,7 +341,7 @@ $allDone = $status['todo'] && $status['enum'] && $status['users'] >= 4 && $statu
   <!-- Already applied -->
   <div class="notice notice-ok">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" style="flex-shrink:0;margin-top:1px"><path d="M22 11.5V12a10 10 0 1 1-5.9-9.1M22 4L12 14.1l-3-3"/></svg>
-    <div><b>อัปเดตเสร็จสิ้นแล้ว</b> — ตรวจสอบแล้วพบว่าการเปลี่ยนแปลงทั้งหมดถูกนำไปใช้กับฐานข้อมูลแล้ว
+    <div><b>อัปเดตfinishแล้ว</b> — ตรวจสอบแล้วพบว่าการเปลี่ยนแปลงทั้งหมดถูกนำไปใช้กับฐานข้อมูลแล้ว
     <br>ควรลบหรือ block ไฟล์ <code>migration.php</code> เพื่อความปลอดภัย</div>
   </div>
   <?php endif; ?>
