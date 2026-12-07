@@ -499,7 +499,7 @@ function headStyles(): void { ?>
     </div>
 
     <div class="notice info">
-      <b>ต้องการสิทธิ์:</b> CREATE DATABASE, CREATE TABLE, INSERT, UPDATE, DELETE บนฐานข้อมูลที่ระบุ
+      <b>Required privileges:</b> CREATE DATABASE, CREATE TABLE, INSERT, UPDATE, DELETE on the specified database.
     </div>
 
     <hr class="divider">
