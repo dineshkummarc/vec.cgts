@@ -43,8 +43,8 @@ function RoleLabelsPage({ roleLabels, onUpdate }) {
     dir_legal2:       'ผู้อำนวยการกลุ่ม (สิทธิ์เท่า dir_legal) — กลุ่มที่ดูแลกำหนดจากหัวหน้ากลุ่ม',
     dir_legal3:       'ผู้อำนวยการกลุ่ม (สิทธิ์เท่า dir_legal) — กลุ่มที่ดูแลกำหนดจากหัวหน้ากลุ่ม',
     dir_admin:        'ผู้อำนวยการ' + officeName() + ' ติดตามภาพรวมสำนัก',
-    secretary:        'เลขาธิการ สอศ.',
-    deputy_secretary: 'รองเลขาธิการ สอศ.',
+    secretary:        'เลขาธิการ Vocational Education Commission',
+    deputy_secretary: 'รองเลขาธิการ Vocational Education Commission',
     admin:            'ผู้ดูแลระบบ มีสิทธิ์เต็มในทุกส่วนของระบบ',
   };
 
@@ -444,15 +444,15 @@ function TestDataPage({ cases = [], onChanged }) {
       setDelPw('');
       const failed = r.failed || [];
       if (failed.length) {
-        setDelErr(`✓ รหัสผ่านถูกต้อง · ลบสำเร็จ ${r.deleted.length} · ลบไม่ได้ ${failed.length} subject: ` + failed.map(f=>`${f.id} (${f.error})`).join(', '));
+        setDelErr(`✓ passwordถูกต้อง · ลบสำเร็จ ${r.deleted.length} · ลบไม่ได้ ${failed.length} subject: ` + failed.map(f=>`${f.id} (${f.error})`).join(', '));
       } else {
         setConfirmDel(false);
-        flash(`✓ รหัสผ่านถูกต้อง · ลบสำเร็จ ${r.deleted.length} subject` + (r.not_found.length ? ` · ไม่พบ ${r.not_found.length} subject (${r.not_found.join(', ')})` : ''));
+        flash(`✓ passwordถูกต้อง · ลบสำเร็จ ${r.deleted.length} subject` + (r.not_found.length ? ` · ไม่พบ ${r.not_found.length} subject (${r.not_found.join(', ')})` : ''));
       }
       if (onChanged) onChanged(); load();
     } catch(e) {
       // แสดงในกล่องยืนยัน (ไม่ปิดกล่อง ไม่ล้างการเลือก — ข้อมูลยังไม่ถูกลบ)
-      setDelErr(/รหัสผ่าน/.test(e.message) ? '✗ รหัสผ่าน admin ไม่ถูกต้อง — ยังไม่ได้ลบข้อมูลใด ๆ' : ('ยังไม่ได้ลบข้อมูล: ' + e.message));
+      setDelErr(/password/.test(e.message) ? '✗ password admin ไม่ถูกต้อง — ยังไม่ได้ลบข้อมูลใด ๆ' : ('ยังไม่ได้ลบข้อมูล: ' + e.message));
     }
     setDelBusy(false);
   };
@@ -520,8 +520,8 @@ function TestDataPage({ cases = [], onChanged }) {
               <div style={{maxHeight:120,overflowY:'auto',background:'var(--surface)',borderRadius:6,padding:'8px 10px',marginBottom:10,fontSize:12,fontFamily:'monospace',lineHeight:1.8}}>
                 {idList.map(id => <span key={id} style={{display:'inline-block',marginRight:8}}>{id}</span>)}
               </div>
-              <label style={{fontSize:13,fontWeight:600,display:'block',marginBottom:4}}>กรอกรหัสผ่าน admin เพื่อยืนยัน</label>
-              <input className="input" type="password" value={delPw} onChange={e=>{setDelPw(e.target.value);setDelErr('');}} placeholder="รหัสผ่าน admin" style={{maxWidth:280}} autoFocus/>
+              <label style={{fontSize:13,fontWeight:600,display:'block',marginBottom:4}}>กรอกpassword admin เพื่อยืนยัน</label>
+              <input className="input" type="password" value={delPw} onChange={e=>{setDelPw(e.target.value);setDelErr('');}} placeholder="password admin" style={{maxWidth:280}} autoFocus/>
               {delErr && <div className="tiny" style={{color:'var(--danger)',fontWeight:600,marginTop:6}}>{delErr}</div>}
               <div className="vcenter" style={{gap:8,marginTop:10}}>
                 <button className="btn btn-ghost" onClick={()=>{setConfirmDel(false);setDelPw('');setDelErr('');}} disabled={delBusy}>ยกเลิก</button>
@@ -535,7 +535,7 @@ function TestDataPage({ cases = [], onChanged }) {
         <div className="faint sm" style={{marginBottom:10}}>รูปแบบ {info.main.prefix}XXXX · เลขล่าสุดในระบบ: <b className="tnum">{String(info.main.max_seq).padStart(4,'0')}</b>{info.main.next_override ? ` · ตั้งเลขถัดไปไว้: ${String(info.main.next_override).padStart(4,'0')}` : ''}</div>
         <div className="vcenter" style={{gap:8,flexWrap:'wrap'}}>
           <input className="input" type="number" min="1" value={mainNext} onChange={e=>setMainNext(e.target.value)} placeholder="เลขถัดไป" style={{width:120}}/>
-          <input className="input" type="password" value={mainPw} onChange={e=>setMainPw(e.target.value)} placeholder="รหัสผ่าน admin" style={{width:200}}/>
+          <input className="input" type="password" value={mainPw} onChange={e=>setMainPw(e.target.value)} placeholder="password admin" style={{width:200}}/>
           <button className="btn btn-primary" disabled={mainBusy || !mainNext || !mainPw} onClick={saveMainSeq}>{mainBusy?'กำลังบันทึก…':'บันทึก'}</button>
         </div>
         <div className="faint tiny" style={{marginTop:6}}>ต้องมากกว่าเลขล่าสุดที่มีอยู่ ({String(info.main.max_seq).padStart(4,'0')}) เพื่อป้องกันเลขซ้ำ</div>
@@ -560,7 +560,7 @@ function TestDataPage({ cases = [], onChanged }) {
               ))}
               <div className="vcenter" style={{gap:8,marginTop:6}}>
                 <Icon name="lock" style={{width:15,height:15,color:'var(--ink-3)'}}/>
-                <input className="input" type="password" value={grpPw} onChange={e=>setGrpPw(e.target.value)} placeholder="รหัสผ่าน admin (ใช้กับการบันทึกเลขกลุ่ม)" style={{maxWidth:320}}/>
+                <input className="input" type="password" value={grpPw} onChange={e=>setGrpPw(e.target.value)} placeholder="password admin (ใช้กับการบันทึกเลขกลุ่ม)" style={{maxWidth:320}}/>
               </div>
             </div>}
       </div>
