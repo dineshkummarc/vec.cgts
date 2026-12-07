@@ -740,7 +740,7 @@ if ($method === 'GET') {
     $extCol    = $hasExt ? 'c.ext_agency, c.ext_sent_at, c.ext_dispatched_at' : 'NULL AS ext_agency, NULL AS ext_sent_at, NULL AS ext_dispatched_at';
     $rptNoteCol = in_array('report_note', $caseColsList)    ? 'c.report_note'    : 'NULL AS report_note';
     $rptSentCol = in_array('report_sent_at', $caseColsList) ? 'c.report_sent_at' : 'NULL AS report_sent_at';
-    // วันที่เสร็จสิ้น (ปิดsubject) = เวลาปิดขั้นออกคำสั่ง/สั่งการ — สำหรับกราฟรายเดือน
+    // วันที่เสร็จสิ้น (Close subject) = เวลาปิดขั้นออกคำสั่ง/สั่งการ — สำหรับกราฟรายเดือน
     $evColsList = $db->query("SHOW COLUMNS FROM case_events")->fetchAll(PDO::FETCH_COLUMN);
     $closedCol  = (in_array('step_key', $evColsList) && in_array('completed_at', $evColsList))
         ? "(SELECT MAX(ce.completed_at) FROM case_events ce WHERE ce.case_id = c.id AND ce.step_key IN ('order','ga_order') AND ce.completed_at IS NOT NULL) AS closed_at"
