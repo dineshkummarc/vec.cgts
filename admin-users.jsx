@@ -562,7 +562,7 @@ function ImportUsersCsvModal({ roleLabels, onImported, onClose }) {
           </>}
           {result && <>
             <div className="vcenter" style={{gap:8,flexWrap:'wrap'}}>
-              <b className="sm">{result.dry_run ? 'ผลการตรวจสอบ:' : 'นำเข้าเสร็จสิ้น:'}</b>
+              <b className="sm">{result.dry_run ? 'ผลการตรวจสอบ:' : 'นำเข้าfinish:'}</b>
               <span className="badge badge-ok">{result.dry_run ? 'จะสร้าง' : 'สร้างแล้ว'} {result.summary.create}</span>
               {result.summary.update > 0 && <span className="badge badge-info">{result.dry_run ? 'จะอัปเดต' : 'อัปเดตแล้ว'} {result.summary.update}</span>}
               <span className="badge">ข้าม {result.summary.skip}</span>
