@@ -419,7 +419,7 @@ function AdminLogin({ go, onLogin }) {
         <img src="assets/ovec-logo.svg" style={{position:"absolute",right:-80,bottom:-80,width:380,opacity:.08,filter:"brightness(3) saturate(0)"}} alt=""/>
         <div className="vcenter" style={{gap:13,position:"relative"}}>
           <img src="assets/ovec-logo.svg" style={{width:52,height:52}} alt=""/>
-          <div><div style={{fontWeight:700,fontSize:15}}>สำนักงานคณะกรรมการการอาชีวศึกษา</div><div style={{fontSize:12,opacity:.85}}>Office of Vocational Education Commission</div></div>
+          <div><div style={{fontWeight:700,fontSize:15}}>Office of the Vocational Education Commission</div><div style={{fontSize:12,opacity:.85}}>Office of Vocational Education Commission</div></div>
         </div>
         <div style={{position:"relative"}}>
           <h1 style={{fontSize:32,fontWeight:700,letterSpacing:"-.02em"}}>ระบบบริหารงานนิติการ</h1>
@@ -1795,7 +1795,7 @@ function printReportA4(title, bodyHtml) {
     .g{background:#e6f4ea;color:#1a7f37}.a{background:#fdf2e0;color:#9a6700}.r{background:#fbe9e9;color:#b42318}
   </style></head><body>
     <div class="wm">สำเนา</div>
-    <div class="hd"><h1>สำนักงานคณะกรรมการการอาชีวศึกษา</h1><div class="sub">งานนิติการ — ${title}</div></div>
+    <div class="hd"><h1>Office of the Vocational Education Commission</h1><div class="sub">งานนิติการ — ${title}</div></div>
     <div class="meta"><span>วันที่ออกรายงาน: ${today}</span><span>เอกสารภายใน</span></div>
     ${bodyHtml}
     <div class="ft"><span>ระบบบริหารงานนิติการ สอศ.</span><span>${title} · ${today}</span></div>
