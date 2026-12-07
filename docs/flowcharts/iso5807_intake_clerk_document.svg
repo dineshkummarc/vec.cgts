@@ -1,5 +1,5 @@
 <svg viewBox="0 0 560 1360" width="560" height="1360" xmlns="http://www.w3.org/2000/svg" role="img" font-family="'Sarabun','TH Sarabun New',sans-serif">
-<title>ผังงาน ISO-5807 — การนำsubjectเข้าจากเอกสารโดยธุรการ ตั้งแต่เริ่มจนสิ้นสุด</title>
+<title>ผังงาน ISO-5807 — การนำเรื่องเข้าจากเอกสารโดยธุรการ ตั้งแต่เริ่มจนสิ้นสุด</title>
 <desc>ธุรการรับหนังสือ/เอกสารเข้า ป้อนข้อมูล ลงทะเบียนเป็นสำนวน แล้วเข้ากระบวนการหลักจนออกคำสั่งและพิจารณาปลายทาง</desc>
 <defs>
 <marker id="a" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#8a8f98"/></marker>
@@ -18,23 +18,23 @@
 .cap{fill:#9d2235;font-size:14px;font-weight:800;}
 </style>
 <rect x="0" y="0" width="560" height="1360" fill="#ffffff"/>
-<text class="cap" x="280" y="26" text-anchor="middle">ที่มา ข · ธุรการนำsubjectเข้าจากเอกสาร</text>
+<text class="cap" x="280" y="26" text-anchor="middle">ที่มา ข · ธุรการนำเรื่องเข้าจากเอกสาร</text>
 
 <rect class="term" x="195" y="42" width="170" height="38" rx="19"/><text class="tb" x="280" y="66" text-anchor="middle">เริ่ม — ธุรการ</text>
 <path class="sh" d="M175,100 H385 V150 c-26.25,11 -78.75,11 -105,0 c-26.25,-11 -78.75,-11 -105,0 Z"/><text class="t" x="280" y="126" text-anchor="middle">หนังสือ / เอกสารเข้า</text>
-<polygon class="sh" points="175,188 385,172 385,220 175,220"/><text class="t" x="280" y="200" text-anchor="middle">นำเข้าsubjectจากเอกสาร (ป้อนข้อมูล)</text>
+<polygon class="sh" points="175,188 385,172 385,220 175,220"/><text class="t" x="280" y="200" text-anchor="middle">นำเข้าเรื่องจากเอกสาร (ป้อนข้อมูล)</text>
 <rect class="sh" x="175" y="238" width="210" height="46" rx="4"/><text class="t" x="280" y="257" text-anchor="middle">ลงทะเบียนเลขรับ · แปลงเป็นสำนวน</text><text class="t" x="280" y="273" text-anchor="middle">ย้ายไฟล์เข้าคลังสำนวน</text>
 
-<rect class="sh" x="150" y="418" width="260" height="46" rx="4" fill="#eceef1"/><text class="tb" x="280" y="437" text-anchor="middle">สำนวนเข้าระบบ</text><text class="t" x="280" y="454" text-anchor="middle">สถานะ: รับsubject (SLA เริ่ม)</text>
+<rect class="sh" x="150" y="418" width="260" height="46" rx="4" fill="#eceef1"/><text class="tb" x="280" y="437" text-anchor="middle">สำนวนเข้าระบบ</text><text class="t" x="280" y="454" text-anchor="middle">สถานะ: รับเรื่อง (SLA เริ่ม)</text>
 
 <rect class="sh" x="130" y="486" width="300" height="40" rx="4"/><text class="t" x="280" y="511" text-anchor="middle">หัวหน้าธุรการ: เกษียนเสนอ ผอ.สำนัก</text>
 <rect class="sh" x="130" y="544" width="300" height="40" rx="4"/><text class="t" x="280" y="569" text-anchor="middle">ผอ.สำนัก: มอบหมายสั่งการ + ข้อสั่งการ</text>
 <rect class="sh" x="130" y="602" width="300" height="40" rx="4"/><text class="t" x="280" y="627" text-anchor="middle">ธุรการ: เกษียนถึง ผอ.กลุ่ม (เลขรับกลุ่ม)</text>
-<rect class="sh" x="130" y="660" width="300" height="40" rx="4"/><text class="t" x="280" y="685" text-anchor="middle">ผอ.กลุ่ม: มอบหมายนิติกร → ส่งsubject</text>
+<rect class="sh" x="130" y="660" width="300" height="40" rx="4"/><text class="t" x="280" y="685" text-anchor="middle">ผอ.กลุ่ม: มอบหมายนิติกร → ส่งเรื่อง</text>
 <rect class="sh" x="130" y="718" width="300" height="40" rx="4"/><text class="t" x="280" y="743" text-anchor="middle">นิติกร: สอบสวน (ตรวจข้อเท็จจริง) → รายงานผล</text>
 <polygon class="dec" points="280,776 380,820 280,864 180,820"/><text class="dt" x="280" y="816" text-anchor="middle">นิติกร</text><text class="dt" x="280" y="832" text-anchor="middle">เกษียนกลับ?</text>
 <rect class="sh" x="130" y="896" width="300" height="40" rx="4"/><text class="t" x="280" y="921" text-anchor="middle">เสนอผู้บังคับบัญชา → ผอ.สำนัก</text>
-<rect class="sh" x="130" y="954" width="300" height="42" rx="4"/><text class="tb" x="280" y="972" text-anchor="middle">ผอ.สำนัก: ออกคำสั่ง → Close subject</text><text class="t" x="280" y="988" text-anchor="middle">เลือกคำสั่ง + ความเห็น + PDF</text>
+<rect class="sh" x="130" y="954" width="300" height="42" rx="4"/><text class="tb" x="280" y="972" text-anchor="middle">ผอ.สำนัก: ออกคำสั่ง → ปิดเรื่อง</text><text class="t" x="280" y="988" text-anchor="middle">เลือกคำสั่ง + ความเห็น + PDF</text>
 <polygon class="dec" points="280,1016 400,1066 280,1116 160,1066"/><text class="dt" x="280" y="1062" text-anchor="middle">หัวหน้าธุรการ</text><text class="dt" x="280" y="1078" text-anchor="middle">พิจารณา</text>
 
 <path class="ln" d="M280,80 V100" marker-end="url(#a)"/>
@@ -58,7 +58,7 @@
 <rect class="term" x="384" y="1262" width="150" height="36" rx="18"/><text class="tb" x="459" y="1285" text-anchor="middle">สิ้นสุด</text>
 
 <path class="ln" d="M160,1066 C90,1100 100,1150 105,1180" marker-end="url(#a)"/><text class="el" x="96" y="1150">เก็บ</text>
-<path class="ln" d="M280,1116 V1176" marker-end="url(#a)"/><text class="el" x="288" y="1150">subjectใหม่</text>
+<path class="ln" d="M280,1116 V1176" marker-end="url(#a)"/><text class="el" x="288" y="1150">เรื่องใหม่</text>
 <path class="ln" d="M400,1066 C480,1100 470,1150 459,1180" marker-end="url(#a)"/><text class="el" x="466" y="1150">หนังสือส่ง</text>
 <path class="ln" d="M459,1222 V1262" marker-end="url(#a)"/>
 <path class="lp" d="M205,1200 H26 V441 H150" marker-end="url(#ab)"/>

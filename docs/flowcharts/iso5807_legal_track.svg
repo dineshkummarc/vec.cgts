@@ -1,6 +1,6 @@
 <svg viewBox="0 0 560 1420" xmlns="http://www.w3.org/2000/svg" role="img" font-family="'Sarabun','TH Sarabun New',sans-serif">
-<title>ผังงาน ISO-5807 — สายงานนิติการ (subjectที่เป็นคดี/ร้องเรียน)</title>
-<desc>subjectเข้าระบบ ผอ.สำนักมอบหมายกลุ่มงานนิติการ ธุรการเกษียนถึง ผอ.กลุ่ม มอบหมายนิติกรตรวจข้อเท็จจริงและรายงานผล ส่งกลับผ่านธุรการถึง ผอ.สำนักออกคำสั่ง แล้วหัวหน้าธุรการพิจารณาปลายทาง 3 ทาง</desc>
+<title>ผังงาน ISO-5807 — สายงานนิติการ (เรื่องที่เป็นคดี/ร้องเรียน)</title>
+<desc>เรื่องเข้าระบบ ผอ.สำนักมอบหมายกลุ่มงานนิติการ ธุรการเกษียนถึง ผอ.กลุ่ม มอบหมายนิติกรตรวจข้อเท็จจริงและรายงานผล ส่งกลับผ่านธุรการถึง ผอ.สำนักออกคำสั่ง แล้วหัวหน้าธุรการพิจารณาปลายทาง 3 ทาง</desc>
 <defs>
 <marker id="a" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#8a8f98"/></marker>
 <marker id="ab" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#9d2235"/></marker>
@@ -20,11 +20,11 @@
 .sub{fill:#5b6470;font-size:11.5px;}
 </style>
 <rect x="0" y="0" width="560" height="1420" fill="#ffffff"/>
-<text class="cap" x="280" y="26" text-anchor="middle">สายงานนิติการ — subjectที่เป็นคดี/ร้องเรียน</text>
+<text class="cap" x="280" y="26" text-anchor="middle">สายงานนิติการ — เรื่องที่เป็นคดี/ร้องเรียน</text>
 <text class="sub" x="280" y="44" text-anchor="middle">มอบหมายกลุ่มงานนิติการ (ผ่านขั้นตอนนิติกรตรวจข้อเท็จจริง)</text>
 
-<rect class="term" x="195" y="60" width="170" height="38" rx="19"/><text class="tb" x="280" y="84" text-anchor="middle">เริ่ม — รับsubjectเข้าระบบ</text>
-<rect class="sh" x="150" y="118" width="260" height="46" rx="4" fill="#eceef1"/><text class="tb" x="280" y="137" text-anchor="middle">สำนวนเข้าระบบ</text><text class="t" x="280" y="154" text-anchor="middle">สถานะ: รับsubject (SLA เริ่ม)</text>
+<rect class="term" x="195" y="60" width="170" height="38" rx="19"/><text class="tb" x="280" y="84" text-anchor="middle">เริ่ม — รับเรื่องเข้าระบบ</text>
+<rect class="sh" x="150" y="118" width="260" height="46" rx="4" fill="#eceef1"/><text class="tb" x="280" y="137" text-anchor="middle">สำนวนเข้าระบบ</text><text class="t" x="280" y="154" text-anchor="middle">สถานะ: รับเรื่อง (SLA เริ่ม)</text>
 
 <rect class="sh" x="130" y="188" width="300" height="40" rx="4"/><text class="t" x="280" y="213" text-anchor="middle">หัวหน้าธุรการ: เกษียนเสนอ ผอ.สำนัก</text>
 <rect class="sh" x="130" y="246" width="300" height="42" rx="4"/><text class="t" x="280" y="266" text-anchor="middle">ผอ.สำนัก: มอบหมายสั่งการ + ข้อสั่งการ</text><text class="t" x="280" y="281" text-anchor="middle">→ กลุ่มงานนิติการ</text>
@@ -33,14 +33,14 @@
 
 <rect class="leg" x="130" y="366" width="300" height="40" rx="4"/><text class="t" x="280" y="391" text-anchor="middle">ธุรการ: เกษียนถึง ผอ.กลุ่ม (เลขรับภายในกลุ่ม)</text>
 <rect class="leg" x="130" y="424" width="300" height="40" rx="4"/><text class="t" x="280" y="449" text-anchor="middle">ผอ.กลุ่ม: มอบหมายนิติกร + ข้อสั่งการ</text>
-<rect class="leg" x="130" y="482" width="300" height="40" rx="4"/><text class="t" x="280" y="507" text-anchor="middle">ผอ.กลุ่ม: ส่งsubjectให้นิติกร (ล็อก)</text>
+<rect class="leg" x="130" y="482" width="300" height="40" rx="4"/><text class="t" x="280" y="507" text-anchor="middle">ผอ.กลุ่ม: ส่งเรื่องให้นิติกร (ล็อก)</text>
 <rect class="leg" x="130" y="540" width="300" height="40" rx="4"/><text class="t" x="280" y="565" text-anchor="middle">นิติกร: ตรวจข้อเท็จจริง → รายงานผล</text>
 <polygon class="dec" points="280,598 380,642 280,686 180,642"/><text class="dt" x="280" y="638" text-anchor="middle">นิติกร</text><text class="dt" x="280" y="654" text-anchor="middle">เกษียนกลับ?</text>
 
 <rect class="leg" x="130" y="718" width="300" height="40" rx="4"/><text class="t" x="280" y="743" text-anchor="middle">ผอ.กลุ่ม: ส่งรายงานผลกลับให้ธุรการ</text>
 <rect class="leg" x="130" y="776" width="300" height="40" rx="4"/><text class="t" x="280" y="801" text-anchor="middle">ธุรการ: เกษียนรายงานถึง ผอ.สำนัก</text>
 
-<rect class="sh" x="130" y="834" width="300" height="42" rx="4"/><text class="tb" x="280" y="854" text-anchor="middle">ผอ.สำนัก: ออกคำสั่ง → Close subject</text><text class="t" x="280" y="869" text-anchor="middle">เลือกคำสั่ง + ความเห็น + แนบไฟล์</text>
+<rect class="sh" x="130" y="834" width="300" height="42" rx="4"/><text class="tb" x="280" y="854" text-anchor="middle">ผอ.สำนัก: ออกคำสั่ง → ปิดเรื่อง</text><text class="t" x="280" y="869" text-anchor="middle">เลือกคำสั่ง + ความเห็น + แนบไฟล์</text>
 
 <polygon class="dec" points="280,914 400,970 280,1026 160,970"/><text class="dt" x="280" y="962" text-anchor="middle">หัวหน้าธุรการ</text><text class="dt" x="280" y="978" text-anchor="middle">พิจารณา</text>
 
@@ -64,12 +64,12 @@
 <polygon class="leg" points="396,1080 536,1080 522,1122 382,1122"/><text class="t" x="459" y="1105" text-anchor="middle">ออกหนังสือส่ง</text>
 <rect class="term" x="384" y="1162" width="150" height="36" rx="18"/><text class="tb" x="459" y="1185" text-anchor="middle">สิ้นสุด</text>
 
-<path class="ln" d="M180,970 C110,1000 100,1050 95,1080" marker-end="url(#a)"/><text class="el" x="86" y="1050">เก็บsubject</text>
-<path class="ln" d="M280,1026 V1076" marker-end="url(#a)"/><text class="el" x="288" y="1050">subjectใหม่</text>
+<path class="ln" d="M180,970 C110,1000 100,1050 95,1080" marker-end="url(#a)"/><text class="el" x="86" y="1050">เก็บเรื่อง</text>
+<path class="ln" d="M280,1026 V1076" marker-end="url(#a)"/><text class="el" x="288" y="1050">เรื่องใหม่</text>
 <path class="ln" d="M380,970 C450,1000 470,1050 459,1080" marker-end="url(#a)"/><text class="el" x="466" y="1050">หนังสือส่ง</text>
 <path class="ln" d="M459,1122 V1162" marker-end="url(#a)"/>
-<path class="lp" d="M280,1124 V1145 H26 V441 H130" marker-end="url(#ab)"/><text class="el" x="30" y="770" fill="#9d2235">เลขsubjectใหม่ → รับsubject</text>
+<path class="lp" d="M280,1124 V1145 H26 V441 H130" marker-end="url(#ab)"/><text class="el" x="30" y="770" fill="#9d2235">เลขเรื่องใหม่ → รับเรื่อง</text>
 
 <text class="sub" x="280" y="1230" text-anchor="middle">หมายเหตุ: สายนี้มีขั้น "มอบหมายนิติกร" และ "ตรวจข้อเท็จจริง" ต่างจากสายงานบริหารทั่วไป</text>
-<text class="sub" x="280" y="1248" text-anchor="middle">SLA แยกชุด — subjectที่มอบหมายกลุ่มซึ่งหัวหน้ากลุ่มเป็นหัวหน้าธุรการจะเข้าสายงานบริหารทั่วไปแทน</text>
+<text class="sub" x="280" y="1248" text-anchor="middle">SLA แยกชุด — เรื่องที่มอบหมายกลุ่มซึ่งหัวหน้ากลุ่มเป็นหัวหน้าธุรการจะเข้าสายงานบริหารทั่วไปแทน</text>
 </svg>
