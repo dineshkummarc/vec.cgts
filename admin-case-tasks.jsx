@@ -115,7 +115,7 @@ function CompleteTaskModal({ task, officers, onDone, onClose }) {
   const isLastTask = (task.task_no >= 5);
 
   const submit = async () => {
-    if (!isLastTask && !propOfficer) { setErr('กรุณาเลือกผู้รับผิดชอบงานถัดไป'); return; }
+    if (!isLastTask && !propOfficer) { setErr('กรุณาเลือกผู้รับผิดชอบงานNext'); return; }
     setBusy(true); setErr('');
     try {
       const res = await api.completeTask(task.id, { proposed_officer: propOfficer, next_due_date: nextDue, note });
@@ -134,7 +134,7 @@ function CompleteTaskModal({ task, officers, onDone, onClose }) {
         <div style={{padding:'18px 22px',display:'flex',flexDirection:'column',gap:14}}>
           <div style={{background:'rgba(0,140,60,.08)',border:'1px solid rgba(0,140,60,.25)',borderRadius:8,padding:'10px 14px',fontSize:13}}>
             ยืนยันว่างาน <b>{task.task_name}</b> finishแล้ว
-            {!isLastTask && ' และเสนอผู้รับผิดชอบงานถัดไปเพื่อรอการอนุมัติ'}
+            {!isLastTask && ' และเสนอผู้รับผิดชอบงานNextเพื่อรอการอนุมัติ'}
           </div>
           {err && <div className="notice notice-err"><Icon name="alert"/><div>{err}</div></div>}
           {!isLastTask && (<>
@@ -146,7 +146,7 @@ function CompleteTaskModal({ task, officers, onDone, onClose }) {
               </select>
             </div>
             <div className="field">
-              <label>วันครบกำหนดงานถัดไป</label>
+              <label>วันครบกำหนดงานNext</label>
               <input className="input" type="date" value={nextDue} onChange={e=>setNextDue(e.target.value)}/>
             </div>
           </>)}
@@ -157,7 +157,7 @@ function CompleteTaskModal({ task, officers, onDone, onClose }) {
           <div className="btn-row">
             <button className="btn btn-ghost" onClick={onClose}>ยกเลิก</button>
             <button className="btn btn-primary" disabled={busy||(!isLastTask&&!propOfficer)} onClick={submit}>
-              {busy ? <LoadingSpinner/> : isLastTask ? 'ยืนยันfinish' : 'เสนอมอบหมายงานถัดไป →'}
+              {busy ? <LoadingSpinner/> : isLastTask ? 'ยืนยันfinish' : 'เสนอมอบหมายงานNext →'}
             </button>
           </div>
         </div>
@@ -282,7 +282,7 @@ function TaskCard({ task, proposal, isMyTask, canReview, officers, onRefresh }) 
       {proposal && proposal.status === 'pending' && (
         <div style={{background:'rgba(240,160,0,.12)',border:'1px solid rgba(240,160,0,.3)',borderRadius:6,padding:'6px 10px',fontSize:12,display:'flex',alignItems:'center',gap:6}}>
           <Icon name="clock" style={{width:13,height:13,color:'var(--warn,#c88000)'}}/>
-          <span>รอการอนุมัติ — เสนอ <b>{proposal.proposed_name}</b> รับงานถัดไป</span>
+          <span>รอการอนุมัติ — เสนอ <b>{proposal.proposed_name}</b> รับงานNext</span>
         </div>
       )}
       {proposal && proposal.status !== 'pending' && (
