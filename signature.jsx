@@ -614,7 +614,7 @@ function SignatureManagerModal({ onClose }) {
             <DsigPersonalCard/>
           </>}
         </div>
-        <div className="modal-f"><button className="btn btn-primary" onClick={onClose} disabled={busy}>เสร็จสิ้น</button></div>
+        <div className="modal-f"><button className="btn btn-primary" onClick={onClose} disabled={busy}>finish</button></div>
       </div>
     </div>, document.body);
 }
