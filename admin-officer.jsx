@@ -3946,7 +3946,7 @@ function ImportDocument({ back }) {
   return (
     <div className="fade-in" style={{maxWidth:880}}>
       <button className="btn btn-ghost btn-sm" onClick={back} style={{marginBottom:12}}><Icon name="chevL" style={{width:16,height:16}}/> กลับ</button>
-      <PageHead title="นำเข้าsubjectจากเอกสาร" sub="ลงทะเบียนหนังสือราชการและsubjectที่รับมาจากหน่วยงานภายนอกเข้าสู่ระบบ"/>
+      <PageHead title="นำเข้าsubjectจากเอกสาร" sub="ลงทะเบียนหนังสือราชการและsubjectที่รับมาจากหน่วยงานภายนอกLog in"/>
 
       {/* ── แถบขั้นตอน ── */}
       <div className="card" style={{padding:"14px 18px",marginBottom:16,display:"flex",gap:8,flexWrap:"wrap",alignItems:"center"}}>
