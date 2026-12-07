@@ -225,9 +225,9 @@ function CreateUserForOfficerModal({ officer, roleLabels, onCreated, onClose }) 
 
   async function create() {
     const u = username.trim();
-    if (!u) { setErr('กรุณาระบุชื่อผู้ใช้'); return; }
-    if (!/^[a-zA-Z0-9_@.]+$/.test(u)) { setErr('ชื่อผู้ใช้ใช้ได้เฉพาะ a-z A-Z 0-9 _ @ .'); return; }
-    if (password.length < 6) { setErr('รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร'); return; }
+    if (!u) { setErr('กรุณาระบุUsername'); return; }
+    if (!/^[a-zA-Z0-9_@.]+$/.test(u)) { setErr('Usernameใช้ได้เฉพาะ a-z A-Z 0-9 _ @ .'); return; }
+    if (password.length < 6) { setErr('passwordต้องมีอย่างน้อย 6 ตัวอักษร'); return; }
     setBusy(true); setErr('');
     try {
       const saved = await apiFetch('/api/users.php', { method:'POST', body: JSON.stringify({
@@ -256,11 +256,11 @@ function CreateUserForOfficerModal({ officer, roleLabels, onCreated, onClose }) 
             <div className="modal-b" style={{display:'flex',flexDirection:'column',gap:12}}>
               <div className="notice notice-ok"><Icon name="checkCircle"/><span>สร้างบัญชีให้ <b>{officer.name}</b> เรียบร้อย</span></div>
               <table className="tbl"><tbody>
-                <tr><td className="muted">ชื่อผู้ใช้</td><td className="tnum" style={{fontWeight:600}}>{done.user.username}</td></tr>
-                <tr><td className="muted">รหัสผ่าน</td><td className="tnum" style={{fontWeight:600}}>{done.password}</td></tr>
+                <tr><td className="muted">Username</td><td className="tnum" style={{fontWeight:600}}>{done.user.username}</td></tr>
+                <tr><td className="muted">password</td><td className="tnum" style={{fontWeight:600}}>{done.password}</td></tr>
                 <tr><td className="muted">บทบาท</td><td>{roleLabel(done.user.role, roleLabels)}</td></tr>
               </tbody></table>
-              <div className="tiny muted">รหัสผ่านจะแสดงครั้งเดียว — กรุณาจดหรือพิมพ์เก็บไว้ก่อนปิดหน้าต่าง · ผู้ใช้ต้องเปลี่ยนรหัสผ่านเมื่อเข้าใช้ครั้งแรก</div>
+              <div className="tiny muted">passwordจะแสดงครั้งเดียว — กรุณาจดหรือพิมพ์เก็บไว้ก่อนปิดหน้าต่าง · ผู้ใช้ต้องเปลี่ยนpasswordเมื่อเข้าใช้ครั้งแรก</div>
             </div>
             <div className="modal-f" style={{display:'flex',justifyContent:'flex-end',gap:8}}>
               {window.printCredentials && (
@@ -280,16 +280,16 @@ function CreateUserForOfficerModal({ officer, roleLabels, onCreated, onClose }) 
                 {officer.group_name && <div className="tiny muted">{officer.group_name}</div>}
               </div>
               <label className="lbl">
-                ชื่อผู้ใช้ (username) *
+                Username (username) *
                 <input className="input" value={username} autoFocus placeholder="เช่น somchai.j"
                   onChange={e=>setUsername(e.target.value)}/>
               </label>
               <label className="lbl">
-                รหัสผ่าน *
+                password *
                 <div className="vcenter" style={{gap:6}}>
                   <input className="input tnum" style={{flex:1}} value={password} onChange={e=>setPassword(e.target.value)}/>
                   {window.genPassword && (
-                    <button type="button" className="icon-btn" title="สุ่มรหัสผ่านใหม่" onClick={()=>setPassword(window.genPassword())}>
+                    <button type="button" className="icon-btn" title="สุ่มpasswordใหม่" onClick={()=>setPassword(window.genPassword())}>
                       <Icon name="refresh" style={{width:15,height:15}}/>
                     </button>
                   )}
@@ -392,13 +392,13 @@ function PersonnelImportModal({ roleLabels, initialFile, onDone, onClose }) {
                 <span className="sm muted">{file ? file.name : 'ยังไม่ได้เลือก'}</span>
               </div>
             </label>
-            <label className="lbl">รหัสผ่านเริ่มต้นของบัญชีใหม่
+            <label className="lbl">passwordเริ่มต้นของบัญชีใหม่
               <input className="input" type="text" value={pwd} onChange={e=>setPwd(e.target.value)} placeholder="อย่างน้อย 6 ตัวอักษร — ผู้ใช้ต้องเปลี่ยนเมื่อเข้าใช้ครั้งแรก"/>
             </label>
             <label className="vcenter sm" style={{gap:8,alignItems:'flex-start'}}>
               <input type="checkbox" checked={sync} onChange={e=>setSync(e.target.checked)} style={{marginTop:3}}/>
               <span><b>บุคลากรที่ไม่มีในไฟล์ ถือว่ายุติการทำงาน</b> — ปิดใช้งานบุคลากรและบัญชีผู้ใช้ที่ผูกอยู่
-                (บัญชีผู้บริหาร สอศ. และผู้ดูแลระบบที่ไม่ได้ผูกกับบุคลากรจะไม่ถูกแตะต้อง)</span>
+                (บัญชีผู้บริหาร Vocational Education Commission และผู้ดูแลระบบที่ไม่ได้ผูกกับบุคลากรจะไม่ถูกแตะต้อง)</span>
             </label>
           </>}
 
