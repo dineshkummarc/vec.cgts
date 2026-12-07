@@ -1,6 +1,6 @@
 <?php
 /**
- * ตั้งค่าฐานข้อมูลครั้งแรก
+ * Database settingsครั้งแรก
  * เรียกใช้: http://localhost/vec.cgts/db/setup.php
  * ลบไฟล์นี้หลังติดตั้งเสร็จแล้ว!
  */

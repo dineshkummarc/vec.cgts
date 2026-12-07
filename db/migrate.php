@@ -106,7 +106,7 @@ if ($confirm === 'all') {
                 WHERE u.group_name IS NOT NULL AND u.group_name <> ''");
             echo "✓ group_members (backfill $n แถว)\n";
         } catch (Throwable $e) { echo "– ข้าม group_members: ".$e->getMessage()."\n"; }
-        echo "\n<span class='ok'>✅ เสร็จสิ้น — คอลัมน์/ตารางครบแล้ว</span>\n";
+        echo "\n<span class='ok'>✅ finish — คอลัมน์/ตารางครบแล้ว</span>\n";
     } catch (Throwable $e) { echo "<span class='err'>❌ ".htmlspecialchars($e->getMessage())."</span>\n"; }
     echo '</pre>';
     exit;
@@ -1002,7 +1002,7 @@ if ($confirm === 'propose_group_step') {
             FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sla_steps WHERE step_key='propose_group')");
         $ins->execute();
         echo $ins->rowCount() ? "✓ เพิ่มขั้น propose_group (sort 25, 1 วัน)\n" : "– propose_group มีอยู่แล้ว ข้าม\n";
-        echo '<span class="ok">✓ เสร็จสิ้น</span>';
+        echo '<span class="ok">✓ finish</span>';
     } catch (Throwable $e) {
         echo '<span class="err">✗ '.$e->getMessage().'</span>';
     }
@@ -1046,7 +1046,7 @@ if ($confirm === 'group_receipt') {
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
         ");
         echo "✓ CREATE TABLE group_receipts\n";
-        echo '<span class="ok">✓ เสร็จสิ้น</span>';
+        echo '<span class="ok">✓ finish</span>';
     } catch (Throwable $e) {
         echo '<span class="err">✗ '.$e->getMessage().'</span>';
     }
@@ -1088,7 +1088,7 @@ if ($confirm === 'order_template') {
         }
         echo "✓ seed เทมเพลตคำสั่ง เพิ่มใหม่ {$n} รายการ\n";
 
-        echo '<span class="ok">✓ เสร็จสิ้น</span>';
+        echo '<span class="ok">✓ finish</span>';
     } catch (Throwable $e) {
         echo '<span class="err">✗ '.$e->getMessage().'</span>';
     }
@@ -1114,7 +1114,7 @@ if ($confirm === 'lawyer_id') {
             } catch (Throwable $e) { echo "– ข้าม FK: ".$e->getMessage()."\n"; }
         } else { echo "– cases.lawyer_id มีอยู่แล้ว ข้าม\n"; }
 
-        echo '<span class="ok">✓ เสร็จสิ้น</span>';
+        echo '<span class="ok">✓ finish</span>';
     } catch (Throwable $e) {
         echo '<span class="err">✗ '.$e->getMessage().'</span>';
     }
@@ -1141,7 +1141,7 @@ if ($confirm === 'assigned_group') {
             echo "✓ ALTER case_task_proposals ADD final_group\n";
         } else { echo "– case_task_proposals.final_group มีอยู่แล้ว ข้าม\n"; }
 
-        echo '<span class="ok">✓ เสร็จสิ้น</span>';
+        echo '<span class="ok">✓ finish</span>';
     } catch (Throwable $e) {
         echo '<span class="err">✗ '.$e->getMessage().'</span>';
     }
@@ -1171,7 +1171,7 @@ if ($confirm === 'event_datetime') {
         } else {
             echo "– case_events.completed_at เป็น DATETIME แล้ว ข้าม\n";
         }
-        echo '<span class="ok">✓ เสร็จสิ้น</span>';
+        echo '<span class="ok">✓ finish</span>';
     } catch (Throwable $e) {
         echo '<span class="err">✗ '.$e->getMessage().'</span>';
     }
