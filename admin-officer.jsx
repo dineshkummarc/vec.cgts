@@ -44,12 +44,12 @@ function OfficerDashboard({ cases, officers, openCase, setView }) {
     <div className="fade-in">
       <PageHead title="แดชบอร์ดเจ้าหน้าที่นิติการ" sub="ภาพรวมsubjectร้องเรียน–ร้องทุกข์ในความรับผิดชอบ">
         <button className="btn btn-outline" onClick={()=>setView("import")}><Icon name="filePlus" style={{width:16,height:16}}/> นำเข้าsubjectจากเอกสาร</button>
-        <button className="btn btn-primary" onClick={()=>setView("cases")}><Icon name="inbox" style={{width:16,height:16}}/> จัดการsubjectทั้งหมด</button>
+        <button className="btn btn-primary" onClick={()=>setView("cases")}><Icon name="inbox" style={{width:16,height:16}}/> จัดการAll subjects</button>
       </PageHead>
 
       <div className="grid" style={{gridTemplateColumns:"repeat(4,1fr)",marginBottom:22}}>
         <StatCard ic="inbox" lbl="subjectใหม่รอคัดกรอง" num={cnt(c=>["received","screening"].includes(c.status))} sub="ต้องดำเนินการลงทะเบียน" tone="info"/>
-        <StatCard ic="clock" lbl="อยู่ระหว่างดำเนินการ" num={cnt(c=>["assigned","investigating","reporting"].includes(c.status))} sub="กำลังสอบสวน/พิจารณา" tone="maroon"/>
+        <StatCard ic="clock" lbl="In progress" num={cnt(c=>["assigned","investigating","reporting"].includes(c.status))} sub="กำลังสอบสวน/พิจารณา" tone="maroon"/>
         <StatCard ic="alert" lbl="ใกล้/เกินกำหนด SLA" num={cnt(c=>["a","r"].includes(c.sla)&&c.status!=="closed")} sub="ต้องเร่งติดตาม" tone="warn"/>
         <StatCard ic="checkCircle" lbl="เสร็จสิ้น (เดือนนี้)" num={cnt(c=>c.status==="closed")} sub="ปิดสำนวนแล้ว" tone="ok"/>
       </div>
@@ -685,8 +685,8 @@ function ApproveProposalModal({ proposal, officers, onClose, onApproved }) {
   );
 }
 
-/* ---------------- รายการsubjectทั้งหมด ---------------- */
-function CaseListPage({ cases, officers, openCase, title="จัดการsubjectร้องเรียน–ร้องทุกข์", sub="subjectทั้งหมดในระบบ พร้อมสถานะและการMonitor SLA", lockTrack, defaultStatus="all", top=null }) {
+/* ---------------- รายการAll subjects ---------------- */
+function CaseListPage({ cases, officers, openCase, title="จัดการsubjectร้องเรียน–ร้องทุกข์", sub="All subjectsในระบบ พร้อมสถานะและการMonitor SLA", lockTrack, defaultStatus="all", top=null }) {
   const [q, setQ]           = useState("");
   const [matchMode, setMatchMode] = useState("any");
   const [scope, setScope]   = useState("all");
