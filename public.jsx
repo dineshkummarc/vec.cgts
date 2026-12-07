@@ -54,8 +54,8 @@ function PubFooter() {
           </div>
         </div>
         <div style={{maxWidth:420}}>
-          <div style={{fontWeight:600,color:"var(--ink)",marginBottom:6}}>คุ้มครองข้อมูลส่วนบุคคล (PDPA)</div>
-          ระบบจัดเก็บข้อมูลเท่าที่จำเป็นเพื่อการพิจารณาเรื่องร้องเรียน–ร้องทุกข์ ผู้ร้องสามารถเลือกไม่เปิดเผยตัวตนได้ ข้อมูลทั้งหมดถูกเข้ารหัสและเข้าถึงได้เฉพาะเจ้าหน้าที่ผู้รับผิดชอบตามสิทธิ์
+          <div style={{fontWeight:600,color:"var(--ink)",marginBottom:6}}>Personal Data Protection (PDPA)</div>
+          Data is collected only to the extent necessary for processing complaints and grievances. Complainants may choose to remain anonymous. All data is encrypted and accessible only to authorized personnel responsible for handling such matters.
         </div>
       </div>
       <div className="container" style={{marginTop:24,paddingTop:18,borderTop:"1px solid var(--line)",fontSize:12.5}} >
@@ -572,7 +572,7 @@ function Step3({ data, set }) {
       <div className="notice notice-info"><Icon name="shieldCheck"/><div>โปรดอ่านและยินยอมการเก็บรวบรวมข้อมูลส่วนบุคคลก่อนดำเนินการต่อ</div></div>
       <div className={"check "+(data.pdpa?"on":"")} onClick={()=>set("pdpa",!data.pdpa)} style={{alignItems:"flex-start"}}>
         <span className="box"><Icon name="check"/></span>
-        <span>ข้าพเจ้ายินยอมให้Office of the Vocational Education Commissionเก็บรวบรวม ใช้ และเปิดเผยข้อมูลส่วนบุคคลข้างต้น เพื่อวัตถุประสงค์ในการพิจารณาและดำเนินการเรื่องร้องเรียน–ร้องทุกข์เท่านั้น ตามพระราชบัญญัติคุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 <span className="req">*</span></span>
+        <span>ข้าพเจ้ายินยอมให้Office of the Vocational Education Commissionเก็บรวบรวม ใช้ และเปิดเผยข้อมูลส่วนบุคคลข้างต้น เพื่อวัตถุประสงค์ในการพิจารณาและดำเนินการเรื่องร้องเรียน–ร้องทุกข์เท่านั้น ตามพระราชบัญญัติPersonal Data Protection พ.ศ. 2562 <span className="req">*</span></span>
       </div>
     </div>
   );
