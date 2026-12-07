@@ -1,5 +1,5 @@
 -- -------------------------------------------------------
--- personnel.sql — โครงสร้างบุคลากรกลุ่มนิติการ (จริง)
+-- personnel.sql — โครงสร้างบุคลากรLegal Affairs Group (จริง)
 -- สร้างจาก flowcharts กลุ่มนิติกร ระบบร้องเรียน.pdf
 -- -------------------------------------------------------
 USE vec_cgts;
@@ -37,7 +37,7 @@ INSERT INTO users (username, password_hash, display_name, role, init, officer_id
 ('admin', @ph, 'ผู้ดูแลระบบ', 'admin', 'AD', NULL, 1)
 ON DUPLICATE KEY UPDATE display_name=VALUES(display_name), role=VALUES(role), init=VALUES(init), can_manage_users=1;
 
--- ผอ.กลุ่มนิติการ
+-- ผอ.Legal Affairs Group
 INSERT INTO users (username, password_hash, display_name, role, init, officer_id) VALUES
 ('wornwut', @ph, 'นายวรวุฒิ ดำขา', 'dir_legal', 'วว', NULL)
 ON DUPLICATE KEY UPDATE display_name=VALUES(display_name), role=VALUES(role), init=VALUES(init);
