@@ -3,7 +3,7 @@
  * api/_upload.php — ขนาดไฟล์อัปโหลดสูงสุด (ไม่มี output)
  *
  * Admin ตั้งได้ที่ "ตั้งค่าระบบ" → app_settings.max_upload_mb (ค่าเริ่มต้น 20 MB)
- * ใช้กับไฟล์แนบsubject/เอกสาร: upload.php, upload_event.php, upload_tmp.php, public_upload.php
+ * ใช้กับไฟล์แนบเรื่อง/เอกสาร: upload.php, upload_event.php, upload_tmp.php, public_upload.php
  * ค่าที่มีผลจริงต้องไม่เกินที่ PHP อนุญาต (upload_max_filesize / post_max_size)
  * โหลดจาก _common.php และ index.php
  */
@@ -25,7 +25,7 @@ function upload_ini_bytes(string $v): int
     return (int)$n;
 }
 
-/** ขนาดสูงสุดที่เซิร์ฟเวอร์ (PHP) รับได้to ไฟล์ — 0 = ไม่จำกัด */
+/** ขนาดสูงสุดที่เซิร์ฟเวอร์ (PHP) รับได้ต่อไฟล์ — 0 = ไม่จำกัด */
 function upload_server_cap(): int
 {
     $caps = array_filter([upload_ini_bytes((string)ini_get('upload_max_filesize')), upload_ini_bytes((string)ini_get('post_max_size'))]);
@@ -52,7 +52,7 @@ function upload_limit_bytes(?PDO $db = null): int
 }
 
 /**
- * ชื่อไฟล์ต้นฉบับแบบปลอดภัยto ภาษาไทย — basename() ของ PHP ขึ้นกับ locale
+ * ชื่อไฟล์ต้นฉบับแบบปลอดภัยต่อภาษาไทย — basename() ของ PHP ขึ้นกับ locale
  * (บนเซิร์ฟเวอร์ locale C อาจตัดอักษรไทยทิ้งจนเหลือชื่อว่าง/".pdf")
  */
 function upload_orig_name(string $name): string

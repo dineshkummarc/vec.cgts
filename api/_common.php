@@ -34,7 +34,7 @@ function json_out(mixed $data, int $code = 200): never {
 
 set_exception_handler(function (Throwable $e) {
     error_log($e->getMessage());
-    json_out(['error' => 'เกิดข้อผิดพลาดที่ระบบ — กรุณาติดto ผู้ดูแลระบบ'], 500);
+    json_out(['error' => 'เกิดข้อผิดพลาดที่ระบบ — กรุณาติดต่อผู้ดูแลระบบ'], 500);
 });
 
 function err(string $msg, int $code = 400): never {
@@ -49,11 +49,11 @@ function require_auth(): array {
     if (!sec_session_check(getDB())) {
         $_SESSION = [];
         session_destroy();
-        json_out(['error' => 'เซสชันนี้ถูกระงับหรือบัญชีถูกปิดใช้งาน — กรุณาLog inใหม่', 'code' => 'session_revoked'], 401);
+        json_out(['error' => 'เซสชันนี้ถูกระงับหรือบัญชีถูกปิดใช้งาน — กรุณาเข้าสู่ระบบใหม่', 'code' => 'session_revoked'], 401);
     }
-    // ต้องเปลี่ยนpasswordก่อนใช้งาน — อนุญาตเฉพาะ api/auth.php (เปลี่ยนรหัส / ออกจากระบบ)
+    // ต้องเปลี่ยนรหัสผ่านก่อนใช้งาน — อนุญาตเฉพาะ api/auth.php (เปลี่ยนรหัส / ออกจากระบบ)
     if (!empty($_SESSION['must_change_password']) && basename($_SERVER['SCRIPT_NAME'] ?? '') !== 'auth.php') {
-        json_out(['error' => 'กรุณาเปลี่ยนpasswordก่อนใช้งานระบบ', 'must_change_password' => true], 403);
+        json_out(['error' => 'กรุณาเปลี่ยนรหัสผ่านก่อนใช้งานระบบ', 'must_change_password' => true], 403);
     }
     // ผู้ทำหน้าที่แทนหัวหน้าธุรการที่ถูกยกเลิกการมอบหมาย → คืนบทบาทเดิมทันที
     if (($_SESSION['role'] ?? '') === 'head_secretary') {
@@ -71,7 +71,7 @@ function require_auth(): array {
     return ['id' => $_SESSION['user_id'], 'role' => $_SESSION['role']];
 }
 
-/** ผู้ใช้ต้องเปลี่ยนpasswordเมื่อเข้าใช้ครั้งแรกหรือไม่ (false ถ้ายังไม่มีคอลัมน์ — ยังไม่รัน migration) */
+/** ผู้ใช้ต้องเปลี่ยนรหัสผ่านเมื่อเข้าใช้ครั้งแรกหรือไม่ (false ถ้ายังไม่มีคอลัมน์ — ยังไม่รัน migration) */
 function userMustChangePassword(PDO $db, int $userId): bool {
     try {
         $s = $db->prepare('SELECT must_change_password FROM users WHERE id = ?');
@@ -141,7 +141,7 @@ function completeSlaStep(PDO $db, string $caseId, string $stepKey): void {
 }
 
 /**
- * caseWorkTrack — สายงานของsubjectตามกลุ่มที่ได้รับมอบหมาย
+ * caseWorkTrack — สายงานของเรื่องตามกลุ่มที่ได้รับมอบหมาย
  *   'general' = กลุ่มที่หัวหน้ากลุ่มมีบทบาทหัวหน้าธุรการ (ฝ่ายบริหารงานทั่วไป — ไม่เกี่ยวข้องกับนิติกร)
  *   'legal'   = กลุ่มงานนิติการปกติ (ค่าเริ่มต้น)
  */
@@ -187,7 +187,7 @@ function trackSlaKey(string $track, string $key): string {
     ][$key] ?? $key;
 }
 
-/** กลุ่มร่วมดำเนินการของsubject (cases.co_groups เก็บ JSON array) → array ชื่อกลุ่ม */
+/** กลุ่มร่วมดำเนินการของเรื่อง (cases.co_groups เก็บ JSON array) → array ชื่อกลุ่ม */
 function cgtsCoGroups($raw): array {
     if (is_array($raw)) return array_values(array_filter($raw, 'is_string'));
     if (!$raw) return [];
@@ -195,7 +195,7 @@ function cgtsCoGroups($raw): array {
     return is_array($a) ? array_values(array_filter($a, fn($x) => is_string($x) && $x !== '')) : [];
 }
 
-/** slaKeyForCase — track-aware step_key จาก assigned_group ของsubject */
+/** slaKeyForCase — track-aware step_key จาก assigned_group ของเรื่อง */
 function slaKeyForCase(PDO $db, string $caseId, string $key): string {
     try {
         $cols = $db->query("SHOW COLUMNS FROM cases")->fetchAll(PDO::FETCH_COLUMN);
@@ -206,7 +206,7 @@ function slaKeyForCase(PDO $db, string $caseId, string $key): string {
     } catch (Throwable) { return $key; }
 }
 
-/** บทบาทที่ตั้งค่า SLA ของระบบ และปรับ SLA รายsubjectได้ */
+/** บทบาทที่ตั้งค่า SLA ของระบบ และปรับ SLA รายเรื่องได้ */
 /** ผอ.กลุ่ม — 3 บทบาทระดับเดียวกัน ต่างกันที่กลุ่มงาน (กลุ่มที่ดูแลกำหนดจาก groups.leader_id) */
 const DIR_LEGAL_ROLES = ['dir_legal', 'dir_legal2', 'dir_legal3'];
 function is_dir_legal(?string $role): bool { return in_array($role, DIR_LEGAL_ROLES, true); }
@@ -239,7 +239,7 @@ function notify_role(PDO $db, string $role, ?string $caseId, string $type, strin
         foreach ($q->fetchAll(PDO::FETCH_COLUMN) as $uid) notify_user($db, $uid, $caseId, $type, $title, $body);
     } catch (Throwable) {}
 }
-/** ชื่อsubjectแบบสั้นสำหรับหัวข้อแจ้งเตือน */
+/** ชื่อเรื่องแบบสั้นสำหรับหัวข้อแจ้งเตือน */
 function case_subject_short(PDO $db, string $caseId, int $len = 60): string {
     try {
         $s = $db->prepare("SELECT subject FROM cases WHERE id = ?");
@@ -258,9 +258,9 @@ function leader_group_names(PDO $db, int $userId): array {
 }
 
 /**
- * ผู้ใช้ดำเนินการในฐานะ ผอ.กลุ่ม ของsubjectนี้ได้หรือไม่ (มอบหมาย/ส่งกลับ/เสนอรายงาน)
- * admin ได้ทุกsubject · หัวหน้ากลุ่มของ assigned_group ได้ · ผอ.กลุ่มที่ยังไม่ได้ผูกกลุ่มใดเลย ได้ (แบบเดิม)
- * ผอ.กลุ่มที่ผูกกลุ่มแล้ว จัดการได้เฉพาะsubjectของกลุ่มตน — กลุ่มร่วมดำเนินการใช้ "subjectย่อย" ของกลุ่มตนเอง
+ * ผู้ใช้ดำเนินการในฐานะ ผอ.กลุ่ม ของเรื่องนี้ได้หรือไม่ (มอบหมาย/ส่งกลับ/เสนอรายงาน)
+ * admin ได้ทุกเรื่อง · หัวหน้ากลุ่มของ assigned_group ได้ · ผอ.กลุ่มที่ยังไม่ได้ผูกกลุ่มใดเลย ได้ (แบบเดิม)
+ * ผอ.กลุ่มที่ผูกกลุ่มแล้ว จัดการได้เฉพาะเรื่องของกลุ่มตน — กลุ่มร่วมดำเนินการใช้ "เรื่องย่อย" ของกลุ่มตนเอง
  */
 function can_lead_case(PDO $db, array $auth, array $case): bool {
     if (($auth['role'] ?? '') === 'admin') return true;
@@ -272,7 +272,7 @@ function can_lead_case(PDO $db, array $auth, array $case): bool {
 
 const SLA_EDIT_ROLES = ['admin', 'dir_legal', 'dir_legal2', 'dir_legal3', 'head_secretary'];
 
-/** SLA เฉพาะsubject {step_key: วัน} — ว่าง = ใช้ค่าเริ่มต้นของระบบ */
+/** SLA เฉพาะเรื่อง {step_key: วัน} — ว่าง = ใช้ค่าเริ่มต้นของระบบ */
 function case_sla_overrides(PDO $db, string $caseId): array {
     try {
         $s = $db->prepare('SELECT sla_override FROM cases WHERE id = ?');
@@ -285,13 +285,13 @@ function case_sla_overrides(PDO $db, string $caseId): array {
     } catch (Throwable) { return []; }
 }
 
-/** หัวหน้าธุรการปรับ SLA เฉพาะsubjectได้ไม่เกินค่าของระบบ (ผอ.กลุ่ม / admin ขยายได้) */
+/** หัวหน้าธุรการปรับ SLA เฉพาะเรื่องได้ไม่เกินค่าของระบบ (ผอ.กลุ่ม / admin ขยายได้) */
 function sla_capped_to_system(?string $role): bool {
     return $role === 'head_secretary';
 }
 
 /**
- * บันทึก SLA เฉพาะsubject {step_key: วัน|null} — ค่าว่าง/เท่าค่าระบบ = ใช้ค่าเริ่มต้น
+ * บันทึก SLA เฉพาะเรื่อง {step_key: วัน|null} — ค่าว่าง/เท่าค่าระบบ = ใช้ค่าเริ่มต้น
  * ตรวจช่วงวัน (และเพดานค่าระบบตามบทบาท) แล้วบันทึก audit; err() ถ้าข้อมูลไม่ถูกต้อง
  */
 function save_case_sla_override(PDO $db, string $caseId, array $in, ?string $role): void {
@@ -307,7 +307,7 @@ function save_case_sla_override(PDO $db, string $caseId, array $in, ?string $rol
     if ($chg) audit('case_sla_override', $caseId, implode(', ', $chg));
 }
 
-/** ตรวจ SLA เฉพาะsubject → [ค่าที่ต่างจากระบบ {step_key: วัน}, ค่าระบบตาม step_key]; err() ถ้าไม่ถูกต้อง */
+/** ตรวจ SLA เฉพาะเรื่อง → [ค่าที่ต่างจากระบบ {step_key: วัน}, ค่าระบบตาม step_key]; err() ถ้าไม่ถูกต้อง */
 function check_sla_override(PDO $db, array $in, ?string $role): array {
     $defaults = [];
     foreach ($db->query('SELECT step_key, label, days_allowed FROM sla_steps')->fetchAll() as $r) $defaults[$r['step_key']] = $r;
@@ -354,7 +354,7 @@ function getRoleCandidates(PDO $db, int $userId, ?string $personalRole, ?string 
     $uniq = array_values(array_unique(array_filter($candidates, fn($c) => in_array($c, ROLE_PRIORITY, true))));
     usort($uniq, fn($a, $b) => array_search($b, ROLE_PRIORITY, true) - array_search($a, ROLE_PRIORITY, true));
     $uniq = $uniq ?: ['officer'];
-    // (4) ได้รับมอบหมายให้ทำหน้าที่แทนหัวหน้าธุรการ — to ท้าย ไม่เป็นบทบาทเริ่มต้น
+    // (4) ได้รับมอบหมายให้ทำหน้าที่แทนหัวหน้าธุรการ — ต่อท้าย ไม่เป็นบทบาทเริ่มต้น
     return $withDelegation ? hs_apply_delegation($db, $userId, $uniq) : $uniq;
 }
 
@@ -363,7 +363,7 @@ function resolveEffectiveRole(PDO $db, int $userId, ?string $personalRole, ?stri
     return getRoleCandidates($db, $userId, $personalRole, $groupName)[0] ?? 'officer';
 }
 
-/** getLeaderGroups — กลุ่มที่ผู้ใช้เป็นหัวหน้า พร้อม leader_role (สำหรับแสดงชื่อกลุ่มto ท้ายบทบาท) */
+/** getLeaderGroups — กลุ่มที่ผู้ใช้เป็นหัวหน้า พร้อม leader_role (สำหรับแสดงชื่อกลุ่มต่อท้ายบทบาท) */
 function getLeaderGroups(PDO $db, int $userId): array {
     try {
         $s = $db->prepare('SELECT name, leader_role FROM `groups` WHERE leader_id = ?');
@@ -383,7 +383,7 @@ function audit(string $action, ?string $target = null, ?string $detail = null): 
 /* ── ข้อมูลทดสอบ ─────────────────────────────────────────────
    สำนวนทดสอบมีเลขลงท้าย -TEST (เช่น CMP-2569-0001-TEST) เพื่อไม่ให้นับเลขปนกับเลขจริง:
    nextCaseId() นับเฉพาะเลขที่ยาว <prefix>+4 หลักพอดี จึงข้ามเลขทดสอบโดยอัตโนมัติ
-   เลขรับภายในกลุ่มของsubjectทดสอบแยกลำดับด้วย group_receipts.is_test และลงท้าย -TEST เช่นกัน */
+   เลขรับภายในกลุ่มของเรื่องทดสอบแยกลำดับด้วย group_receipts.is_test และลงท้าย -TEST เช่นกัน */
 const CGTS_TEST_SUFFIX = '-TEST';
 
 function is_test_case_id(?string $id): bool {
@@ -398,7 +398,7 @@ function case_id_prefix(PDO $db): string {
     return $pfx . '-' . (date('Y') + 543) . '-';
 }
 
-/** เลขสำนวนทดสอบNext: <PFX>-<ปี>-<ลำดับ 4 หลัก>-TEST (ลำดับแยกจากเลขจริง) */
+/** เลขสำนวนทดสอบถัดไป: <PFX>-<ปี>-<ลำดับ 4 หลัก>-TEST (ลำดับแยกจากเลขจริง) */
 function next_test_case_id(PDO $db): string {
     $prefix = case_id_prefix($db);
     $s = $db->prepare("SELECT id FROM cases WHERE id LIKE ? AND LENGTH(id) = ? ORDER BY id DESC LIMIT 1");
@@ -408,7 +408,7 @@ function next_test_case_id(PDO $db): string {
     return $prefix . str_pad((string)$seq, 4, '0', STR_PAD_LEFT) . CGTS_TEST_SUFFIX;
 }
 
-/** ลบสำนวนหนึ่งsubject + ไฟล์ + ทุกตารางที่อ้างถึง (ใช้กับข้อมูลทดสอบ) — โยน exception ถ้าล้มเหลว */
+/** ลบสำนวนหนึ่งเรื่อง + ไฟล์ + ทุกตารางที่อ้างถึง (ใช้กับข้อมูลทดสอบ) — โยน exception ถ้าล้มเหลว */
 function delete_case_cascade(PDO $db, string $cid): void {
     $uploadDir = __DIR__ . '/../uploads/';
     if ($db->inTransaction()) $db->rollBack();
@@ -435,7 +435,7 @@ function delete_case_cascade(PDO $db, string $cid): void {
         if ($db->inTransaction()) $db->rollBack();
         throw $e;
     }
-    // ลบไฟล์จริงหลัง commit — ข้ามไฟล์ที่subjectอื่นยังใช้อยู่
+    // ลบไฟล์จริงหลัง commit — ข้ามไฟล์ที่เรื่องอื่นยังใช้อยู่
     $used = $db->prepare("SELECT 1 FROM case_files WHERE stored_name = ? LIMIT 1");
     foreach (array_unique(array_filter($files)) as $sn) {
         $used->execute([$sn]);

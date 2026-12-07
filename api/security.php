@@ -46,7 +46,7 @@ function target_user(PDO $db, $requested, int $me, bool $isAdmin): array
 
 function require_password(array $u, $password): void
 {
-    if (!password_verify((string)$password, $u['password_hash'])) err('passwordไม่ถูกต้อง', 400);
+    if (!password_verify((string)$password, $u['password_hash'])) err('รหัสผ่านไม่ถูกต้อง', 400);
 }
 
 function require_totp(PDO $db, array $u, $code): void

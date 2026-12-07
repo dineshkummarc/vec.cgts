@@ -6,7 +6,7 @@
    GET                 → รายการ (แบ่งหน้า) ตามตัวกรอง
        ?from=YYYY-MM-DD&to=YYYY-MM-DD&user_id=&action=&q=&page=1&per_page=50
        action ลงท้ายด้วย * = ขึ้นต้นด้วย (เช่น ai_provider_*)
-   GET ?meta=1         → รายUsername + ประเภท action ที่มีในบันทึก (สำหรับตัวกรอง)
+   GET ?meta=1         → รายชื่อผู้ใช้ + ประเภท action ที่มีในบันทึก (สำหรับตัวกรอง)
    GET ?export=csv     → ดาวน์โหลด CSV ตามตัวกรอง (สูงสุด 50,000 แถว)
    ============================================================ */
 require_once __DIR__ . '/_common.php';
@@ -82,7 +82,7 @@ if (($_GET['export'] ?? '') === 'csv') {
     header('Content-Disposition: attachment; filename="audit_log_' . date('Ymd_His') . '.csv"');
     $out = fopen('php://output', 'w');
     fwrite($out, "\xEF\xBB\xBF"); // BOM ให้ Excel อ่านภาษาไทยได้
-    fputcsv($out, ['ลำดับ', 'วันเวลา', 'Username', 'ชื่อ-สกุล', 'บทบาท', 'การดำเนินการ', 'เป้าหมาย', 'รายละเอียด', 'IP']);
+    fputcsv($out, ['ลำดับ', 'วันเวลา', 'ชื่อผู้ใช้', 'ชื่อ-สกุล', 'บทบาท', 'การดำเนินการ', 'เป้าหมาย', 'รายละเอียด', 'IP']);
     // กันสูตร Excel (CSV injection)
     $safe = fn($v) => (is_string($v) && $v !== '' && strpbrk($v[0], '=+-@') !== false) ? "'" . $v : $v;
     while ($r = $st->fetch()) {
@@ -125,7 +125,7 @@ foreach ($rows as &$r) {
 }
 unset($r);
 
-// บันทึกการเปิดดูเฉพาะHomeเพื่อไม่ให้บันทึกท่วมเมื่อเปลี่ยนหน้า
+// บันทึกการเปิดดูเฉพาะหน้าแรกเพื่อไม่ให้บันทึกท่วมเมื่อเปลี่ยนหน้า
 if ($page === 1) audit('audit_log_view', null, $filterDesc ?: 'ทั้งหมด');
 
 json_out([

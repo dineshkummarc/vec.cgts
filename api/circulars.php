@@ -2,11 +2,11 @@
 /**
  * api/circulars.php — หนังสือเวียน
  *
- *   GET                 รายการทั้งหมด (ผู้ใช้ทุกคนที่Log in) + สถานะอ่านของฉัน + จำนวนผู้อ่าน
+ *   GET                 รายการทั้งหมด (ผู้ใช้ทุกคนที่เข้าสู่ระบบ) + สถานะอ่านของฉัน + จำนวนผู้อ่าน
  *   GET    ?id=         รายละเอียด + ไฟล์แนบ + รายชื่อผู้อ่าน — บันทึกว่าฉันอ่านแล้ว
  *   POST   {subject, detail?, channel?, agency?, priority?, tmp_files?[]}
  *                       เวียนหนังสือ → แจ้งเตือนผู้ใช้ที่เปิดใช้งานทุกคน
- *   POST   {case_id}    เวียนสำนวนที่นำเข้าแล้ว (ใช้หัวข้อ/รายละเอียด/ไฟล์ของสำนวน) — เวียนได้ครั้งเดียวto สำนวน
+ *   POST   {case_id}    เวียนสำนวนที่นำเข้าแล้ว (ใช้หัวข้อ/รายละเอียด/ไฟล์ของสำนวน) — เวียนได้ครั้งเดียวต่อสำนวน
  *   DELETE ?id=         ลบ (ผู้เวียนหรือ admin)
  *
  * ไฟล์แนบเสิร์ฟผ่าน api/file.php?circular=<stored_name>
@@ -96,14 +96,14 @@ if ($method === 'POST') {
         $cs->execute([$caseId]);
         $case = $cs->fetch();
         if (!$case) err('ไม่พบสำนวน', 404);
-        // เจ้าหน้าที่/ธุรการ: เวียนได้เฉพาะsubjectที่ตัวเองเห็น (รับผิดชอบ หรือเป็นผู้นำเข้า) — ตรงกับตัวกรองใน cases.php
+        // เจ้าหน้าที่/ธุรการ: เวียนได้เฉพาะเรื่องที่ตัวเองเห็น (รับผิดชอบ หรือเป็นผู้นำเข้า) — ตรงกับตัวกรองใน cases.php
         if (in_array($actor['role'], ['officer', 'secretary', 'clerk'], true)) {
             $oid = $db->prepare('SELECT officer_id FROM users WHERE id = ?');
             $oid->execute([$me]);
             $myOfficer = (string)($oid->fetchColumn() ?: '');
             $mine = (int)$case['created_by'] === $me
                  || ($myOfficer !== '' && in_array($myOfficer, [(string)$case['assignee_id'], (string)$case['lawyer_id']], true));
-            if (!$mine) err('เวียนได้เฉพาะsubjectที่อยู่ในความรับผิดชอบของท่าน', 403);
+            if (!$mine) err('เวียนได้เฉพาะเรื่องที่อยู่ในความรับผิดชอบของท่าน', 403);
         }
         $ex = $db->prepare('SELECT id FROM circulars WHERE case_id = ? LIMIT 1');
         $ex->execute([$caseId]);
@@ -113,8 +113,8 @@ if ($method === 'POST') {
               'orig_doc_no' => $case['orig_doc_no'] ?? null];
     }
     $subject = trim((string)($b['subject'] ?? ''));
-    if ($subject === '') err('กรุณาระบุหัวข้อsubject');
-    if (mb_strlen($subject) > 300) err('หัวข้อsubjectยาวเกิน 300 ตัวอักษร');
+    if ($subject === '') err('กรุณาระบุหัวข้อเรื่อง');
+    if (mb_strlen($subject) > 300) err('หัวข้อเรื่องยาวเกิน 300 ตัวอักษร');
     $priority = in_array($b['priority'] ?? '', ['ปกติ', 'ด่วน', 'ด่วนมาก', 'ด่วนที่สุด'], true) ? $b['priority'] : 'ปกติ';
 
     $db->beginTransaction();

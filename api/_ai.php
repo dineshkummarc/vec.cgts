@@ -95,12 +95,12 @@ function ai_http(string $method, string $url, array $headers, ?string $body = nu
     $res = @file_get_contents($url, false, $ctx);
     $code = 0;
     foreach ($http_response_header ?? [] as $h) if (preg_match('#^HTTP/\S+\s+(\d+)#', $h, $m)) $code = (int)$m[1];
-    return [$code, $res === false ? '' : $res, $res === false ? 'เชื่อมto ไม่ได้' : ''];
+    return [$code, $res === false ? '' : $res, $res === false ? 'เชื่อมต่อไม่ได้' : ''];
 }
 
 /** ข้อความ error ที่อ่านได้จาก response ของผู้ให้บริการ */
 function ai_err_text(int $code, string $body, string $curlErr): string {
-    if ($curlErr) return 'เชื่อมto ไม่ได้: ' . $curlErr;
+    if ($curlErr) return 'เชื่อมต่อไม่ได้: ' . $curlErr;
     $j = json_decode($body, true);
     $m = '';
     if (is_array($j)) {
@@ -130,8 +130,8 @@ function ai_list_models(array $p, string $apiKey): array {
     }
     ksort($out, SORT_NATURAL | SORT_FLAG_CASE);
     $out = array_values($out);
-    if (!$out) return [false, [], 'เชื่อมto ได้ แต่ไม่พบรายชื่อโมเดล'];
-    return [true, $out, 'Successfully connected — พบ ' . count($out) . ' โมเดล'];
+    if (!$out) return [false, [], 'เชื่อมต่อได้ แต่ไม่พบรายชื่อโมเดล'];
+    return [true, $out, 'เชื่อมต่อสำเร็จ — พบ ' . count($out) . ' โมเดล'];
 }
 
 /**
@@ -281,7 +281,7 @@ function ai_find_ocr(PDO $db, ?array $prefer = null): ?array {
 
 /** ส่งรูป/PDF (data URL) ให้โมเดล OCR → ['ok'=>bool, 'text'=>..., 'error'=>...] */
 function ai_ocr_call(array $ocr, string $dataUrl): array {
-    $prompt = 'อ่านและถอดข้อความทั้งหมดจากเอกสารนี้ให้ครบถ้วนตามต้นฉบับ (ภาษาไทย/อังกฤษ) รักษาลำดับ หัวsubject ย่อหน้า และตารางไว้ในรูปแบบ markdown — ตอบเฉพาะข้อความที่ถอดได้ ไม่ต้องอธิบายเพิ่ม';
+    $prompt = 'อ่านและถอดข้อความทั้งหมดจากเอกสารนี้ให้ครบถ้วนตามต้นฉบับ (ภาษาไทย/อังกฤษ) รักษาลำดับ หัวเรื่อง ย่อหน้า และตารางไว้ในรูปแบบ markdown — ตอบเฉพาะข้อความที่ถอดได้ ไม่ต้องอธิบายเพิ่ม';
     $r = ai_chat_call($ocr['prov'], $ocr['key'], $ocr['model'], [['role' => 'user', 'content' => [
         ['type' => 'text', 'text' => $prompt],
         ['type' => 'image_url', 'image_url' => ['url' => $dataUrl]],
@@ -335,40 +335,40 @@ function ai_tool(string $name, string $desc, array $props = [], array $required 
 function ai_tool_defs(string $role, array $ctx): array {
     $s = fn($d, $extra = []) => ['type' => 'string', 'description' => $d] + $extra;
     $tools = [
-        ai_tool('search_cases', 'ค้นหาsubject/สำนวนที่ผู้ใช้มีสิทธิ์เห็น (ตามบทบาท) ด้วยคำค้น สถานะ หรือเลขหนังสือเดิม คืนรายการย่อ',
-            ['query' => $s('คำค้น เช่น หัวข้อ ชื่อหน่วยงาน รหัสsubject เลขหนังสือเดิม'),
+        ai_tool('search_cases', 'ค้นหาเรื่อง/สำนวนที่ผู้ใช้มีสิทธิ์เห็น (ตามบทบาท) ด้วยคำค้น สถานะ หรือเลขหนังสือเดิม คืนรายการย่อ',
+            ['query' => $s('คำค้น เช่น หัวข้อ ชื่อหน่วยงาน รหัสเรื่อง เลขหนังสือเดิม'),
              'status' => $s('สถานะ', ['enum' => ['received','screening','rejected','case','assigned','investigating','reporting','closed']]),
-             'overdue_only' => ['type' => 'boolean', 'description' => 'เฉพาะsubjectที่เกินกำหนด SLA'],
+             'overdue_only' => ['type' => 'boolean', 'description' => 'เฉพาะเรื่องที่เกินกำหนด SLA'],
              'limit' => ['type' => 'integer', 'description' => 'จำนวนสูงสุด (ค่าเริ่มต้น 15)']]),
-        ai_tool('get_case', 'อ่านรายละเอียดsubject/สำนวนหนึ่งsubject (ขั้นตอน SLA ผู้รับผิดชอบ ไฟล์แนบ)', ['case_id' => $s('รหัสsubject เช่น CMP-2569-0001')], ['case_id']),
-        ai_tool('get_case_memos', 'อ่านข้อความเกษียน/บันทึกสั่งการทุกขั้นตอนของสำนวน', ['case_id' => $s('รหัสsubject')], ['case_id']),
-        ai_tool('case_statistics', 'สรุปจำนวนsubjectที่ผู้ใช้เห็น แยกตามสถานะ กลุ่มงาน ความเร่งด่วน และจำนวนที่เกิน SLA'),
-        ai_tool('list_officers', 'รายชื่อบุคลากร/เจ้าหน้าที่ที่ปฏิบัติงานอยู่ พร้อมกลุ่มงานและภาระงาน (จำนวนsubjectในมือ)', ['group' => $s('กรองตามชื่อกลุ่มงาน (ไม่บังคับ)')]),
+        ai_tool('get_case', 'อ่านรายละเอียดเรื่อง/สำนวนหนึ่งเรื่อง (ขั้นตอน SLA ผู้รับผิดชอบ ไฟล์แนบ)', ['case_id' => $s('รหัสเรื่อง เช่น CMP-2569-0001')], ['case_id']),
+        ai_tool('get_case_memos', 'อ่านข้อความเกษียน/บันทึกสั่งการทุกขั้นตอนของสำนวน', ['case_id' => $s('รหัสเรื่อง')], ['case_id']),
+        ai_tool('case_statistics', 'สรุปจำนวนเรื่องที่ผู้ใช้เห็น แยกตามสถานะ กลุ่มงาน ความเร่งด่วน และจำนวนที่เกิน SLA'),
+        ai_tool('list_officers', 'รายชื่อบุคลากร/เจ้าหน้าที่ที่ปฏิบัติงานอยู่ พร้อมกลุ่มงานและภาระงาน (จำนวนเรื่องในมือ)', ['group' => $s('กรองตามชื่อกลุ่มงาน (ไม่บังคับ)')]),
         ai_tool('list_groups', 'รายชื่อกลุ่มงานในระบบ'),
         ai_tool('list_circulars', 'รายการหนังสือเวียน (ค้นหาได้)', ['query' => $s('คำค้น (ไม่บังคับ)')]),
         ai_tool('list_notifications', 'การแจ้งเตือนล่าสุดของผู้ใช้', ['unread_only' => ['type' => 'boolean']]),
         ai_tool('get_sla_steps', 'ขั้นตอนและระยะเวลา SLA มาตรฐานของระบบ'),
         ai_tool('list_todos', 'รายการที่ต้องทำ (to-do) ของผู้ใช้'),
         ai_tool('create_todo', 'เพิ่มรายการที่ต้องทำให้ผู้ใช้ (ระบบจะถามยืนยันจากผู้ใช้ก่อนบันทึก)', ['title' => $s('ชื่องาน'), 'detail' => $s('รายละเอียด (ไม่บังคับ)')], ['title']),
-        ai_tool('open_case', 'เปิดหน้ารายละเอียดsubjectให้ผู้ใช้ดู', ['case_id' => $s('รหัสsubject')], ['case_id']),
+        ai_tool('open_case', 'เปิดหน้ารายละเอียดเรื่องให้ผู้ใช้ดู', ['case_id' => $s('รหัสเรื่อง')], ['case_id']),
     ];
     if (in_array($role, ['dir_legal','dir_legal2','dir_legal3', 'dir_admin', 'admin'], true)) {
-        $tools[] = ai_tool('list_pending_proposals', 'ข้อเสนอมอบหมายsubjectที่รอผู้อำนวยการพิจารณา');
+        $tools[] = ai_tool('list_pending_proposals', 'ข้อเสนอมอบหมายเรื่องที่รอผู้อำนวยการพิจารณา');
     }
     if ($role === 'admin') {
         /* ข้อมูลทดสอบ — สำนวนทดสอบมีเลขลงท้าย -TEST และชื่อมี "(ทดสอบ)" ไม่นับเลขปนกับข้อมูลจริง */
-        $tools[] = ai_tool('create_test_cases', 'สร้างสำนวนจำลองเพื่อทดสอบระบบ (เฉพาะผู้ดูแลระบบ) ครั้งละไม่เกิน 20 subject — ระบบออกเลขทดสอบลงท้าย -TEST และเติม "(ทดสอบ)" ในชื่อsubjectให้เอง ระบบจะถามยืนยันจากผู้ใช้ก่อนสร้าง',
+        $tools[] = ai_tool('create_test_cases', 'สร้างสำนวนจำลองเพื่อทดสอบระบบ (เฉพาะผู้ดูแลระบบ) ครั้งละไม่เกิน 20 เรื่อง — ระบบออกเลขทดสอบลงท้าย -TEST และเติม "(ทดสอบ)" ในชื่อเรื่องให้เอง ระบบจะถามยืนยันจากผู้ใช้ก่อนสร้าง',
             ['cases' => ['type' => 'array', 'description' => 'รายการสำนวนจำลอง (สมมติข้อมูลให้สมจริงแต่ห้ามใช้ชื่อบุคคลจริง)', 'items' => ['type' => 'object', 'properties' => [
-                'subject'  => $s('ชื่อsubject'),
+                'subject'  => $s('ชื่อเรื่อง'),
                 'track'    => $s('สายงาน', ['enum' => ['discipline', 'legal', 'general']]),
                 'cat'      => $s('หมวดงาน (ไม่บังคับ)'),
                 'priority' => $s('ชั้นความเร็ว', ['enum' => ['ปกติ', 'ด่วน', 'ด่วนมาก', 'ด่วนที่สุด']]),
-                'agency'   => $s('หน่วยงานที่ส่งsubject (ไม่บังคับ)'),
-                'detail'   => $s('รายละเอียดsubject (ไม่บังคับ)'),
+                'agency'   => $s('หน่วยงานที่ส่งเรื่อง (ไม่บังคับ)'),
+                'detail'   => $s('รายละเอียดเรื่อง (ไม่บังคับ)'),
                 'status'   => $s('สถานะเริ่มต้น (ไม่บังคับ ค่าเริ่มต้น received)', ['enum' => ['received','screening','case','assigned','investigating','reporting','closed']]),
             ], 'required' => ['subject', 'track']]]], ['cases']);
-        $tools[] = ai_tool('list_test_data', 'ดูสำนวนทดสอบทั้งหมดที่มีในระบบ (เลข -TEST) และเลขทดสอบNext');
-        $tools[] = ai_tool('delete_all_test_data', 'ลบสำนวนทดสอบทั้งหมด (เลข -TEST) พร้อมไฟล์ เหตุการณ์ การแจ้งเตือน และเลขรับกลุ่มของsubjectทดสอบ — ไม่แตะข้อมูลจริง ระบบจะถามยืนยันจากผู้ใช้ก่อนลบ');
+        $tools[] = ai_tool('list_test_data', 'ดูสำนวนทดสอบทั้งหมดที่มีในระบบ (เลข -TEST) และเลขทดสอบถัดไป');
+        $tools[] = ai_tool('delete_all_test_data', 'ลบสำนวนทดสอบทั้งหมด (เลข -TEST) พร้อมไฟล์ เหตุการณ์ การแจ้งเตือน และเลขรับกลุ่มของเรื่องทดสอบ — ไม่แตะข้อมูลจริง ระบบจะถามยืนยันจากผู้ใช้ก่อนลบ');
     }
     $pages = array_values(array_filter(array_map(fn($p) => is_array($p) ? (string)($p['v'] ?? '') : '', (array)($ctx['pages'] ?? []))));
     if ($pages) {

@@ -1,15 +1,15 @@
 <?php
 /**
  * _security.php — ฟังก์ชันความปลอดภัย (ไม่มี output) ใช้ทั้ง index.php และ api/_common.php
- *   - เซสชัน: บันทึกทุกการLog inใน user_sessions และตรวจทุก request → ระงับระยะไกลได้
+ *   - เซสชัน: บันทึกทุกการเข้าสู่ระบบใน user_sessions และตรวจทุก request → ระงับระยะไกลได้
  *   - TOTP (RFC 6238) สำหรับ Google Authenticator / Microsoft Authenticator ฯลฯ
  *   - รหัสสำรอง 2FA
- *   - จำกัดการเดาpassword (login_attempts)
+ *   - จำกัดการเดารหัสผ่าน (login_attempts)
  */
 
 const SEC_SEEN_INTERVAL   = 60;   // อัปเดต last_seen ไม่บ่อยกว่าทุก 60 วินาที
-const SEC_MAX_FAIL_USER   = 5;    // ผิดได้กี่ครั้งto  username ใน SEC_FAIL_WINDOW
-const SEC_MAX_FAIL_IP     = 20;   // ผิดได้กี่ครั้งto  IP ใน SEC_FAIL_WINDOW
+const SEC_MAX_FAIL_USER   = 5;    // ผิดได้กี่ครั้งต่อ username ใน SEC_FAIL_WINDOW
+const SEC_MAX_FAIL_IP     = 20;   // ผิดได้กี่ครั้งต่อ IP ใน SEC_FAIL_WINDOW
 const SEC_FAIL_WINDOW     = 900;  // 15 นาที
 const SEC_DEFAULT_MAX_SESSIONS = 3;
 const SEC_MAX_SESSIONS_CAP     = 20;
@@ -24,7 +24,7 @@ function sec_client_ip(): string
    เซสชัน
    ================================================================ */
 
-/** สร้างเซสชันใหม่หลังLog inสำเร็จ */
+/** สร้างเซสชันใหม่หลังเข้าสู่ระบบสำเร็จ */
 function sec_session_create(PDO $db, int $userId): void
 {
     $token = bin2hex(random_bytes(32));
@@ -73,7 +73,7 @@ function sec_session_enforce_limit(PDO $db, int $userId, int $keepId = 0): int
     return count($over);
 }
 
-/** id ของบัญชีที่Log inจริง (กรณีสวมสิทธิ์ = admin เดิม) */
+/** id ของบัญชีที่เข้าสู่ระบบจริง (กรณีสวมสิทธิ์ = admin เดิม) */
 function sec_session_owner(): int
 {
     return (int)($_SESSION['impersonator_id'] ?? $_SESSION['user_id'] ?? 0);
@@ -81,7 +81,7 @@ function sec_session_owner(): int
 
 /**
  * ตรวจว่าเซสชันปัจจุบันยังใช้ได้: ไม่ถูกระงับ และบัญชียังเปิดใช้งาน
- * เซสชันเก่าที่Log inก่อนมีระบบนี้ (ไม่มี sess_token) จะถูกลงทะเบียนให้อัตโนมัติ
+ * เซสชันเก่าที่เข้าสู่ระบบก่อนมีระบบนี้ (ไม่มี sess_token) จะถูกลงทะเบียนให้อัตโนมัติ
  */
 function sec_session_check(PDO $db): bool
 {
@@ -153,7 +153,7 @@ function sec_session_list(PDO $db, int $userId): array
 }
 
 /* ================================================================
-   จำกัดการเดาpassword
+   จำกัดการเดารหัสผ่าน
    ================================================================ */
 
 /** คืนจำนวนวินาทีที่ต้องรอ (0 = ไม่ถูกจำกัด) */
@@ -329,7 +329,7 @@ function user_member_groups(PDO $db, int $userId): array
 
 /* ───────── ผู้ช่วย/ผู้ทำหน้าที่แทนหัวหน้าธุรการ (users.delegate_user_id) ─────────
  * หัวหน้าธุรการมอบหมายผู้ใช้อื่นได้ 1 คน — ผู้นั้นได้บทบาท head_secretary เพิ่มในตัวสลับบทบาท
- * (เกษียนหนังสือ / เสนอมอบหมาย / เก็บsubject ฯลฯ) ตราบที่ผู้มอบยังมีบทบาทหัวหน้าธุรการอยู่
+ * (เกษียนหนังสือ / เสนอมอบหมาย / เก็บเรื่อง ฯลฯ) ตราบที่ผู้มอบยังมีบทบาทหัวหน้าธุรการอยู่
  */
 
 /** SQL เงื่อนไข: ผู้ใช้ alias `u` มีบทบาทหัวหน้าธุรการของตนเอง (ไม่นับที่ได้รับมอบ) */

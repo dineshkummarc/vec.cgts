@@ -71,7 +71,7 @@ function auth_complete_login(PDO $db, array $user, string $how): never
     sec_session_create($db, (int)$user['id']);
     sec_login_record($db, $user['username'], true);
 
-    audit('login', null, 'Log inสำเร็จ' . ($how ? " ({$how})" : ''));
+    audit('login', null, 'เข้าสู่ระบบสำเร็จ' . ($how ? " ({$how})" : ''));
 
     json_out([
         'id'           => $user['id'],
@@ -92,7 +92,7 @@ function auth_complete_login(PDO $db, array $user, string $how): never
 
 function auth_wait_msg(int $sec): string
 {
-    return 'พยายามLog inผิดหลายครั้ง — กรุณารอ ' . max(1, (int)ceil($sec / 60)) . ' นาที แล้ว'Try again';
+    return 'พยายามเข้าสู่ระบบผิดหลายครั้ง — กรุณารอ ' . max(1, (int)ceil($sec / 60)) . ' นาที แล้วลองใหม่';
 }
 
 // POST /api/auth.php?action=verify_2fa — ขั้นที่ 2: ยืนยันรหัสจากแอป Authenticator หรือรหัสสำรอง
@@ -100,7 +100,7 @@ if ($method === 'POST' && ($_GET['action'] ?? '') === 'verify_2fa') {
     $p = $_SESSION['pending_2fa'] ?? null;
     if (!$p || time() - (int)$p['at'] > 300) {
         unset($_SESSION['pending_2fa']);
-        err('หมดเวลายืนยันตัวตน — กรุณาLog inใหม่', 401);
+        err('หมดเวลายืนยันตัวตน — กรุณาเข้าสู่ระบบใหม่', 401);
     }
     $db = getDB();
     $st = $db->prepare('SELECT * FROM users WHERE id = ? AND active = 1');
@@ -108,7 +108,7 @@ if ($method === 'POST' && ($_GET['action'] ?? '') === 'verify_2fa') {
     $user = $st->fetch();
     if (!$user || empty($user['totp_enabled']) || empty($user['totp_secret'])) {
         unset($_SESSION['pending_2fa']);
-        err('ไม่พบผู้ใช้ — กรุณาLog inใหม่', 401);
+        err('ไม่พบผู้ใช้ — กรุณาเข้าสู่ระบบใหม่', 401);
     }
     if ($wait = sec_login_blocked($db, $user['username'])) {
         unset($_SESSION['pending_2fa']);
@@ -133,19 +133,19 @@ if ($method === 'POST' && ($_GET['action'] ?? '') === 'verify_2fa') {
     $_SESSION['pending_2fa']['tries'] = (int)($p['tries'] ?? 0) + 1;
     if ($_SESSION['pending_2fa']['tries'] >= 5) {
         unset($_SESSION['pending_2fa']);
-        err('รหัสยืนยันไม่ถูกต้องหลายครั้ง — กรุณาLog inใหม่', 401);
+        err('รหัสยืนยันไม่ถูกต้องหลายครั้ง — กรุณาเข้าสู่ระบบใหม่', 401);
     }
     err('รหัสยืนยันไม่ถูกต้อง', 400);
 }
 
-// POST /api/auth.php — Log in (ขั้นที่ 1: Username + password)
+// POST /api/auth.php — เข้าสู่ระบบ (ขั้นที่ 1: ชื่อผู้ใช้ + รหัสผ่าน)
 if ($method === 'POST' && !isset($_GET['action'])) {
     $body = json_decode(file_get_contents('php://input'), true) ?? [];
     $username = trim($body['username'] ?? '');
     $password = $body['password'] ?? '';
 
     if ($username === '' || $password === '') {
-        err('กรุณากรอกUsernameและpassword');
+        err('กรุณากรอกชื่อผู้ใช้และรหัสผ่าน');
     }
 
     $db = getDB();
@@ -159,11 +159,11 @@ if ($method === 'POST' && !isset($_GET['action'])) {
 
     if (!$user || !password_verify($password, $user['password_hash'])) {
         sec_login_record($db, $username, false);
-        err('Usernameหรือpasswordไม่ถูกต้อง', 401);
+        err('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง', 401);
     }
 
     if (!empty($user['totp_enabled']) && !empty($user['totp_secret'])) {
-        // ยังไม่ให้Log in — รอรหัส 2FA
+        // ยังไม่ให้เข้าสู่ระบบ — รอรหัส 2FA
         session_regenerate_id(true);
         $_SESSION = ['pending_2fa' => ['uid' => (int)$user['id'], 'at' => time(), 'tries' => 0]];
         json_out(['require_2fa' => true, 'display_name' => $user['display_name']]);
@@ -172,7 +172,7 @@ if ($method === 'POST' && !isset($_GET['action'])) {
     auth_complete_login($db, $user, '');
 }
 
-// PATCH /api/auth.php — แก้ไขโปรไฟล์ของตัวเอง (ชื่อแสดง / ตัวย่อ / password)
+// PATCH /api/auth.php — แก้ไขโปรไฟล์ของตัวเอง (ชื่อแสดง / ตัวย่อ / รหัสผ่าน)
 if ($method === 'PATCH') {
     $actor = require_auth();
     $b = json_decode(file_get_contents('php://input'), true) ?? [];
@@ -194,10 +194,10 @@ if ($method === 'PATCH') {
         $cur->execute([$actor['id']]);
         $hash = $cur->fetchColumn();
         if (!$hash || !password_verify($b['current_password'] ?? '', $hash)) {
-            err('passwordปัจจุบันไม่ถูกต้อง');
+            err('รหัสผ่านปัจจุบันไม่ถูกต้อง');
         }
-        if (strlen($b['new_password']) < 6) err('passwordใหม่ต้องมีอย่างน้อย 6 ตัวอักษร');
-        if (password_verify($b['new_password'], $hash)) err('passwordใหม่ต้องไม่ซ้ำกับpasswordเดิม');
+        if (strlen($b['new_password']) < 6) err('รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัวอักษร');
+        if (password_verify($b['new_password'], $hash)) err('รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสผ่านเดิม');
         $sets[] = 'password_hash = ?';
         $vals[] = password_hash($b['new_password'], PASSWORD_BCRYPT, ['cost' => 12]);
         $passwordChanged = true;
@@ -211,8 +211,8 @@ if ($method === 'PATCH') {
     if (!empty($passwordChanged)) {
         try { $db->prepare('UPDATE users SET must_change_password = 0 WHERE id = ?')->execute([$actor['id']]); } catch (Throwable) {}
         $_SESSION['must_change_password'] = false;
-        // เปลี่ยนpasswordแล้ว → ออกจากระบบอุปกรณ์อื่นทั้งหมด
-        sec_session_revoke_user($db, (int)$actor['id'], (int)$actor['id'], 'เปลี่ยนpassword', sec_session_current_id());
+        // เปลี่ยนรหัสผ่านแล้ว → ออกจากระบบอุปกรณ์อื่นทั้งหมด
+        sec_session_revoke_user($db, (int)$actor['id'], (int)$actor['id'], 'เปลี่ยนรหัสผ่าน', sec_session_current_id());
     }
 
     $row = $db->prepare('SELECT id, username, display_name, role, init, avatar_path FROM users WHERE id = ?');

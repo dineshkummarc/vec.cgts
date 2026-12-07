@@ -3,16 +3,16 @@
    api/file_sign.php — ลงนามด้วยลายเซ็นพร้อมข้อสั่งการ ในไฟล์ PDF / รูปภาพ (ฟีเจอร์ทดลอง — ไม่บังคับในขั้นตอนงาน)
 
    POST multipart:
-     file_id       — ไฟล์ที่นำมาลงนาม (ต้นฉบับ หรือฉบับลงนามก่อนหน้า เพื่อลงนามto )
+     file_id       — ไฟล์ที่นำมาลงนาม (ต้นฉบับ หรือฉบับลงนามก่อนหน้า เพื่อลงนามต่อ)
      signature_id  — ลายเซ็นของผู้ลงนามที่ใช้ (ต้องเป็นของผู้ใช้เอง)
-     password      — ยืนยันpasswordทุกครั้งที่ลงนาม
+     password      — ยืนยันรหัสผ่านทุกครั้งที่ลงนาม
      note          — ข้อสั่งการ (อาจว่างได้)
      meta          — JSON ตำแหน่ง/ขนาดกล่องลงนาม (บันทึกเพื่อตรวจสอบย้อนหลัง)
      file          — ไฟล์ที่ประทับกล่องลงนามแล้ว (ประกอบในเบราว์เซอร์ด้วย pdf-lib / canvas)
      verify_code   — (ระยะ 2) รหัสตรวจสอบ 16 ตัวที่ฝังใน QR ของกล่องลงนาม → verify.php?c=
      request_step  — (ระยะ 2) ลงนามตามคำขอลงนาม: id ของขั้น (sign_request_steps) ที่ถึงลำดับผู้ใช้
      digital       — (ระยะ 3) personal | org : เติมลายเซ็นดิจิทัล PAdES ในช่องที่เบราว์เซอร์สำรองไว้ (เฉพาะ PDF)
-     cert_password — (ระยะ 3) passwordของใบรับรองส่วนตัว (.p12) — ใช้ครั้งเดียว ไม่จัดเก็บ
+     cert_password — (ระยะ 3) รหัสผ่านของใบรับรองส่วนตัว (.p12) — ใช้ครั้งเดียว ไม่จัดเก็บ
 
    ไฟล์ต้นฉบับไม่ถูกแก้ไขหรือเขียนทับเด็ดขาด — ทุกการลงนามสร้าง "ฉบับลงนาม" ใหม่ใน case_files
    (kind='signed', parent_file_id = ต้นฉบับ, source_file_id = ไฟล์ที่นำมาลงนาม) พร้อม SHA-256 ของทั้งสองไฟล์
@@ -42,7 +42,7 @@ $phase2 = sign_phase2_ready($db);
 if (!$fileId) err('ต้องระบุไฟล์ที่ลงนาม', 422);
 if (mb_strlen($note) > 2000) err('ข้อสั่งการยาวเกิน 2,000 ตัวอักษร', 422);
 
-/* ── ไฟล์ต้นทาง + สิทธิ์เข้าถึงsubject ── */
+/* ── ไฟล์ต้นทาง + สิทธิ์เข้าถึงเรื่อง ── */
 $q = $db->prepare("SELECT f.*, c.assignee_id, c.subject FROM case_files f JOIN cases c ON c.id = f.case_id WHERE f.id = ?");
 $q->execute([$fileId]);
 $src = $q->fetch();
@@ -61,8 +61,8 @@ if ($stepId) {
     if ($step['req_status'] !== 'pending' || $step['status'] !== 'pending') err('คำขอลงนามนี้ไม่อยู่ในลำดับรอลงนามของท่านแล้ว', 409);
     if ((int)$step['current_file_id'] !== $fileId) err('มีผู้ลงนามในฉบับใหม่กว่าแล้ว — กรุณาเปิดคำขอลงนามใหม่อีกครั้ง', 409);
 }
-// ผู้ที่ถูกขอให้ลงนามลงนามได้แม้ไม่ใช่ผู้รับผิดชอบsubject — นอกนั้นนิติกร/เจ้าหน้าที่ลงนามได้เฉพาะsubjectของตน
-if (!$step && !sign_can_access_case($db, $auth, $caseId)) err('ไม่มีสิทธิ์ลงนามในไฟล์ของsubjectนี้', 403);
+// ผู้ที่ถูกขอให้ลงนามลงนามได้แม้ไม่ใช่ผู้รับผิดชอบเรื่อง — นอกนั้นนิติกร/เจ้าหน้าที่ลงนามได้เฉพาะเรื่องของตน
+if (!$step && !sign_can_access_case($db, $auth, $caseId)) err('ไม่มีสิทธิ์ลงนามในไฟล์ของเรื่องนี้', 403);
 
 if ($vcode !== '') {
     if (!$phase2) $vcode = '';
@@ -78,13 +78,13 @@ $srcExt = strtolower(pathinfo((string)$src['stored_name'], PATHINFO_EXTENSION));
 if (!in_array($srcExt, ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp'], true)) err('ลงนามได้เฉพาะไฟล์ PDF หรือรูปภาพ', 422);
 
 /* ── ยืนยันตัวตน ── */
-if ($pass === '') err('กรุณายืนยันpasswordเพื่อลงนาม', 422);
+if ($pass === '') err('กรุณายืนยันรหัสผ่านเพื่อลงนาม', 422);
 $pw = $db->prepare("SELECT password_hash, display_name FROM users WHERE id = ? AND active = 1");
 $pw->execute([$uid]);
 $me = $pw->fetch();
 if (!$me || !password_verify($pass, $me['password_hash'])) {
-    audit('file_sign_denied', $caseId, "file={$fileId} passwordไม่ถูกต้อง");
-    err('passwordไม่ถูกต้อง', 403);
+    audit('file_sign_denied', $caseId, "file={$fileId} รหัสผ่านไม่ถูกต้อง");
+    err('รหัสผ่านไม่ถูกต้อง', 403);
 }
 $sg = $db->prepare("SELECT label FROM user_signatures WHERE id = ? AND user_id = ?");
 $sg->execute([$sigId, $uid]);
@@ -113,7 +113,7 @@ if ($digital !== '') {
     try {
         [$signedPdf, $dsigInfo] = dsig_sign_pdf($db, $auth, $digital, (string)($_POST['cert_password'] ?? ''), (string)file_get_contents($tmp));
     } catch (RuntimeException $e) {
-        if (str_contains($e->getMessage(), 'passwordใบรับรอง')) audit('file_sign_denied', $caseId, "file={$fileId} passwordใบรับรองไม่ถูกต้อง");
+        if (str_contains($e->getMessage(), 'รหัสผ่านใบรับรอง')) audit('file_sign_denied', $caseId, "file={$fileId} รหัสผ่านใบรับรองไม่ถูกต้อง");
         err($e->getMessage(), 422);
     }
     if (file_put_contents($uploadDir . $storedName, $signedPdf) === false) err('บันทึกไฟล์ล้มเหลว', 500);
@@ -126,7 +126,7 @@ $newHash = hash_file('sha256', $uploadDir . $storedName);
 $size    = filesize($uploadDir . $storedName);
 $sizeLabel = $size >= 1048576 ? round($size / 1048576, 1) . ' MB' : round($size / 1024, 0) . ' KB';
 
-// ต้นฉบับ (root) — ถ้าลงนามto จากฉบับลงนาม ใช้ต้นฉบับเดิม
+// ต้นฉบับ (root) — ถ้าลงนามต่อจากฉบับลงนาม ใช้ต้นฉบับเดิม
 $rootId = ($src['kind'] ?? 'original') === 'signed' && $src['parent_file_id'] ? (int)$src['parent_file_id'] : (int)$src['id'];
 $rq = $db->prepare("SELECT filename FROM case_files WHERE id = ?");
 $rq->execute([$rootId]);

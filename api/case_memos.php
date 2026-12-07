@@ -17,19 +17,19 @@ if (!$case) err('ไม่พบสำนวน', 404);
 
 $memos = [];
 
-/* ชื่อผู้รับsubjectของแต่ละขั้น (แสดง "ถึง …" to ท้ายหัวข้อการเกษียน) */
+/* ชื่อผู้รับเรื่องของแต่ละขั้น (แสดง "ถึง …" ต่อท้ายหัวข้อการเกษียน) */
 $q1 = function (string $sql, array $p = []) use ($db) {
     try { $s = $db->prepare($sql); $s->execute($p); return $s->fetchColumn() ?: null; } catch (Throwable) { return null; }
 };
-$dirAdminName = null;   // ผอ.สำนักที่พิจารณาsubjectนี้ (จากข้อเสนอด้านล่าง) หรือ ผอ.สำนักคนปัจจุบัน
+$dirAdminName = null;   // ผอ.สำนักที่พิจารณาเรื่องนี้ (จากข้อเสนอด้านล่าง) หรือ ผอ.สำนักคนปัจจุบัน
 $leaderName   = !empty($case['assigned_group'])
     ? $q1("SELECT u.display_name FROM `groups` g JOIN users u ON u.id = g.leader_id WHERE g.name = ? LIMIT 1", [$case['assigned_group']]) : null;
 $clerkName    = !empty($case['assignee_id']) ? $q1("SELECT name FROM officers WHERE id = ?", [$case['assignee_id']]) : null;
 $anyDirAdmin  = fn() => $q1("SELECT display_name FROM users WHERE role = 'dir_admin' AND active = 1 ORDER BY id LIMIT 1");
 
-/* 1) รับsubjectเข้าระบบ */
+/* 1) รับเรื่องเข้าระบบ */
 $creatorName = 'ประชาชน (ช่องทางออนไลน์)';
-$creatorTitle = 'ผู้ยื่นsubject';
+$creatorTitle = 'ผู้ยื่นเรื่อง';
 $creatorRole = null;
 if (!empty($case['created_by'])) {
     $u = $db->prepare("SELECT display_name, job_title, role FROM users WHERE id = ?");
@@ -42,11 +42,11 @@ if (!empty($case['created_by'])) {
 }
 $memos[] = [
     'when'        => $case['created_at'],
-    'kind'        => 'รับsubjectเข้าระบบ',
+    'kind'        => 'รับเรื่องเข้าระบบ',
     'actor_name'  => $creatorName,
     'actor_title' => $creatorTitle,
     'actor_role'  => $creatorRole,
-    'text'        => 'รับsubject “' . $case['subject'] . '” Log in',
+    'text'        => 'รับเรื่อง “' . $case['subject'] . '” เข้าสู่ระบบ',
     'extra'       => null,
 ];
 
@@ -119,7 +119,7 @@ try {
         $l = $lq->fetch();
         if ($l && !empty($l['lawyer_note'])) {
             $extra = $l['lawyer_name'] ? ('มอบหมาย: ' . $l['lawyer_name']) : null;
-            if (!empty($l['lawyer_sent_at'])) $extra = ($extra ? $extra . ' · ' : '') . 'ส่งsubjectแล้ว';
+            if (!empty($l['lawyer_sent_at'])) $extra = ($extra ? $extra . ' · ' : '') . 'ส่งเรื่องแล้ว';
             $memos[] = [
                 'when'        => $l['lawyer_note_at'] ?: $case['created_at'],
                 'kind'        => 'ข้อสั่งการ ผอ.กลุ่ม',
@@ -137,7 +137,7 @@ try {
 try {
     $eq = $db->prepare("SELECT title, actor, detail, started_at
         FROM case_events
-        WHERE case_id = ? AND title IN ('เกษียนกลับ ผอ.กลุ่ม','รายงานผลการดำเนินการ','รายงานการดำเนินงาน','ผอ.กลุ่มส่งรายงานให้ธุรการ','ผอ.กลุ่มเสนอรายงานถึง ผอ.สำนัก','ธุรการเกษียนรายงานถึง ผอ.สำนัก','หัวหน้าธุรการเสนอรายงานถึง ผอ.สำนัก','ผอ.กลุ่มส่งกลับให้แก้ไขรายงาน','ผอ.สำนักส่งกลับให้ ผอ.กลุ่มแก้ไข','ผอ.สำนักส่งกลับให้นิติกรแก้ไข','ถูกตีกลับให้แก้ไข — ส่งนิติกรแก้ไข','ผอ.สำนักสั่งส่งรายงานให้หน่วยงานภายนอก','หัวหน้าธุรการส่งเอกสารออกจากสำนัก','บันทึกการลงนาม — finish','เก็บsubjectfinish','ดำเนินการเป็นsubjectใหม่','จัดทำหนังสือส่ง')
+        WHERE case_id = ? AND title IN ('เกษียนกลับ ผอ.กลุ่ม','รายงานผลการดำเนินการ','รายงานการดำเนินงาน','ผอ.กลุ่มส่งรายงานให้ธุรการ','ผอ.กลุ่มเสนอรายงานถึง ผอ.สำนัก','ธุรการเกษียนรายงานถึง ผอ.สำนัก','หัวหน้าธุรการเสนอรายงานถึง ผอ.สำนัก','ผอ.กลุ่มส่งกลับให้แก้ไขรายงาน','ผอ.สำนักส่งกลับให้ ผอ.กลุ่มแก้ไข','ผอ.สำนักส่งกลับให้นิติกรแก้ไข','ถูกตีกลับให้แก้ไข — ส่งนิติกรแก้ไข','ผอ.สำนักสั่งส่งรายงานให้หน่วยงานภายนอก','หัวหน้าธุรการส่งเอกสารออกจากสำนัก','บันทึกการลงนาม — เสร็จสิ้น','เก็บเรื่องเสร็จสิ้น','ดำเนินการเป็นเรื่องใหม่','จัดทำหนังสือส่ง')
           AND detail IS NOT NULL AND detail <> ''
         ORDER BY id");
     $eq->execute([$caseId]);
@@ -147,7 +147,7 @@ try {
         'ผอ.สำนักส่งกลับให้ ผอ.กลุ่มแก้ไข' => $leaderName,
         'ผอ.สำนักสั่งส่งรายงานให้หน่วยงานภายนอก' => ($q1("SELECT display_name FROM users WHERE role='head_secretary' AND active=1 ORDER BY id LIMIT 1", []) ?: 'หัวหน้าธุรการ'),
         'หัวหน้าธุรการส่งเอกสารออกจากสำนัก' => ($case['ext_agency'] ?? null),
-        'บันทึกการลงนาม — finish' => null,
+        'บันทึกการลงนาม — เสร็จสิ้น' => null,
     ];
     foreach ($eq->fetchAll() as $e) {
         if (in_array($e['title'], REVISE_TITLES, true) && preg_match('/\n— ส่งถึง: (.+)$/u', (string)$e['detail'], $mm)) {

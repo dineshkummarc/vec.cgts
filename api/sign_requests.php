@@ -1,10 +1,10 @@
 <?php
 /* ============================================================
-   api/sign_requests.php — ขอให้ลงนามto กันหลายคนตามลำดับ (ฟีเจอร์ทดลอง — ระยะ 2)
+   api/sign_requests.php — ขอให้ลงนามต่อกันหลายคนตามลำดับ (ฟีเจอร์ทดลอง — ระยะ 2)
 
    GET  ?count=1         → { pending }  จำนวนเอกสารที่รอผู้ใช้ลงนาม (badge เมนู)
    GET  ?mine=1          → { ready, pending:[…], sent:[…] }  รอฉันลงนาม + คำขอที่ฉันส่ง
-   GET  ?case=<id>       → { ready, items:[…] }  คำขอลงนามทั้งหมดของsubject
+   GET  ?case=<id>       → { ready, items:[…] }  คำขอลงนามทั้งหมดของเรื่อง
    GET  ?signers=1       → { users:[{id,display_name,role,group_name}] }  ผู้ใช้ที่เลือกเป็นผู้ลงนามได้
    POST { file_id, signers:[user_id…], message }  → สร้างคำขอ (ผู้ลงนามคนแรกได้รับแจ้งเตือน)
    PATCH ?id=<request>  { action:'cancel' }            ผู้ขอ/admin ยกเลิก
@@ -100,7 +100,7 @@ if ($method === 'GET') {
         $caseId = (string)$_GET['case'];
         if (!$ready) json_out(['ready' => false, 'items' => []]);
         if (!sign_can_access_case($db, $auth, $caseId)) {
-            // ผู้ที่ถูกขอให้ลงนามในsubjectนี้ เห็นคำขอของตนได้
+            // ผู้ที่ถูกขอให้ลงนามในเรื่องนี้ เห็นคำขอของตนได้
             $q = $db->prepare("SELECT COUNT(*) FROM sign_request_steps s JOIN sign_requests r ON r.id = s.request_id WHERE r.case_id = ? AND s.user_id = ?");
             $q->execute([$caseId, $uid]);
             if (!(int)$q->fetchColumn()) err('ไม่มีสิทธิ์', 403);
@@ -126,7 +126,7 @@ if ($method === 'POST') {
     $f = $q->fetch();
     if (!$f) err('ไม่พบไฟล์', 404);
     if (!preg_match('/\.(pdf|jpe?g|png|webp|gif|bmp)$/i', (string)$f['stored_name'])) err('ขอลงนามได้เฉพาะไฟล์ PDF หรือรูปภาพ', 422);
-    if (!sign_can_access_case($db, $auth, $f['case_id'])) err('ไม่มีสิทธิ์ในsubjectนี้', 403);
+    if (!sign_can_access_case($db, $auth, $f['case_id'])) err('ไม่มีสิทธิ์ในเรื่องนี้', 403);
     $rootId = ($f['kind'] === 'signed' && $f['parent_file_id']) ? (int)$f['parent_file_id'] : (int)$f['id'];
 
     $dup = $db->prepare("SELECT COUNT(*) FROM sign_requests WHERE root_file_id = ? AND status = 'pending'");

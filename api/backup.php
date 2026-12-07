@@ -3,9 +3,9 @@
    api/backup.php — สำรองข้อมูลสำนวนเป็นไฟล์ .zip (ตามช่วงเวลา)
      GET ?from=YYYY-MM-DD&to=YYYY-MM-DD&scope=legal|general|both
    สิทธิ์:
-     admin / dir_admin  → สำรองได้ทั้งคดี (legal) และsubjectธุรการทั่วไป (general)
-     head_secretary     → สำรองได้เฉพาะsubjectธุรการทั่วไป (general)
-   โครงสร้างในไฟล์ zip: <เลขบัญชีของsubject>/case.json + <เลขบัญชีของsubject>/files/*
+     admin / dir_admin  → สำรองได้ทั้งคดี (legal) และเรื่องธุรการทั่วไป (general)
+     head_secretary     → สำรองได้เฉพาะเรื่องธุรการทั่วไป (general)
+   โครงสร้างในไฟล์ zip: <เลขบัญชีของเรื่อง>/case.json + <เลขบัญชีของเรื่อง>/files/*
    สร้าง zip ด้วย PHP ล้วน (store method) ไม่ต้องมี ext zip
    ============================================================ */
 require_once __DIR__ . '/_common.php';
@@ -77,7 +77,7 @@ try {
 } catch (Throwable) { $genGroups = []; }
 $genSet = array_flip($genGroups);
 
-// ดึงสำนวนตามช่วงวันรับsubject
+// ดึงสำนวนตามช่วงวันรับเรื่อง
 $caseCols = $db->query("SHOW COLUMNS FROM cases")->fetchAll(PDO::FETCH_COLUMN);
 $dateExpr = in_array('received_date', $caseCols) ? "COALESCE(received_date, DATE(created_at))" : "DATE(created_at)";
 $stmt = $db->prepare("SELECT * FROM cases WHERE $dateExpr BETWEEN ? AND ? ORDER BY id");
@@ -141,7 +141,7 @@ $manifest = [
 ];
 
 foreach ($cases as $c) {
-    $folder = $safe($c['id']); // เลขบัญชีของsubject (เลขที่สำนวน)
+    $folder = $safe($c['id']); // เลขบัญชีของเรื่อง (เลขที่สำนวน)
     $isGen  = isset($genSet[$c['assigned_group'] ?? '']);
 
     // เหตุการณ์ในไทม์ไลน์
@@ -174,7 +174,7 @@ foreach ($cases as $c) {
         ];
     }
 
-    // ข้อมูลรายละเอียดของsubject + ไฟล์
+    // ข้อมูลรายละเอียดของเรื่อง + ไฟล์
     $detail = [
         'case'       => $c,
         'work_track' => $isGen ? 'general' : 'legal',

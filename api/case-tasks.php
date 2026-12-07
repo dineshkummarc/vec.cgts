@@ -60,7 +60,7 @@ if ($method === 'POST' && $action === 'init') {
     $cnt->execute([$cid]);
     if ($cnt->fetchColumn() > 0) err('มีรายการงานอยู่แล้ว', 409);
 
-    $names = ['รับsubject','ตรวจสอบเอกสาร','ทำหนังสือ/จัดทำสำนวน','เสนอผู้บังคับบัญชา','ออกคำสั่ง/แจ้งผล'];
+    $names = ['รับเรื่อง','ตรวจสอบเอกสาร','ทำหนังสือ/จัดทำสำนวน','เสนอผู้บังคับบัญชา','ออกคำสั่ง/แจ้งผล'];
     $ins   = $db->prepare('INSERT INTO case_tasks (case_id,task_no,task_name,officer_id,start_date,due_date,status) VALUES (?,?,?,?,CURDATE(),?,?)');
     foreach ($names as $i => $name) {
         $no = $i + 1;
@@ -91,7 +91,7 @@ if ($method === 'PATCH' && $id > 0) {
     json_out(loadTasks($t['case_id'], $db));
 }
 
-/* ====== POST ?action=complete&id=xxx — ทำงานเสร็จ + เสนอมอบหมายto  ====== */
+/* ====== POST ?action=complete&id=xxx — ทำงานเสร็จ + เสนอมอบหมายต่อ ====== */
 if ($method === 'POST' && $action === 'complete' && $id > 0) {
     $body = json_decode(file_get_contents('php://input'), true) ?? [];
 
@@ -99,14 +99,14 @@ if ($method === 'POST' && $action === 'complete' && $id > 0) {
     $task->execute([$id]);
     $t = $task->fetch();
     if (!$t) err('ไม่พบงาน', 404);
-    if ($t['status'] !== 'in_progress') err('งานนี้ไม่ได้In progress', 422);
+    if ($t['status'] !== 'in_progress') err('งานนี้ไม่ได้อยู่ระหว่างดำเนินการ', 422);
 
     // mark done
     $db->prepare('UPDATE case_tasks SET status=\'done\',progress=100,completed_at=NOW(),completed_by=? WHERE id=?')
        ->execute([$auth['id'], $id]);
 
     if ((int)$t['task_no'] >= 5) {
-        audit('complete_task', $t['case_id'], "ทำงานที่ {$t['task_no']} finish (งานสุดท้าย)");
+        audit('complete_task', $t['case_id'], "ทำงานที่ {$t['task_no']} เสร็จสิ้น (งานสุดท้าย)");
         json_out(loadTasks($t['case_id'], $db));
     }
 
@@ -114,7 +114,7 @@ if ($method === 'POST' && $action === 'complete' && $id > 0) {
     $propOfficer = trim($body['proposed_officer'] ?? '');
     $nextDue     = trim($body['next_due_date']    ?? '') ?: null;
     $propNote    = trim($body['note']             ?? '') ?: null;
-    if (!$propOfficer) err('ต้องระบุผู้รับผิดชอบงานNext', 400);
+    if (!$propOfficer) err('ต้องระบุผู้รับผิดชอบงานถัดไป', 400);
 
     $db->prepare('
         INSERT INTO case_task_proposals
@@ -122,12 +122,12 @@ if ($method === 'POST' && $action === 'complete' && $id > 0) {
         VALUES (?,?,?,?,?,?,?)
     ')->execute([$t['case_id'], $t['task_no'], $t['task_no']+1, $propOfficer, $auth['id'], $propNote, $nextDue]);
 
-    // แจ้งผู้พิจารณา (ผอ.กลุ่มของsubject หรือ ผอ.สำนัก ถ้าsubjectไม่มีกลุ่ม)
+    // แจ้งผู้พิจารณา (ผอ.กลุ่มของเรื่อง หรือ ผอ.สำนัก ถ้าเรื่องไม่มีกลุ่ม)
     $gq = $db->prepare("SELECT g.leader_id FROM cases c JOIN `groups` g ON g.name = c.assigned_group WHERE c.id = ? LIMIT 1");
     $gq->execute([$t['case_id']]);
     $rv = $gq->fetchColumn();
     $ttl = "📨 เสนอมอบหมายงานที่ " . ($t['task_no']+1) . ": " . case_subject_short($db, $t['case_id']);
-    $tb  = "สำนวน {$t['case_id']} งานที่ {$t['task_no']} เสร็จแล้ว รอพิจารณามอบหมายงานNext" . ($propNote ? "\nหมายเหตุ: {$propNote}" : '');
+    $tb  = "สำนวน {$t['case_id']} งานที่ {$t['task_no']} เสร็จแล้ว รอพิจารณามอบหมายงานถัดไป" . ($propNote ? "\nหมายเหตุ: {$propNote}" : '');
     if ($rv) notify_user($db, $rv, $t['case_id'], 'proposal', $ttl, $tb);
     else     notify_role($db, 'dir_admin', $t['case_id'], 'proposal', $ttl, $tb);
     audit('complete_task', $t['case_id'], "งานที่ {$t['task_no']} เสร็จ เสนอ {$propOfficer} รับงานที่ ".($t['task_no']+1));
@@ -152,7 +152,7 @@ if ($method === 'POST' && $action === 'approve' && $pid > 0) {
     $db->prepare('UPDATE case_task_proposals SET status=?,final_officer=?,reviewed_by=?,review_note=?,reviewed_at=NOW() WHERE id=?')
        ->execute([$newStatus, $finalOfficer, $auth['id'], $reviewNote, $pid]);
 
-    // activate task Next
+    // activate task ถัดไป
     $db->prepare('UPDATE case_tasks SET officer_id=?,start_date=CURDATE(),due_date=?,status=\'in_progress\' WHERE case_id=? AND task_no=?')
        ->execute([$finalOfficer, $p['next_due_date'], $p['case_id'], $p['to_task_no']]);
 

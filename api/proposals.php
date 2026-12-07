@@ -98,7 +98,7 @@ if ($method === 'POST') {
     // เริ่ม SLA ขั้น "เสนอ ผอ.สำนัก" อัตโนมัติ
     startSlaStep($db, $caseId, 'propose_dir');
 
-    notify_role($db, 'dir_admin', $caseId, 'proposal', "📨 หัวหน้าธุรการเสนอsubjectให้พิจารณามอบหมาย: " . case_subject_short($db, $caseId),
+    notify_role($db, 'dir_admin', $caseId, 'proposal', "📨 หัวหน้าธุรการเสนอเรื่องให้พิจารณามอบหมาย: " . case_subject_short($db, $caseId),
         "สำนวน {$caseId}" . ($note ? "\nหมายเหตุ: {$note}" : ''));
     audit('propose_case', $caseId, "นำเสนอ officer={$proposedOfficer}");
     json_out(['id' => $propId, 'ok' => true], 201);
@@ -134,7 +134,7 @@ if ($method === 'PATCH') {
     if (!$prop || $prop['from_task_no'] !== 0) err('ไม่พบข้อเสนอ', 404);
     if ($prop['status'] !== 'pending') err('ข้อเสนอนี้ถูกดำเนินการแล้ว');
 
-    // direct = ส่งsubjectตรงถึง ผอ.กลุ่ม (ค่าเริ่มต้น) · false = ส่งกลับหัวหน้าธุรการ/เจ้าหน้าที่ ตามขั้นตอนเดิม
+    // direct = ส่งเรื่องตรงถึง ผอ.กลุ่ม (ค่าเริ่มต้น) · false = ส่งกลับหัวหน้าธุรการ/เจ้าหน้าที่ ตามขั้นตอนเดิม
     $direct       = !empty($b['direct']);
     $finalOfficer = $direct
         ? (trim((string)($b['final_officer'] ?? '')) ?: null)          // นิติกรที่ ผอ.สำนักระบุ (ว่าง = ให้ ผอ.กลุ่มเลือก)
@@ -159,7 +159,7 @@ if ($method === 'PATCH') {
         foreach ($cq->fetchAll() as $r) $coLeaders[$r['name']] = $r['leader_id'] ? (int)$r['leader_id'] : null;
         foreach ($coGroups as $g) if (!array_key_exists($g, $coLeaders)) err('ไม่พบกลุ่ม "' . $g . '" ในระบบ', 422);
     }
-    // บันทึกกลุ่มร่วม + แจ้ง ผอ.กลุ่มร่วม + ไทม์ไลน์ (เรียกหลังอัปเดตsubjectแล้ว)
+    // บันทึกกลุ่มร่วม + แจ้ง ผอ.กลุ่มร่วม + ไทม์ไลน์ (เรียกหลังอัปเดตเรื่องแล้ว)
     $applyCoGroups = function () use ($db, $prop, $coGroups, $coLeaders, $finalGroup, $reviewNote, $auth) {
         $hasCo = in_array('co_groups', $db->query("SHOW COLUMNS FROM cases")->fetchAll(PDO::FETCH_COLUMN), true);
         if ($hasCo) {
@@ -170,7 +170,7 @@ if ($method === 'PATCH') {
         $cs = $db->prepare('SELECT subject FROM cases WHERE id = ?');
         $cs->execute([$prop['case_id']]);
         $subj = mb_substr($cs->fetchColumn() ?: $prop['case_id'], 0, 60);
-        // แต่ละกลุ่มร่วมได้ "subjectย่อย" ของตนเอง — มอบหมายนิติกรแยกกันได้ และรายงานตรงถึง ผอ.สำนัก
+        // แต่ละกลุ่มร่วมได้ "เรื่องย่อย" ของตนเอง — มอบหมายนิติกรแยกกันได้ และรายงานตรงถึง ผอ.สำนัก
         $spawned = [];
         foreach ($coGroups as $g) {
             $kid = null;
@@ -187,14 +187,14 @@ if ($method === 'PATCH') {
         $mo = $db->prepare('SELECT COALESCE(MAX(sort_order),0)+1 FROM case_events WHERE case_id=?');
         $mo->execute([$prop['case_id']]);
         $db->prepare("INSERT INTO case_events (case_id, title, actor, moment, detail, ev_status, icon, sort_order) VALUES (?,?,?,?,?,?,?,?)")
-           ->execute([$prop['case_id'], 'มอบหมายกลุ่มร่วมดำเนินการ', 'Director of the Legal Affairs Office',
+           ->execute([$prop['case_id'], 'มอบหมายกลุ่มร่วมดำเนินการ', 'ผอ.สำนักนิติการ',
                date('j') . ' ' . ['','ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'][(int)date('n')] . ' ' . $thYear,
-               'กลุ่มหลัก: ' . $finalGroup . ' · ร่วมดำเนินการ: ' . implode(', ', $coGroups) . ($spawned ? ' · แยกเป็นsubject: ' . implode(', ', $spawned) : ''),
+               'กลุ่มหลัก: ' . $finalGroup . ' · ร่วมดำเนินการ: ' . implode(', ', $coGroups) . ($spawned ? ' · แยกเป็นเรื่อง: ' . implode(', ', $spawned) : ''),
                'done', 'users', $mo->fetchColumn()]);
     };
 
     if ($direct) {
-        if (!$finalGroup) err('กรุณาเลือกกลุ่มงานที่จะส่งsubjectถึง ผอ.กลุ่ม', 422);
+        if (!$finalGroup) err('กรุณาเลือกกลุ่มงานที่จะส่งเรื่องถึง ผอ.กลุ่ม', 422);
         $gq = $db->prepare("SELECT g.id, g.name, g.leader_id, u.officer_id AS leader_officer_id
                             FROM `groups` g LEFT JOIN users u ON u.id = g.leader_id WHERE g.name = ? LIMIT 1");
         $gq->execute([$finalGroup]);
@@ -226,7 +226,7 @@ if ($method === 'PATCH') {
 
     // ── ส่งตรงถึง ผอ.กลุ่ม: กลุ่ม + (นิติกรที่ระบุไว้ — ผอ.กลุ่มเปลี่ยนได้ก่อนส่ง) + ออกเลขรับภายในกลุ่ม + แจ้ง ผอ.กลุ่ม ──
     if ($direct) {
-        $leaderOid = $dGrp['leader_officer_id'] ?: null;   // ผอ.กลุ่มเป็นผู้รับผิดชอบsubject (แทนธุรการ)
+        $leaderOid = $dGrp['leader_officer_id'] ?: null;   // ผอ.กลุ่มเป็นผู้รับผิดชอบเรื่อง (แทนธุรการ)
         $set = ['assignee_id = ?', 'assigned_group = ?', "status = 'assigned'"];
         $par = [$leaderOid, $finalGroup];
         if (in_array('lawyer_id', $caseColsD, true)) { $set[] = 'lawyer_id = ?'; $par[] = $finalOfficer; }
@@ -244,7 +244,7 @@ if ($method === 'PATCH') {
         $maxOrd->execute([$prop['case_id']]);
         $db->prepare("INSERT INTO case_events (case_id, title, actor, moment, detail, ev_status, icon, sort_order) VALUES (?,?,?,?,?,?,?,?)")
            ->execute([
-               $prop['case_id'], 'มอบหมายสั่งการ — ส่งตรงถึง ผอ.กลุ่ม', 'Director of the Legal Affairs Office',
+               $prop['case_id'], 'มอบหมายสั่งการ — ส่งตรงถึง ผอ.กลุ่ม', 'ผอ.สำนักนิติการ',
                date('j') . ' ' . ['','ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'][(int)date('n')] . ' ' . $thYear,
                "มอบ {$finalGroup}" . ($oname ? " · นิติกรที่เสนอ: {$oname}" : ' · ให้ ผอ.กลุ่มพิจารณาเลือกนิติกร'),
                'done', 'gavel', $maxOrd->fetchColumn(),
@@ -253,13 +253,13 @@ if ($method === 'PATCH') {
         $applyCoGroups();
         startSlaStep($db, $prop['case_id'], slaKeyForCase($db, $prop['case_id'], 'propose_group'));
         $r = issueGroupReceipt($db, $prop['case_id'], $reviewNote, (int)$auth['id'],
-                               'ส่งsubjectถึงผู้อำนวยการกลุ่ม', 'Director of the Legal Affairs Office');
+                               'ส่งเรื่องถึงผู้อำนวยการกลุ่ม', 'ผอ.สำนักนิติการ');
 
         audit('approve_proposal', $prop['case_id'], "proposal={$propId} direct group={$finalGroup} lawyer=" . ($finalOfficer ?: '-') . " recv={$r['recv_no']}");
         json_out(['ok' => true, 'case_id' => $prop['case_id'], 'direct' => true, 'recv_no' => $r['recv_no']]);
     }
 
-    // มอบหมายสำนวนจริง (ขั้นตอนเดิม: ส่งให้เจ้าหน้าที่/ธุรการ แล้วเกษียนto  ผอ.กลุ่ม)
+    // มอบหมายสำนวนจริง (ขั้นตอนเดิม: ส่งให้เจ้าหน้าที่/ธุรการ แล้วเกษียนต่อ ผอ.กลุ่ม)
     if ($finalOfficer) {
         $caseCols = $db->query("SHOW COLUMNS FROM cases")->fetchAll(PDO::FETCH_COLUMN);
         $hasAssignedGroup = in_array('assigned_group', $caseCols);
@@ -281,7 +281,7 @@ if ($method === 'PATCH') {
 
         $db->prepare("INSERT INTO case_events (case_id, title, actor, moment, detail, ev_status, icon, sort_order) VALUES (?,?,?,?,?,?,?,?)")
            ->execute([
-               $prop['case_id'], 'มอบหมายผู้รับผิดชอบ', 'Director, Legal Affairs Group',
+               $prop['case_id'], 'มอบหมายผู้รับผิดชอบ', 'ผอ.กลุ่มนิติการ',
                date('j') . ' ' . ['','ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'][(int)date('n')] . ' ' . $thYear,
                "อนุมัติมอบหมาย {$oname} (เสนอโดยหัวหน้าธุรการ)" . ($reviewNote ? " · {$reviewNote}" : ''),
                'done', 'gavel', $ord,
@@ -291,7 +291,7 @@ if ($method === 'PATCH') {
     $applyCoGroups();
 
     // เริ่ม SLA ขั้น "เสนอ ผอ.กลุ่ม" อัตโนมัติ เมื่อ clerk ได้รับมอบหมาย
-    // (clerk จะเสร็จขั้นนี้เมื่อเกษียนsubjectถึง ผอ.กลุ่ม)
+    // (clerk จะเสร็จขั้นนี้เมื่อเกษียนเรื่องถึง ผอ.กลุ่ม)
     if ($finalOfficer) {
         startSlaStep($db, $prop['case_id'], slaKeyForCase($db, $prop['case_id'], 'propose_group'));
     }
@@ -304,7 +304,7 @@ if ($method === 'PATCH') {
     }
     if ((int)$prop['proposed_by'] !== (int)$auth['id']) {
         notify_user($db, $prop['proposed_by'], $prop['case_id'], $finalOfficer ? 'proposal' : 'return',
-            ($finalOfficer ? "✅ ผอ.สำนักพิจารณาข้อเสนอแล้ว: " : "↩️ ผอ.สำนักส่งsubjectกลับ: ") . $subjN,
+            ($finalOfficer ? "✅ ผอ.สำนักพิจารณาข้อเสนอแล้ว: " : "↩️ ผอ.สำนักส่งเรื่องกลับ: ") . $subjN,
             ($reviewNote ? "ข้อสั่งการ: {$reviewNote}" : "สำนวน {$prop['case_id']}"));
     }
     audit('approve_proposal', $prop['case_id'], "proposal={$propId} final={$finalOfficer}");

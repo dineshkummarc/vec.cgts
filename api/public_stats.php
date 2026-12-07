@@ -1,6 +1,6 @@
 <?php
 /* ============================================================
-   api/public_stats.php — สถิติสาธารณะ (No personal information)
+   api/public_stats.php — สถิติสาธารณะ (ไม่มีข้อมูลส่วนบุคคล)
    ============================================================ */
 require_once __DIR__ . '/_common.php';
 
@@ -16,7 +16,7 @@ $rows = $db->query("SELECT track, COUNT(*) AS n FROM cases GROUP BY track")->fet
 $byTrack = ['discipline' => 0, 'legal' => 0];
 foreach ($rows as $r) $byTrack[$r['track']] = (int)$r['n'];
 
-/* สถานะ: ปิดแล้ว / In progress / ปฏิเสธ */
+/* สถานะ: ปิดแล้ว / อยู่ระหว่างดำเนินการ / ปฏิเสธ */
 $rows = $db->query("SELECT status, COUNT(*) AS n FROM cases GROUP BY status")->fetchAll();
 $byStatus = [];
 foreach ($rows as $r) $byStatus[$r['status']] = (int)$r['n'];
@@ -40,7 +40,7 @@ $chRows = $db->query(
 )->fetchAll();
 $channels = array_map(fn($r) => ['name' => $r['ch'], 'count' => (int)$r['n']], $chRows);
 
-/* subjectที่รับเข้าในปีปัจจุบัน (พ.ศ.) */
+/* เรื่องที่รับเข้าในปีปัจจุบัน (พ.ศ.) */
 $thisYear   = date('Y') + 543;
 $yearPrefix = 'CMP-' . $thisYear . '-%';
 $stmt = $db->prepare("SELECT COUNT(*) FROM cases WHERE id LIKE ?");

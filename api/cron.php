@@ -107,7 +107,7 @@ function emailTemplate(string $title, string $body, string $caseId): string {
 <body style="font-family:sans-serif;color:#222;background:#f8f8f8;padding:24px">
   <div style="max-width:520px;margin:0 auto;background:#fff;border-radius:10px;padding:28px;box-shadow:0 2px 8px rgba(0,0,0,.1)">
     <div style="background:#6b1d2a;color:#fff;border-radius:8px;padding:16px 20px;margin-bottom:20px">
-      <b>Complaint Submission System–ร้องทุกข์ Vocational Education Commission</b>
+      <b>ระบบรับเรื่องร้องเรียน–ร้องทุกข์ สอศ.</b>
     </div>
     <h2 style="margin:0 0 12px;font-size:17px;color:#6b1d2a">{$title}</h2>
     <p style="margin:0 0 16px;line-height:1.7;color:#444">{$body}</p>
@@ -118,7 +118,7 @@ HTML;
 }
 
 /* ════════════════════════════════════════════════════════
-   ดึงsubjectที่ยัง active ทั้งหมด
+   ดึงเรื่องที่ยัง active ทั้งหมด
 ════════════════════════════════════════════════════════ */
 $active_statuses = "('received','screening','case','assigned','investigating','reporting')";
 
@@ -233,7 +233,7 @@ foreach ($cases as $c) {
         foreach ($escs as $type) {
             $roles = $escalateRoles[$type];
             $label = ['escalate_7'=>'7','escalate_15'=>'15','escalate_30'=>'30'][$type];
-            // ผอ.กลุ่ม (3 บทบาท): แจ้งเฉพาะ ผอ.กลุ่มของกลุ่มที่รับผิดชอบsubject — ถ้าไม่ทราบกลุ่มจึงแจ้งทุกคน
+            // ผอ.กลุ่ม (3 บทบาท): แจ้งเฉพาะ ผอ.กลุ่มของกลุ่มที่รับผิดชอบเรื่อง — ถ้าไม่ทราบกลุ่มจึงแจ้งทุกคน
             $onlyId = null;
             if ($type === 'escalate_7' && !empty($c['group_leader_id'])) {
                 foreach ($roles as $r0) foreach (($usersByRole[$r0] ?? []) as $b0) if ((int)$b0['id'] === (int)$c['group_leader_id']) $onlyId = (int)$b0['id'];
@@ -260,7 +260,7 @@ try {
     if ($snap) logLine(sprintf('  [disk] used=%.1f GB / %.1f GB', $snap['used'] / 1073741824, $snap['total'] / 1073741824));
 } catch (Throwable $e) { logLine('  [disk] ' . $e->getMessage()); }
 
-logLine(sprintf('[%s] cron finish', date('Y-m-d H:i:s')));
+logLine(sprintf('[%s] cron เสร็จสิ้น', date('Y-m-d H:i:s')));
 
 if (!$isCli) {
     echo implode("\n", $log) . "\n";
