@@ -4,7 +4,7 @@
 
 const TASK_NAMES = ['รับsubject','ตรวจสอบเอกสาร','ทำหนังสือ/จัดทำสำนวน','เสนอผู้บังคับบัญชา','ออกคำสั่ง/แจ้งผล'];
 
-const TASK_STATUS_LABEL = { pending:'รอดำเนินการ', in_progress:'กำลังดำเนินการ', done:'เสร็จสิ้น' };
+const TASK_STATUS_LABEL = { pending:'รอดำเนินการ', in_progress:'กำลังดำเนินการ', done:'finish' };
 const TASK_STATUS_COLOR = { pending:'var(--ink-3)', in_progress:'var(--accent)', done:'var(--ok)' };
 
 const MODAL_OVER = { position:'fixed',inset:0,background:'rgba(20,10,12,.6)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:300,padding:24 };
@@ -128,12 +128,12 @@ function CompleteTaskModal({ task, officers, onDone, onClose }) {
     <div style={MODAL_OVER}>
       <div style={{...MODAL_BOX, maxWidth:460}} onClick={e=>e.stopPropagation()}>
         <div style={{padding:'18px 22px',borderBottom:'1px solid var(--line)',display:'flex',alignItems:'center',justifyContent:'space-between',flexShrink:0}}>
-          <h3 style={{margin:0,fontSize:16}}>เสร็จสิ้นงานที่ {task.task_no}</h3>
+          <h3 style={{margin:0,fontSize:16}}>finishงานที่ {task.task_no}</h3>
           <button className="icon-btn" onClick={onClose}><Icon name="x"/></button>
         </div>
         <div style={{padding:'18px 22px',display:'flex',flexDirection:'column',gap:14}}>
           <div style={{background:'rgba(0,140,60,.08)',border:'1px solid rgba(0,140,60,.25)',borderRadius:8,padding:'10px 14px',fontSize:13}}>
-            ยืนยันว่างาน <b>{task.task_name}</b> เสร็จสิ้นแล้ว
+            ยืนยันว่างาน <b>{task.task_name}</b> finishแล้ว
             {!isLastTask && ' และเสนอผู้รับผิดชอบงานถัดไปเพื่อรอการอนุมัติ'}
           </div>
           {err && <div className="notice notice-err"><Icon name="alert"/><div>{err}</div></div>}
@@ -157,7 +157,7 @@ function CompleteTaskModal({ task, officers, onDone, onClose }) {
           <div className="btn-row">
             <button className="btn btn-ghost" onClick={onClose}>ยกเลิก</button>
             <button className="btn btn-primary" disabled={busy||(!isLastTask&&!propOfficer)} onClick={submit}>
-              {busy ? <LoadingSpinner/> : isLastTask ? 'ยืนยันเสร็จสิ้น' : 'เสนอมอบหมายงานถัดไป →'}
+              {busy ? <LoadingSpinner/> : isLastTask ? 'ยืนยันfinish' : 'เสนอมอบหมายงานถัดไป →'}
             </button>
           </div>
         </div>
@@ -192,7 +192,7 @@ function ReviewProposalModal({ proposal, officers, onDone, onClose }) {
         </div>
         <div style={{padding:'18px 22px',display:'flex',flexDirection:'column',gap:14}}>
           <div style={{fontSize:13,display:'grid',gap:4,background:'var(--bg-2,rgba(0,0,0,.04))',padding:'12px 14px',borderRadius:8}}>
-            <div>งานที่ <b>{proposal.from_task_no}</b> เสร็จสิ้นแล้ว</div>
+            <div>งานที่ <b>{proposal.from_task_no}</b> finishแล้ว</div>
             <div>เสนอมอบหมายงานที่ <b>{proposal.to_task_no} ({TASK_NAMES[proposal.to_task_no-1]})</b> ให้:</div>
             <div style={{fontWeight:600,fontSize:14,color:'var(--accent)'}}>{proposal.proposed_name}</div>
             {proposal.propose_note && <div className="muted" style={{fontSize:12,marginTop:4}}>หมายเหตุ: {proposal.propose_note}</div>}
