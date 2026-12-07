@@ -22,7 +22,7 @@ function PubHeader({ go, active, theme, setTheme }) {
         <div className="pub-logo" style={{cursor:"pointer"}} onClick={()=>go("home")}>
           <img src="assets/ovec-logo.svg" alt="ตราOffice of the Vocational Education Commission" />
           <div>
-            <div className="t1">ระบบบริหารงานนิติการ</div>
+            <div className="t1">Legal Affairs Management System</div>
             <div className="t2">Office of the Vocational Education Commission · Legal Affairs Group</div>
           </div>
         </div>
