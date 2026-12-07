@@ -146,7 +146,7 @@ $db->prepare("UPDATE case_events SET " . implode(', ', $sets) . " WHERE id = ?")
 if (in_array($event['step_key'], ['order','ga_order'], true) && array_key_exists('ev_status', $body)) {
     $newSt = $body['ev_status'];
     if ($newSt === 'done') {
-        // ออกคำสั่งเสร็จ → ดำเนินการเสร็จสิ้น
+        // ออกคำสั่งเสร็จ → ดำเนินการfinish
         $db->prepare("UPDATE cases SET status='closed' WHERE id=?")->execute([$event['case_id']]);
         audit('case_closed', $event['case_id'], 'ออกคำสั่ง — Close subject');
         // ส่งsubjectto ให้หัวหน้าธุรการพิจารณา (เก็บsubject / ดำเนินการใหม่)
@@ -157,7 +157,7 @@ if (in_array($event['step_key'], ['order','ga_order'], true) && array_key_exists
             foreach (hs_user_ids($db) as $hsId) {
                 $db->prepare("INSERT INTO notifications (user_id, case_id, notif_type, title, body) VALUES (?,?,?,?,?)")
                    ->execute([(int)$hsId, $event['case_id'], 'order_done',
-                       "📥 ออกคำสั่งเสร็จสิ้น: {$subj}",
+                       "📥 ออกคำสั่งfinish: {$subj}",
                        "สำนวน {$event['case_id']} ออกคำสั่งเรียบร้อยแล้ว โปรดพิจารณาเก็บsubjectหรือดำเนินการเป็นsubjectใหม่"]);
             }
         } catch (Throwable) {}

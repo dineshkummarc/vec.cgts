@@ -260,7 +260,7 @@ try {
     if ($snap) logLine(sprintf('  [disk] used=%.1f GB / %.1f GB', $snap['used'] / 1073741824, $snap['total'] / 1073741824));
 } catch (Throwable $e) { logLine('  [disk] ' . $e->getMessage()); }
 
-logLine(sprintf('[%s] cron เสร็จสิ้น', date('Y-m-d H:i:s')));
+logLine(sprintf('[%s] cron finish', date('Y-m-d H:i:s')));
 
 if (!$isCli) {
     echo implode("\n", $log) . "\n";

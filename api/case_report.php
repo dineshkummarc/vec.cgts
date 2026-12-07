@@ -301,7 +301,7 @@ if ($action === 'boss_external' || $action === 'boss_return') {
 
 /* ── หัวหน้าธุรการ: subjectที่ ผอ.สำนักสั่งส่งหน่วยงานภายนอก ──
       hs_dispatch → นำเอกสารส่งออกจากสำนักแล้ว (รอลงนาม)
-      hs_signed   → บันทึกการลงนาม { sign_name, sign_position, sign_date } → เสร็จสิ้น
+      hs_signed   → บันทึกการลงนาม { sign_name, sign_position, sign_date } → finish
       hs_returned → ถูกตีกลับให้แก้ไข → ส่งนิติกร (ค่าเริ่มต้นคนเดิม) แก้ไขโดยตรง { note, lawyer_id?, file_ids? } */
 if (in_array($action, ['hs_dispatch', 'hs_signed', 'hs_returned'], true)) {
     if (!in_array($auth['role'], ['head_secretary', 'admin'], true)) err('เฉพาะหัวหน้าธุรการ', 403);
@@ -338,13 +338,13 @@ if (in_array($action, ['hs_dispatch', 'hs_signed', 'hs_returned'], true)) {
         $db->prepare("UPDATE case_events SET ev_status='done', completed_at=NOW(), started_at=COALESCE(started_at,NOW()),
                       detail=?, actor=?, moment=? WHERE case_id=? AND step_key=?")
            ->execute(["{$signTxt}\nส่งถึง: " . ($case['ext_agency'] ?? '-') . ($note !== '' ? "\n{$note}" : '') . $att, $actorName, $moment, $caseId, $kOrder]);
-        addEvent($db, $caseId, 'บันทึกการลงนาม — เสร็จสิ้น', $actorName, $moment, $signTxt . ($note !== '' ? "\n{$note}" : '') . $att, 'checkCircle');
-        // subjectเสร็จสิ้นสมบูรณ์ (ไม่ต้องเก็บsubjectซ้ำ)
-        addEvent($db, $caseId, 'เก็บsubjectเสร็จสิ้น', $actorName, $moment, 'เสร็จสิ้น — ' . $signTxt, 'checkCircle');
-        $info = "สำนวน {$caseId} {$signTxt} — เสร็จสิ้นการดำเนินการ";
-        notify_role($db, 'dir_admin', $caseId, 'order_done', "✅ ลงนามแล้ว — เสร็จสิ้น: {$subjShort}", $info);
-        notify_user($db, groupLeaderUserId($db, $case['assigned_group'] ?? null), $caseId, 'order_done', "✅ ลงนามแล้ว — เสร็จสิ้น: {$subjShort}", $info);
-        if (!empty($case['lawyer_id'])) notify_officer($db, $case['lawyer_id'], $caseId, 'order_done', "✅ ลงนามแล้ว — เสร็จสิ้น: {$subjShort}", $info);
+        addEvent($db, $caseId, 'บันทึกการลงนาม — finish', $actorName, $moment, $signTxt . ($note !== '' ? "\n{$note}" : '') . $att, 'checkCircle');
+        // subjectfinishสมบูรณ์ (ไม่ต้องเก็บsubjectซ้ำ)
+        addEvent($db, $caseId, 'เก็บsubjectfinish', $actorName, $moment, 'finish — ' . $signTxt, 'checkCircle');
+        $info = "สำนวน {$caseId} {$signTxt} — finishการดำเนินการ";
+        notify_role($db, 'dir_admin', $caseId, 'order_done', "✅ ลงนามแล้ว — finish: {$subjShort}", $info);
+        notify_user($db, groupLeaderUserId($db, $case['assigned_group'] ?? null), $caseId, 'order_done', "✅ ลงนามแล้ว — finish: {$subjShort}", $info);
+        if (!empty($case['lawyer_id'])) notify_officer($db, $case['lawyer_id'], $caseId, 'order_done', "✅ ลงนามแล้ว — finish: {$subjShort}", $info);
         audit('case_closed', $caseId, $signTxt);
         json_out(['ok' => true]);
     }
@@ -386,7 +386,7 @@ if ($action === 'co_split') {
     json_out(['ok' => true, 'created' => $made, 'ids' => $ids]);
 }
 
-/* ── ผอ.กลุ่ม ส่งรายงานผลกลับให้ธุรการ (เสร็จสิ้นขั้นตรวจข้อเท็จจริง) ── */
+/* ── ผอ.กลุ่ม ส่งรายงานผลกลับให้ธุรการ (finishขั้นตรวจข้อเท็จจริง) ── */
 if ($action === 'forward_up') {
     if (is_dir_legal($auth['role']) && !can_lead_case($db, $auth, $case)) err('เฉพาะผู้อำนวยการกลุ่มที่รับผิดชอบsubjectนี้ (กลุ่มร่วมดำเนินการ ให้รายงานจากsubjectย่อยของกลุ่มตน)', 403);
     $note = trim($body['note'] ?? '');
@@ -431,7 +431,7 @@ if ($action === 'forward_up') {
         json_out(['ok' => true, 'direct' => true]);
     }
     addEvent($db, $caseId, 'ผอ.กลุ่มส่งรายงานให้ธุรการ', $actorName, $moment, $note, 'flag');
-    // เสร็จสิ้น SLA ขั้น "ตรวจข้อเท็จจริง"
+    // finish SLA ขั้น "ตรวจข้อเท็จจริง"
     try { completeSlaStep($db, $caseId, 'investigate'); } catch (Throwable) {}
     // แจ้งธุรการเจ้าของsubject (clerk = user ที่ผูกกับ assignee_id)
     if (!empty($case['assignee_id'])) {
@@ -486,7 +486,7 @@ if ($action === 'clerk_report_send') {
     if ($fileCount > 0) $detail .= "\n📎 แนบไฟล์ในคลังสำนวน {$fileCount} ไฟล์";
     addEvent($db, $caseId, 'รายงานการดำเนินงาน', $actorName, $moment, $detail, 'checkCircle');
     if ($hasReportCol) $db->prepare("UPDATE cases SET report_sent_at = NOW() WHERE id = ?")->execute([$caseId]);
-    // เสร็จสิ้นขั้นดำเนินการ แล้วเริ่มขั้นเสนอผู้บังคับบัญชา (ให้ ผอ.สำนัก พิจารณาสั่งการ)
+    // finishขั้นดำเนินการ แล้วเริ่มขั้นเสนอผู้บังคับบัญชา (ให้ ผอ.สำนัก พิจารณาสั่งการ)
     try { completeSlaStep($db, $caseId, 'ga_assign'); } catch (Throwable) {}
     try { completeSlaStep($db, $caseId, 'ga_execute'); } catch (Throwable) {}
     try { startSlaStep($db, $caseId, 'ga_propose_boss'); } catch (Throwable) {}
@@ -497,10 +497,10 @@ if ($action === 'clerk_report_send') {
     json_out(['ok' => true]);
 }
 
-/* ── หัวหน้าธุรการ: เก็บsubject — เสร็จสิ้นการดำเนินงาน ── */
+/* ── หัวหน้าธุรการ: เก็บsubject — finishการดำเนินงาน ── */
 if ($action === 'hs_archive') {
-    $note = trim($body['note'] ?? '') ?: 'เก็บsubject เสร็จสิ้นการดำเนินงาน';
-    addEvent($db, $caseId, 'เก็บsubjectเสร็จสิ้น', $actorName, $moment, $note, 'checkCircle');
+    $note = trim($body['note'] ?? '') ?: 'เก็บsubject finishการดำเนินงาน';
+    addEvent($db, $caseId, 'เก็บsubjectfinish', $actorName, $moment, $note, 'checkCircle');
     audit('hs_archive', $caseId, $note);
     json_out(['ok' => true]);
 }

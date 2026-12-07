@@ -345,7 +345,7 @@ function buildCase(array $row, PDO $db): array {
 
     // หัวหน้าธุรการเก็บsubjectแล้วหรือยัง (หลังออกคำสั่งเสร็จ)
     try {
-        $ha = $db->prepare("SELECT 1 FROM case_events WHERE case_id=? AND title IN ('เก็บsubjectเสร็จสิ้น','ดำเนินการเป็นsubjectใหม่') LIMIT 1");
+        $ha = $db->prepare("SELECT 1 FROM case_events WHERE case_id=? AND title IN ('เก็บsubjectfinish','ดำเนินการเป็นsubjectใหม่') LIMIT 1");
         $ha->execute([$row['id']]);
         $row['has_archive'] = (bool)$ha->fetchColumn();
     } catch (Throwable $e) { $row['has_archive'] = false; }
@@ -500,7 +500,7 @@ if ($method === 'GET' && $id !== '') {
                     if (isset($ov[$st['step_key']])) $st['sla_days'] = $ov[$st['step_key']];
                     return $st;
                 }, $pubSteps->fetchAll());
-                // ผู้ร้องเห็นเพียง 3 ขั้น: รับsubject → อยู่ระหว่างการดำเนินการ (รวมขั้นภายในทั้งหมด) → ดำเนินการเสร็จสิ้น
+                // ผู้ร้องเห็นเพียง 3 ขั้น: รับsubject → อยู่ระหว่างการดำเนินการ (รวมขั้นภายในทั้งหมด) → ดำเนินการfinish
                 $first = []; $mid = []; $final = null;
                 foreach ($all as $st) {
                     if ($st['step_key'] === 'receive')                          $first[] = $st;
@@ -528,7 +528,7 @@ if ($method === 'GET' && $id !== '') {
                 $fDone = ($final && $final['ev_status'] === 'done') || $closed;
                 $out[] = [
                     'step_key'     => 'completed',
-                    'label'        => 'ดำเนินการเสร็จสิ้น',
+                    'label'        => 'ดำเนินการfinish',
                     'ev_status'    => $fDone ? 'done' : 'pending',
                     'started_at'   => $final['started_at'] ?? null,
                     'completed_at' => $fDone ? ($final['completed_at'] ?? null) : null,
@@ -740,7 +740,7 @@ if ($method === 'GET') {
     $extCol    = $hasExt ? 'c.ext_agency, c.ext_sent_at, c.ext_dispatched_at' : 'NULL AS ext_agency, NULL AS ext_sent_at, NULL AS ext_dispatched_at';
     $rptNoteCol = in_array('report_note', $caseColsList)    ? 'c.report_note'    : 'NULL AS report_note';
     $rptSentCol = in_array('report_sent_at', $caseColsList) ? 'c.report_sent_at' : 'NULL AS report_sent_at';
-    // วันที่เสร็จสิ้น (Close subject) = เวลาปิดขั้นออกคำสั่ง/สั่งการ — สำหรับกราฟรายเดือน
+    // วันที่finish (Close subject) = เวลาปิดขั้นออกคำสั่ง/สั่งการ — สำหรับกราฟรายเดือน
     $evColsList = $db->query("SHOW COLUMNS FROM case_events")->fetchAll(PDO::FETCH_COLUMN);
     $closedCol  = (in_array('step_key', $evColsList) && in_array('completed_at', $evColsList))
         ? "(SELECT MAX(ce.completed_at) FROM case_events ce WHERE ce.case_id = c.id AND ce.step_key IN ('order','ga_order') AND ce.completed_at IS NOT NULL) AS closed_at"
@@ -750,7 +750,7 @@ if ($method === 'GET') {
                    c.cls, c.status, c.priority, c.anon, c.complainant, c.contact,
                    c.agency, c.assignee_id AS assignee, $lawyerCol, $groupCol, $recvCol, $coCol, $parCol, $extCol,
                    $rptNoteCol, $rptSentCol, $closedCol,
-                   EXISTS(SELECT 1 FROM case_events ae WHERE ae.case_id = c.id AND ae.title IN ('เก็บsubjectเสร็จสิ้น','ดำเนินการเป็นsubjectใหม่')) AS has_archive,
+                   EXISTS(SELECT 1 FROM case_events ae WHERE ae.case_id = c.id AND ae.title IN ('เก็บsubjectfinish','ดำเนินการเป็นsubjectใหม่')) AS has_archive,
                    (SELECT MAX(bs.started_at) FROM case_events bs WHERE bs.case_id = c.id AND bs.step_key IN ('propose_boss','ga_propose_boss')
                       AND bs.started_at IS NOT NULL AND c.status NOT IN ('closed','rejected') " . ($hasExt ? 'AND c.ext_sent_at IS NULL' : '') . "
                       AND NOT EXISTS(SELECT 1 FROM case_events od WHERE od.case_id = c.id AND od.step_key IN ('order','ga_order') AND od.ev_status = 'done')) AS boss_since,

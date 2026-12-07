@@ -66,7 +66,7 @@ function sign_prior_stamps(PDO $db, int $fileId): array {
 
 /**
  * บันทึกว่าผู้ลงนามในขั้น $step ลงนามแล้ว (ฉบับใหม่ = $newFileId) แล้วส่งto คนถัดไป
- * ครบทุกคน → คำขอเสร็จสิ้น แจ้งผู้ขอ
+ * ครบทุกคน → คำขอfinish แจ้งผู้ขอ
  */
 function sign_request_advance(PDO $db, array $step, int $newFileId, string $signerName): void {
     $db->prepare("UPDATE sign_request_steps SET status = 'signed', signed_file_id = ?, acted_at = NOW() WHERE id = ?")

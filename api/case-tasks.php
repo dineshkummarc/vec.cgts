@@ -106,7 +106,7 @@ if ($method === 'POST' && $action === 'complete' && $id > 0) {
        ->execute([$auth['id'], $id]);
 
     if ((int)$t['task_no'] >= 5) {
-        audit('complete_task', $t['case_id'], "ทำงานที่ {$t['task_no']} เสร็จสิ้น (งานสุดท้าย)");
+        audit('complete_task', $t['case_id'], "ทำงานที่ {$t['task_no']} finish (งานสุดท้าย)");
         json_out(loadTasks($t['case_id'], $db));
     }
 
