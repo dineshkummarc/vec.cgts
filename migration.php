@@ -333,7 +333,7 @@ $allDone = $status['todo'] && $status['enum'] && $status['users'] >= 4 && $statu
     </div>
     <div>
       <h1>Migration 2026-06-19</h1>
-      <p>ระบบรับเรื่องร้องเรียน–ร้องทุกข์ · สำนักงานคณะกรรมการการอาชีวศึกษา</p>
+      <p>ระบบรับเรื่องร้องเรียน–ร้องทุกข์ · Office of the Vocational Education Commission</p>
     </div>
   </div>
 
