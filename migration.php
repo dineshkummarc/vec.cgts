@@ -398,7 +398,7 @@ $allDone = $status['todo'] && $status['enum'] && $status['users'] >= 4 && $statu
             รองเลขาธิการ: <b>นายวิทวัส ปัญจมะวัต</b> (<code>withawat</code>),
               <b>นายสง่า แต่เชื้อสาย</b> (<code>sanga</code>),
               <b>นายณรงค์ชัย เจริญรุจิทรัพย์</b> (<code>narongchai</code>)<br>
-            <span style="font-size:12px;color:var(--warn)">passwordเริ่มต้น: <code>password</code> — กรุณาเปลี่ยนหลังเข้าสู่ระบบ</span>
+            <span style="font-size:12px;color:var(--warn)">passwordเริ่มต้น: <code>password</code> — กรุณาเปลี่ยนหลังLog in</span>
           </div>
           <span class="step-badge <?= $status['users'] >= 4 ? 'badge-done' : 'badge-pending' ?>">
             <?= $status['users'] >= 4 ? "✓ มีผู้ใช้ {$status['users']} บัญชีแล้ว" : "⏳ พบ {$status['users']} บัญชี (ต้องการ 4)" ?>
@@ -501,7 +501,7 @@ $allDone = $status['todo'] && $status['enum'] && $status['users'] >= 4 && $statu
         <div>ฐานข้อมูลเป็นเวอร์ชันล่าสุดแล้ว ไม่จำเป็นต้องรันซ้ำ</div>
       </div>
       <div class="btn-row">
-        <a href="index.php" class="btn btn-primary ml-auto">เข้าสู่ระบบ →</a>
+        <a href="index.php" class="btn btn-primary ml-auto">Log in →</a>
       </div>
     <?php else: ?>
       <div class="notice notice-warn">
@@ -559,12 +559,12 @@ async function runMigration() {
     } else {
       logBox.innerHTML += '<div class="l-err" style="margin-top:8px">❌ เกิดข้อผิดพลาด — ตรวจสอบข้อความข้างบน</div>';
       btn.disabled = false;
-      txt.textContent = '🔄 ลองใหม่';
+      txt.textContent = '🔄 'Try again';
     }
   } catch (e) {
     logBox.innerHTML += `<div class="l-err">✗ ${esc(e.message)}</div>`;
     btn.disabled = false;
-    txt.textContent = '🔄 ลองใหม่';
+    txt.textContent = '🔄 'Try again';
   }
 }
 
