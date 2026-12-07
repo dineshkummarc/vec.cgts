@@ -340,16 +340,16 @@ function DsigPersonalCard() {
   return (
     <div style={{display:'flex',flexDirection:'column',gap:10}}>
       <div className="vcenter between" style={{gap:8,flexWrap:'wrap'}}>
-        <b className="sm">ใบรับรองดิจิทัลของฉัน (PAdES)</b>
+        <b className="sm">My Digital Certificate (PAdES)</b>
         {st && !mode && <div className="vcenter" style={{gap:6}}>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={()=>setMode('upload')}>{st.personal ? 'เปลี่ยนใบรับรอง' : 'เพิ่มใบรับรอง (.p12/.pfx)'}</button>
-          {!st.personal && <button type="button" className="btn btn-ghost btn-sm" onClick={()=>setMode('test')}>สร้างใบรับรองทดสอบ</button>}
-          {st.personal && <button type="button" className="btn btn-ghost btn-sm" onClick={()=>setMode('delete')}>ลบ</button>}
+          <button type="button" className="btn btn-ghost btn-sm" onClick={()=>setMode('upload')}>{st.personal ? 'Change certificate' : 'Add certificate (.p12/.pfx)'}</button>
+          {!st.personal && <button type="button" className="btn btn-ghost btn-sm" onClick={()=>setMode('test')}>Create a test certificate</button>}
+          {st.personal && <button type="button" className="btn btn-ghost btn-sm" onClick={()=>setMode('delete')}>delete</button>}
         </div>}
       </div>
-      <div className="tiny muted">ใช้ลงลายมือชื่อดิจิทัลในไฟล์ PDF (ตรวจได้ใน Adobe Acrobat Reader) — ไฟล์ใบรับรองเก็บแบบเข้ารหัส ไม่เก็บpasswordของไฟล์ ท่านต้องกรอกทุกครั้งที่ลงนาม</div>
+      <div className="tiny muted">Used for applying digital signatures to PDF files (verifiable in Adobe Acrobat Reader). The certificate file is stored in an encrypted format; it does not save the file password, so you will need to enter it each time you sign.</div>
       {err && <div className="notice notice-err"><Icon name="alert"/><div>{err}</div></div>}
-      {!st ? <Skel h={50}/> : st.personal ? <DsigCertSummary info={st.personal}/> : !mode && <div className="sm muted">ยังไม่มีใบรับรอง</div>}
+      {!st ? <Skel h={50}/> : st.personal ? <DsigCertSummary info={st.personal}/> : !mode && <div className="sm muted">No certificate yet</div>}
       {mode && (
         <div style={{border:'1px dashed var(--line)',borderRadius:10,padding:12,display:'flex',flexDirection:'column',gap:8}}>
           {mode === 'upload' && <>
