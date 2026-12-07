@@ -36,7 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'migra
 
     try {
         $pdo = getDB();
-        $log[] = ['ok' => true, 'msg' => 'เชื่อมต่อฐานข้อมูล ' . DB_NAME . ' สำเร็จ'];
+        $log[] = ['ok' => true, 'msg' => 'เชื่อมto ฐานข้อมูล ' . DB_NAME . ' สำเร็จ'];
 
         /* ---- ขั้นตอนที่ 1: ตาราง todo_items ---- */
         $pdo->exec("
