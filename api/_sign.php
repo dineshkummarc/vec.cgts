@@ -17,7 +17,7 @@ function sign_phase2_ready(PDO $db): bool {
     return $ok;
 }
 
-/** นิติกร/เจ้าหน้าที่ (officer, secretary) เข้าถึงได้เฉพาะเรื่องที่ตนเป็นผู้รับผิดชอบหรือนิติกร — บทบาทอื่นเห็นทุกเรื่อง */
+/** นิติกร/เจ้าหน้าที่ (officer, secretary) เข้าถึงได้เฉพาะsubjectที่ตนเป็นผู้รับผิดชอบหรือนิติกร — บทบาทอื่นเห็นทุกsubject */
 function sign_can_access_case(PDO $db, array $auth, string $caseId): bool {
     if (!in_array($auth['role'] ?? '', ['officer', 'secretary'], true)) return true;
     $o = $db->prepare("SELECT officer_id FROM users WHERE id = ?");
@@ -31,7 +31,7 @@ function sign_can_access_case(PDO $db, array $auth, string $caseId): bool {
     return in_array($mine, $ids, true);
 }
 
-/** เพิ่มเหตุการณ์ในไทม์ไลน์ของเรื่อง (ไม่ให้ความผิดพลาดตรงนี้ทำให้งานหลักล้ม) */
+/** เพิ่มเหตุการณ์ในไทม์ไลน์ของsubject (ไม่ให้ความผิดพลาดตรงนี้ทำให้งานหลักล้ม) */
 function sign_timeline(PDO $db, string $caseId, string $title, string $actor, string $detail, string $icon = 'stamp'): void {
     $thM = ['','ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'][(int)date('n')];
     try {

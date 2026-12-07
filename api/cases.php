@@ -76,7 +76,7 @@ function buildCase(array $row, PDO $db): array {
     } catch (Throwable) { $row['circular_id'] = null; }
 
     // กลุ่มที่ผู้บริหารมอบหมาย — ใช้ assigned_group ถ้ามี
-    // ถ้ายังว่าง (เรื่องเก่า / ยังไม่ได้ migrate) → ดึงจาก proposal ที่อนุมัติล่าสุด
+    // ถ้ายังว่าง (subjectเก่า / ยังไม่ได้ migrate) → ดึงจาก proposal ที่อนุมัติล่าสุด
     $assignedGroup = $row['assigned_group'] ?? null;
     if (!$assignedGroup) {
         try {
@@ -105,11 +105,11 @@ function buildCase(array $row, PDO $db): array {
     $row['assigned_group'] = $assignedGroup;
     $row['co_groups'] = cgtsCoGroups($row['co_groups'] ?? null);
 
-    // สายงานของเรื่อง (legal = นิติการปกติ / general = กลุ่มบริหารทั่วไป — หัวหน้ากลุ่มเป็นหัวหน้าธุรการ)
+    // สายงานของsubject (legal = นิติการปกติ / general = กลุ่มบริหารทั่วไป — หัวหน้ากลุ่มเป็นหัวหน้าธุรการ)
     $workTrack = caseWorkTrack($db, $assignedGroup);
     $row['work_track'] = $workTrack;
 
-    // sla_steps เฉพาะสายของเรื่อง (common + track ของเรื่อง); ถ้ายังไม่มีคอลัมน์ track → ทั้งหมด
+    // sla_steps เฉพาะสายของsubject (common + track ของsubject); ถ้ายังไม่มีคอลัมน์ track → ทั้งหมด
     try {
         $slaCols = $db->query("SHOW COLUMNS FROM sla_steps")->fetchAll(PDO::FETCH_COLUMN);
         if (in_array('track', $slaCols)) {
@@ -122,7 +122,7 @@ function buildCase(array $row, PDO $db): array {
     } catch (Throwable $e) {
         $allSteps = $db->query("SELECT * FROM sla_steps WHERE active = 1 ORDER BY sort_order")->fetchAll();
     }
-    // SLA เฉพาะเรื่อง (ถ้าปรับไว้) ทับค่าเริ่มต้นของระบบ
+    // SLA เฉพาะsubject (ถ้าปรับไว้) ทับค่าเริ่มต้นของระบบ
     $slaOverride = case_sla_overrides($db, $row['id']);
     $row['sla_override'] = $slaOverride ?: null;
     foreach ($allSteps as &$s) {
@@ -225,7 +225,7 @@ function buildCase(array $row, PDO $db): array {
     }
     $row['steps'] = $steps;
 
-    // ชื่อผู้ดำรงตำแหน่งของเรื่องนี้ — แสดงto ท้ายชื่อขั้นตอนในไทม์ไลน์ (เช่น "เสนอ ผอ.กลุ่ม · นายวรวุฒิ")
+    // ชื่อผู้ดำรงตำแหน่งของsubjectนี้ — แสดงto ท้ายชื่อขั้นตอนในไทม์ไลน์ (เช่น "เสนอ ผอ.กลุ่ม · นายวรวุฒิ")
     $row['position_people'] = (function () use ($db, $row) {
         $pp = [];
         $one = function (string $sql, array $p = []) use ($db) {
@@ -343,14 +343,14 @@ function buildCase(array $row, PDO $db): array {
         } catch (Throwable) {}
     }
 
-    // หัวหน้าธุรการเก็บเรื่องแล้วหรือยัง (หลังออกคำสั่งเสร็จ)
+    // หัวหน้าธุรการเก็บsubjectแล้วหรือยัง (หลังออกคำสั่งเสร็จ)
     try {
-        $ha = $db->prepare("SELECT 1 FROM case_events WHERE case_id=? AND title IN ('เก็บเรื่องเสร็จสิ้น','ดำเนินการเป็นเรื่องใหม่') LIMIT 1");
+        $ha = $db->prepare("SELECT 1 FROM case_events WHERE case_id=? AND title IN ('เก็บsubjectเสร็จสิ้น','ดำเนินการเป็นsubjectใหม่') LIMIT 1");
         $ha->execute([$row['id']]);
         $row['has_archive'] = (bool)$ha->fetchColumn();
     } catch (Throwable $e) { $row['has_archive'] = false; }
 
-    // เรื่องสืบเนื่อง — ดึงชื่อเรื่องเดิม
+    // subjectสืบเนื่อง — ดึงชื่อsubjectเดิม
     if (!empty($row['origin_case_id'])) {
         try {
             $os = $db->prepare("SELECT subject FROM cases WHERE id = ?");
@@ -359,7 +359,7 @@ function buildCase(array $row, PDO $db): array {
         } catch (Throwable $e) { $row['origin_subject'] = null; }
     }
 
-    // เรื่องย่อยของกลุ่มร่วมดำเนินการ ↔ เรื่องหลัก
+    // subjectย่อยของกลุ่มร่วมดำเนินการ ↔ subjectหลัก
     $row['children'] = [];
     if (array_key_exists('parent_case_id', $row)) {
         try {
@@ -396,7 +396,7 @@ function buildCase(array $row, PDO $db): array {
 }
 
 function calcSla(?string $dueDate, int $totalDays, DateTime $today, string $status): string {
-    // เรื่องที่ปิดแล้วหรือปฏิเสธ ให้ใช้ g เสมอ
+    // subjectที่ปิดแล้วหรือปฏิเสธ ให้ใช้ g เสมอ
     if (in_array($status, ['closed', 'rejected'])) return 'g';
     if (!$dueDate) return 'g';
     $due       = new DateTime($dueDate);
@@ -500,7 +500,7 @@ if ($method === 'GET' && $id !== '') {
                     if (isset($ov[$st['step_key']])) $st['sla_days'] = $ov[$st['step_key']];
                     return $st;
                 }, $pubSteps->fetchAll());
-                // ผู้ร้องเห็นเพียง 3 ขั้น: รับเรื่อง → อยู่ระหว่างการดำเนินการ (รวมขั้นภายในทั้งหมด) → ดำเนินการเสร็จสิ้น
+                // ผู้ร้องเห็นเพียง 3 ขั้น: รับsubject → อยู่ระหว่างการดำเนินการ (รวมขั้นภายในทั้งหมด) → ดำเนินการเสร็จสิ้น
                 $first = []; $mid = []; $final = null;
                 foreach ($all as $st) {
                     if ($st['step_key'] === 'receive')                          $first[] = $st;
@@ -565,9 +565,9 @@ if ($method === 'GET') {
     $isHistory = ($_GET['scope'] ?? '') === 'history';
 
     if ($isHistory) {
-        /* ── เรื่องที่เคยผ่านมือผู้ใช้ (ทุกบทบาท) — รวมเรื่องที่ถูกตีกลับ/ยกเลิก/โอนให้ผู้อื่นแล้ว ──
+        /* ── subjectที่เคยผ่านมือผู้ใช้ (ทุกบทบาท) — รวมsubjectที่ถูกตีกลับ/ยกเลิก/โอนให้ผู้อื่นแล้ว ──
            แหล่งข้อมูล: การแจ้งเตือนที่ส่งถึง (ไม่ถูกลบ) · ผู้ลงทะเบียน · ผู้เสนอ/ผู้พิจารณา · ผู้ถูกเสนอชื่อ
-           งานย่อยที่ได้รับ · การดำเนินการบนเรื่อง (audit_log ไม่รวมการเปิดดู) · ผู้รับผิดชอบปัจจุบัน */
+           งานย่อยที่ได้รับ · การดำเนินการบนsubject (audit_log ไม่รวมการเปิดดู) · ผู้รับผิดชอบปัจจุบัน */
         $uid = (int)$auth['id'];
         $oid = $myOfficerId ? (string)$myOfficerId : '';
         $src = [
@@ -602,15 +602,15 @@ if ($method === 'GET') {
     if ($isHistory) {
         // ไม่กรองตามบทบาท — จำกัดด้วยประวัติการผ่านมือ (JOIN h) แล้ว
     } elseif ($auth['role'] === 'head_secretary' && ($_GET['scope'] ?? '') === 'all') {
-        // หัวหน้าธุรการสืบค้นสำนวนได้ทุกเรื่อง (หน้าคลังสำนวน) — ไม่กรอง
+        // หัวหน้าธุรการสืบค้นสำนวนได้ทุกsubject (หน้าคลังสำนวน) — ไม่กรอง
     } elseif ($auth['role'] === 'head_secretary') {
-        // หัวหน้าธุรการ: เห็นสำนวนที่ยังไม่ได้มอบหมาย + เรื่องที่ดำเนินการเสร็จแล้ว (รอเก็บเรื่อง/เรื่องใหม่)
-        // (เรื่องที่ ผอ.สำนักส่งตรงถึง ผอ.กลุ่มแล้ว อาจไม่มี assignee — ไม่ต้องแสดงในคิวเกษียน)
+        // หัวหน้าธุรการ: เห็นสำนวนที่ยังไม่ได้มอบหมาย + subjectที่ดำเนินการเสร็จแล้ว (รอเก็บsubject/subjectใหม่)
+        // (subjectที่ ผอ.สำนักส่งตรงถึง ผอ.กลุ่มแล้ว อาจไม่มี assignee — ไม่ต้องแสดงในคิวเกษียน)
         $where[] = "((c.assignee_id IS NULL AND c.status NOT IN ('assigned','investigating','reporting')) OR c.status = 'closed')";
     } elseif (in_array($auth['role'], ['officer', 'secretary', 'clerk'], true)) {
         // เจ้าหน้าที่/ธุรการทั่วไป: เห็นสำนวนที่มอบหมายให้ตัวเอง (ในฐานะ clerk ผู้รับผิดชอบ)
         // หรือในฐานะนิติกรผู้ดำเนินการ — แต่เห็นได้เฉพาะเมื่อ clerk กด "เสร็จแล้ว" ในขั้น "มอบหมายนิติกร" (step_key=assign)
-        // + เรื่องที่ตัวเองเป็นผู้นำเข้า/ลงทะเบียน (created_by) แม้ยังไม่ได้มอบหมาย
+        // + subjectที่ตัวเองเป็นผู้นำเข้า/ลงทะเบียน (created_by) แม้ยังไม่ได้มอบหมาย
         $cond = ['c.created_by = ?'];
         $params[] = (int)$auth['id'];
         if ($myOfficerId) {
@@ -740,7 +740,7 @@ if ($method === 'GET') {
     $extCol    = $hasExt ? 'c.ext_agency, c.ext_sent_at, c.ext_dispatched_at' : 'NULL AS ext_agency, NULL AS ext_sent_at, NULL AS ext_dispatched_at';
     $rptNoteCol = in_array('report_note', $caseColsList)    ? 'c.report_note'    : 'NULL AS report_note';
     $rptSentCol = in_array('report_sent_at', $caseColsList) ? 'c.report_sent_at' : 'NULL AS report_sent_at';
-    // วันที่เสร็จสิ้น (ปิดเรื่อง) = เวลาปิดขั้นออกคำสั่ง/สั่งการ — สำหรับกราฟรายเดือน
+    // วันที่เสร็จสิ้น (ปิดsubject) = เวลาปิดขั้นออกคำสั่ง/สั่งการ — สำหรับกราฟรายเดือน
     $evColsList = $db->query("SHOW COLUMNS FROM case_events")->fetchAll(PDO::FETCH_COLUMN);
     $closedCol  = (in_array('step_key', $evColsList) && in_array('completed_at', $evColsList))
         ? "(SELECT MAX(ce.completed_at) FROM case_events ce WHERE ce.case_id = c.id AND ce.step_key IN ('order','ga_order') AND ce.completed_at IS NOT NULL) AS closed_at"
@@ -750,7 +750,7 @@ if ($method === 'GET') {
                    c.cls, c.status, c.priority, c.anon, c.complainant, c.contact,
                    c.agency, c.assignee_id AS assignee, $lawyerCol, $groupCol, $recvCol, $coCol, $parCol, $extCol,
                    $rptNoteCol, $rptSentCol, $closedCol,
-                   EXISTS(SELECT 1 FROM case_events ae WHERE ae.case_id = c.id AND ae.title IN ('เก็บเรื่องเสร็จสิ้น','ดำเนินการเป็นเรื่องใหม่')) AS has_archive,
+                   EXISTS(SELECT 1 FROM case_events ae WHERE ae.case_id = c.id AND ae.title IN ('เก็บsubjectเสร็จสิ้น','ดำเนินการเป็นsubjectใหม่')) AS has_archive,
                    (SELECT MAX(bs.started_at) FROM case_events bs WHERE bs.case_id = c.id AND bs.step_key IN ('propose_boss','ga_propose_boss')
                       AND bs.started_at IS NOT NULL AND c.status NOT IN ('closed','rejected') " . ($hasExt ? 'AND c.ext_sent_at IS NULL' : '') . "
                       AND NOT EXISTS(SELECT 1 FROM case_events od WHERE od.case_id = c.id AND od.step_key IN ('order','ga_order') AND od.ev_status = 'done')) AS boss_since,
@@ -785,7 +785,7 @@ if ($method === 'GET') {
     json_out($rows);
 }
 
-/* ====== POST /api/cases.php — สร้างเรื่องใหม่ ====== */
+/* ====== POST /api/cases.php — สร้างsubjectใหม่ ====== */
 if ($method === 'POST') {
     $body = json_decode(file_get_contents('php://input'), true) ?? [];
     $db   = getDB();
@@ -805,10 +805,10 @@ if ($method === 'POST') {
     $track = $track !== '' ? $track : null;
     $cat   = $cat   !== '' ? $cat   : null;
 
-    // SLA เฉพาะเรื่องตอนนำเข้า (หัวหน้าธุรการ / ผอ.กลุ่ม / admin) — ตรวจก่อนสร้างเรื่อง
+    // SLA เฉพาะsubjectตอนนำเข้า (หัวหน้าธุรการ / ผอ.กลุ่ม / admin) — ตรวจก่อนสร้างsubject
     $slaIn = ($isStaff && is_array($body['sla_override'] ?? null)) ? $body['sla_override'] : null;
     if ($slaIn !== null) {
-        if (!in_array($_SESSION['role'] ?? '', SLA_EDIT_ROLES, true)) err('ไม่มีสิทธิ์ปรับ SLA ของเรื่อง', 403);
+        if (!in_array($_SESSION['role'] ?? '', SLA_EDIT_ROLES, true)) err('ไม่มีสิทธิ์ปรับ SLA ของsubject', 403);
         check_sla_override($db, $slaIn, $_SESSION['role'] ?? null);
     }
 
@@ -873,7 +873,7 @@ if ($method === 'POST') {
          VALUES (?,?,?,?,?,?,?,?)'
     )->execute([
         $newId,
-        $isStaff ? 'นำเข้าเรื่องจากเอกสาร' : 'รับเรื่องผ่านเว็บไซต์',
+        $isStaff ? 'นำเข้าsubjectจากเอกสาร' : 'รับsubjectผ่านเว็บไซต์',
         $isStaff ? 'เจ้าหน้าที่นิติการ' : 'ระบบอัตโนมัติ',
         date('j') . ' ' . ['','ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'][(int)date('n')] . ' ' . $thYear . ' ' . date('H:i'),
         'ออกรหัสติดตาม ' . $newId,
@@ -901,7 +901,7 @@ if ($method === 'POST') {
         }
     }
 
-    // เริ่ม SLA ขั้น "รับเรื่อง" อัตโนมัติ
+    // เริ่ม SLA ขั้น "รับsubject" อัตโนมัติ
     startSlaStep($db, $newId, 'receive');
 
     // ส่งอีเมลยืนยันให้ผู้ยื่น (ถ้า MAIL_ENABLED และมีอีเมล)
@@ -917,16 +917,16 @@ if ($method === 'POST') {
                   . '<div style="max-width:520px;margin:0 auto;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,.08)">'
                   . '<div style="background:#7a1e2e;padding:24px 28px"><h1 style="color:#fff;margin:0;font-size:20px">Legal Affairs Management System · สอศ.</h1></div>'
                   . '<div style="padding:28px">'
-                  . '<p style="margin:0 0 8px;font-size:15px">ระบบได้รับเรื่องของท่านเรียบร้อยแล้ว</p>'
-                  . '<p style="margin:0 0 20px;color:#666;font-size:14px">กรุณาบันทึกรหัสติดตามด้านล่างไว้ เพื่อใช้ตรวจสอบสถานะเรื่องของท่าน</p>'
+                  . '<p style="margin:0 0 8px;font-size:15px">ระบบได้รับsubjectของท่านเรียบร้อยแล้ว</p>'
+                  . '<p style="margin:0 0 20px;color:#666;font-size:14px">กรุณาบันทึกรหัสติดตามด้านล่างไว้ เพื่อใช้ตรวจสอบสถานะsubjectของท่าน</p>'
                   . '<div style="background:#f5f4f2;border-radius:8px;padding:18px 20px;margin-bottom:20px">'
-                  . '<div style="font-size:12px;color:#888;margin-bottom:6px">รหัสติดตามเรื่อง (Ticket Code)</div>'
+                  . '<div style="font-size:12px;color:#888;margin-bottom:6px">รหัสติดตามsubject (Ticket Code)</div>'
                   . '<div style="font-size:26px;font-weight:700;font-family:monospace;color:#7a1e2e;letter-spacing:.05em">' . htmlspecialchars($displayToken) . '</div>'
                   . '</div>'
-                  . '<a href="' . htmlspecialchars($trackUrl) . '" style="display:inline-block;background:#7a1e2e;color:#fff;text-decoration:none;padding:11px 22px;border-radius:7px;font-size:14px;font-weight:600">Track statusเรื่อง</a>'
+                  . '<a href="' . htmlspecialchars($trackUrl) . '" style="display:inline-block;background:#7a1e2e;color:#fff;text-decoration:none;padding:11px 22px;border-radius:7px;font-size:14px;font-weight:600">Track statussubject</a>'
                   . '<p style="margin:20px 0 0;font-size:12px;color:#aaa">อีเมลนี้ส่งจากระบบอัตโนมัติ กรุณาอย่าตอบกลับ</p>'
                   . '</div></div></body></html>';
-            @sendMail($contactEmail, '', 'รับเรื่องของท่านแล้ว — รหัสติดตาม ' . $displayToken, $html);
+            @sendMail($contactEmail, '', 'รับsubjectของท่านแล้ว — รหัสติดตาม ' . $displayToken, $html);
         }
     }
 
@@ -944,9 +944,9 @@ if ($method === 'PATCH') {
 
     if (!$id) err('ต้องระบุ id');
 
-    // SLA เฉพาะเรื่อง {step_key: วัน|null} — null/ว่าง/เท่าค่าระบบ = กลับไปใช้ค่าเริ่มต้น
+    // SLA เฉพาะsubject {step_key: วัน|null} — null/ว่าง/เท่าค่าระบบ = กลับไปใช้ค่าเริ่มต้น
     if (array_key_exists('sla_override', $body)) {
-        if (!in_array($auth['role'], SLA_EDIT_ROLES, true)) err('ไม่มีสิทธิ์ปรับ SLA ของเรื่อง', 403);
+        if (!in_array($auth['role'], SLA_EDIT_ROLES, true)) err('ไม่มีสิทธิ์ปรับ SLA ของsubject', 403);
         $in = is_array($body['sla_override']) ? $body['sla_override'] : [];
         save_case_sla_override($db, $id, $in, $auth['role']);
         if (count($body) === 1) {
@@ -963,7 +963,7 @@ if ($method === 'PATCH') {
     $hasLawyerNote = in_array('lawyer_note', $caseCols);
     $hasLawyerSent = in_array('lawyer_sent_at', $caseCols);
 
-    // สถานะการส่งเรื่องปัจจุบัน (ใช้ล็อกการเปลี่ยนนิติกร)
+    // สถานะการส่งsubjectปัจจุบัน (ใช้ล็อกการเปลี่ยนนิติกร)
     $alreadySent = false;
     if ($hasLawyerSent) {
         $sc = $db->prepare('SELECT lawyer_sent_at, lawyer_id FROM cases WHERE id = ?');
@@ -972,17 +972,17 @@ if ($method === 'PATCH') {
         $alreadySent = !empty($scRow['lawyer_sent_at']);
     }
 
-    // ผอ.กลุ่ม มอบหมาย/ส่งเรื่องให้นิติกรได้เฉพาะเรื่องของกลุ่มตน (กลุ่มร่วมดำเนินการ → ใช้เรื่องย่อยของกลุ่มตน)
+    // ผอ.กลุ่ม มอบหมาย/ส่งsubjectให้นิติกรได้เฉพาะsubjectของกลุ่มตน (กลุ่มร่วมดำเนินการ → ใช้subjectย่อยของกลุ่มตน)
     if ((array_key_exists('lawyer_id', $body) || !empty($body['lawyer_send'])) && is_dir_legal($auth['role'])) {
         $gc = $db->prepare('SELECT assigned_group FROM cases WHERE id = ?');
         $gc->execute([$id]);
         if (!can_lead_case($db, $auth, ['assigned_group' => $gc->fetchColumn() ?: null]))
-            err('เรื่องนี้อยู่ในความรับผิดชอบของกลุ่มอื่น — กลุ่มร่วมดำเนินการให้มอบหมายจากเรื่องย่อยของกลุ่มตน', 403);
+            err('subjectนี้อยู่ในความรับผิดชอบของกลุ่มอื่น — กลุ่มร่วมดำเนินการให้มอบหมายจากsubjectย่อยของกลุ่มตน', 403);
     }
 
-    // ถ้าเรื่องถูกส่งให้นิติกรแล้ว ห้ามเปลี่ยนนิติกรผู้ดำเนินการอีก
+    // ถ้าsubjectถูกส่งให้นิติกรแล้ว ห้ามเปลี่ยนนิติกรผู้ดำเนินการอีก
     if ($alreadySent && array_key_exists('lawyer_id', $body)) {
-        err('เรื่องนี้ถูกส่งให้นิติกรแล้ว ไม่สามารถเปลี่ยนนิติกรผู้ดำเนินการได้', 409);
+        err('subjectนี้ถูกส่งให้นิติกรแล้ว ไม่สามารถเปลี่ยนนิติกรผู้ดำเนินการได้', 409);
     }
 
     $set = [];
@@ -1003,11 +1003,11 @@ if ($method === 'PATCH') {
         $params[] = (int)$auth['id'];
         $set[]    = 'lawyer_note_at = NOW()';
     }
-    // ส่งเรื่องไปให้นิติกร → ตั้งเวลา sent (ล็อก)
+    // ส่งsubjectไปให้นิติกร → ตั้งเวลา sent (ล็อก)
     $doSend = !empty($body['lawyer_send']) && $hasLawyerSent;
     if ($doSend) {
         if (empty($scRow['lawyer_id'])) err('ยังไม่ได้มอบหมายนิติกรผู้ดำเนินการ', 422);
-        if ($alreadySent)               err('เรื่องนี้ถูกส่งให้นิติกรแล้ว', 409);
+        if ($alreadySent)               err('subjectนี้ถูกส่งให้นิติกรแล้ว', 409);
         $set[] = 'lawyer_sent_at = NOW()';
     }
     // handle assignee alias
@@ -1060,7 +1060,7 @@ if ($method === 'PATCH') {
         }
     }
 
-    // ส่งเรื่องไปให้นิติกรผู้ดำเนินการ → บันทึก timeline event + แจ้งเตือน (ครั้งเดียว ตอนกด "ส่งเรื่อง")
+    // ส่งsubjectไปให้นิติกรผู้ดำเนินการ → บันทึก timeline event + แจ้งเตือน (ครั้งเดียว ตอนกด "ส่งsubject")
     if ($doSend) {
         $lq = $db->prepare('SELECT c.lawyer_id, c.lawyer_note, o.name AS lname
                             FROM cases c LEFT JOIN officers o ON o.id = c.lawyer_id WHERE c.id = ?');
@@ -1071,7 +1071,7 @@ if ($method === 'PATCH') {
         $lnote     = trim($lrow['lawyer_note'] ?? '');
         if ($newLawyer) {
             $actorLabel = is_dir_legal($auth['role'] ?? '') ? 'ผอ.กลุ่ม' : 'เจ้าหน้าที่ผู้รับผิดชอบ';
-            $detail = 'ส่งเรื่องให้ ' . $lname . ' ดำเนินการ'
+            $detail = 'ส่งsubjectให้ ' . $lname . ' ดำเนินการ'
                     . ($lnote !== '' ? ' — ข้อสั่งการ: ' . $lnote : '');
 
             $maxOrd = $db->prepare('SELECT COALESCE(MAX(sort_order),0)+1 FROM case_events WHERE case_id = ?');
@@ -1081,7 +1081,7 @@ if ($method === 'PATCH') {
             $db->prepare(
                 'INSERT INTO case_events (case_id, title, actor, moment, detail, ev_status, icon, sort_order)
                  VALUES (?,?,?,?,?,?,?,?)'
-            )->execute([$id, 'ส่งเรื่องให้นิติกรผู้ดำเนินการ', $actorLabel,
+            )->execute([$id, 'ส่งsubjectให้นิติกรผู้ดำเนินการ', $actorLabel,
                 date('j') . ' ' . ['','ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'][(int)date('n')] . ' ' . $thYear,
                 $detail, 'done', 'gavel', $ord]);
 
@@ -1103,7 +1103,7 @@ if ($method === 'PATCH') {
         }
     }
 
-    // มอบหมาย clerk → เริ่มขั้น "เสนอ ผอ.กลุ่ม / เสนอหัวหน้าธุรการ" อัตโนมัติ (ตามสายของเรื่อง)
+    // มอบหมาย clerk → เริ่มขั้น "เสนอ ผอ.กลุ่ม / เสนอหัวหน้าธุรการ" อัตโนมัติ (ตามสายของsubject)
     if (isset($body['assignee']) && ($body['assignee'] ?? null)) {
         try { startSlaStep($db, $id, slaKeyForCase($db, $id, 'propose_group')); } catch (Throwable) {}
     }

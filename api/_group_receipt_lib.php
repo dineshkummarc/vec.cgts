@@ -10,7 +10,7 @@ function groupForCase(PDO $db, string $caseId): array {
     $row = $cs->fetch();
     if (!$row) err('ไม่พบสำนวน', 404);
     $gname = trim($row['assigned_group'] ?? '');
-    if ($gname === '') err('เรื่องนี้ยังไม่ได้ระบุกลุ่มที่ได้รับมอบหมาย');
+    if ($gname === '') err('subjectนี้ยังไม่ได้ระบุกลุ่มที่ได้รับมอบหมาย');
 
     $hasPfx = in_array('recv_prefix', $db->query("SHOW COLUMNS FROM `groups`")->fetchAll(PDO::FETCH_COLUMN), true);
     $sel = $hasPfx ? 'g.recv_prefix' : "NULL AS recv_prefix";
@@ -22,7 +22,7 @@ function groupForCase(PDO $db, string $caseId): array {
     return $grp;
 }
 
-/** ลำดับเลขรับถัดไปของกลุ่ม — เรื่องทดสอบ ($test) ใช้ลำดับแยก ไม่ปนกับเลขรับจริง */
+/** ลำดับเลขรับถัดไปของกลุ่ม — subjectทดสอบ ($test) ใช้ลำดับแยก ไม่ปนกับเลขรับจริง */
 function nextGroupSeq(PDO $db, int $groupId, int $year, bool $test = false): int {
     try {
         $s = $db->prepare("SELECT COALESCE(MAX(seq),0)+1 FROM group_receipts WHERE group_id = ? AND year = ? AND is_test = ?");
@@ -53,7 +53,7 @@ function fmtRecvNo(?string $prefix, int $year, int $seq, bool $test = false): st
  * @return array [recv_no, seq, group]
  */
 function issueGroupReceipt(PDO $db, string $caseId, ?string $note, int $userId,
-                           string $evTitle = 'เกษียนเรื่องถึงผู้อำนวยการกลุ่ม',
+                           string $evTitle = 'เกษียนsubjectถึงผู้อำนวยการกลุ่ม',
                            string $evActor = 'เจ้าหน้าที่ผู้รับผิดชอบ'): array {
     $grp  = groupForCase($db, $caseId);
     $year = (int)date('Y') + 543;
@@ -104,11 +104,11 @@ function issueGroupReceipt(PDO $db, string $caseId, ?string $note, int $userId,
         $subj = mb_substr($cStmt->fetchColumn() ?: $caseId, 0, 60);
         $db->prepare("INSERT INTO notifications (user_id, case_id, notif_type, title, body) VALUES (?,?,?,?,?)")
            ->execute([(int)$grp['leader_id'], $caseId, 'assigned',
-               "📋 เกษียนเรื่องถึงท่าน: {$subj}",
+               "📋 เกษียนsubjectถึงท่าน: {$subj}",
                "สำนวน {$caseId} เลขรับ {$recvNo} รอการพิจารณามอบหมาย"]);
     }
 
-    // เกษียนเรื่อง = เสร็จขั้น "เสนอหัวหน้ากลุ่ม" อัตโนมัติ แล้วเริ่มขั้น "มอบหมายผู้ดำเนินการ" (ตามสายของเรื่อง)
+    // เกษียนsubject = เสร็จขั้น "เสนอหัวหน้ากลุ่ม" อัตโนมัติ แล้วเริ่มขั้น "มอบหมายผู้ดำเนินการ" (ตามสายของsubject)
     completeSlaStep($db, $caseId, slaKeyForCase($db, $caseId, 'propose_group'));
     startSlaStep($db, $caseId, slaKeyForCase($db, $caseId, 'assign'));
 
@@ -116,11 +116,11 @@ function issueGroupReceipt(PDO $db, string $caseId, ?string $note, int $userId,
 }
 
 /**
- * แยกเรื่องให้กลุ่มร่วมดำเนินการ — สร้าง "เรื่องย่อย" ของกลุ่มนั้น (cases.parent_case_id = เรื่องหลัก)
- * ผอ.กลุ่มร่วมมอบหมายนิติกรในกลุ่มของตนได้อิสระเหมือนเป็นคนละเรื่อง และรายงานตรงถึง ผอ.สำนัก
- * - เลขเรื่องย่อย = <เลขเรื่องหลัก>-2, -3, …  · สำเนาข้อมูลเรื่อง ไฟล์แนบ และประวัติที่เสร็จแล้ว
+ * แยกsubjectให้กลุ่มร่วมดำเนินการ — สร้าง "subjectย่อย" ของกลุ่มนั้น (cases.parent_case_id = subjectหลัก)
+ * ผอ.กลุ่มร่วมมอบหมายนิติกรในกลุ่มของตนได้อิสระเหมือนเป็นคนละsubject และรายงานตรงถึง ผอ.สำนัก
+ * - เลขsubjectย่อย = <เลขsubjectหลัก>-2, -3, …  · สำเนาข้อมูลsubject ไฟล์แนบ และประวัติที่เสร็จแล้ว
  * - ออกเลขรับภายในกลุ่มร่วม + แจ้ง ผอ.กลุ่มร่วม (issueGroupReceipt)
- * @return string|null เลขเรื่องย่อย (null = มีอยู่แล้ว / ระบบยังไม่รองรับ)
+ * @return string|null เลขsubjectย่อย (null = มีอยู่แล้ว / ระบบยังไม่รองรับ)
  */
 function spawnCoGroupCase(PDO $db, string $parentId, string $group, ?string $note, int $userId,
                           string $actor = 'ผอ.สำนักนิติการ'): ?string {
@@ -141,7 +141,7 @@ function spawnCoGroupCase(PDO $db, string $parentId, string $group, ?string $not
     $g = $gq->fetch();
     if (!$g) return null;
 
-    // เลขเรื่องย่อย
+    // เลขsubjectย่อย
     $n = 2;
     $chk = $db->prepare("SELECT 1 FROM cases WHERE id = ?");
     do { $newId = $parentId . '-' . $n++; $chk->execute([$newId]); } while ($chk->fetchColumn() && $n < 100);
@@ -165,7 +165,7 @@ function spawnCoGroupCase(PDO $db, string $parentId, string $group, ?string $not
     $db->prepare("INSERT INTO cases (" . implode(',', $insCols) . ") VALUES (" .
         implode(',', array_fill(0, count($insVals), '?')) . ")")->execute($insVals);
 
-    // ไฟล์แนบ — คัดลอกไฟล์จริง (ลบในเรื่องหนึ่งจะไม่กระทบอีกเรื่อง)
+    // ไฟล์แนบ — คัดลอกไฟล์จริง (ลบในsubjectหนึ่งจะไม่กระทบอีกsubject)
     $dir = __DIR__ . '/../uploads/';
     $fq = $db->prepare("SELECT filename, stored_name, size_label, cls FROM case_files WHERE case_id = ?");
     $fq->execute([$parentId]);
@@ -180,7 +180,7 @@ function spawnCoGroupCase(PDO $db, string $parentId, string $group, ?string $not
         $fi->execute([$newId, $f['filename'], $sn, $f['size_label'], $f['cls']]);
     }
 
-    // ประวัติที่เสร็จแล้วของเรื่องหลัก (รับเรื่อง ฯลฯ)
+    // ประวัติที่เสร็จแล้วของsubjectหลัก (รับsubject ฯลฯ)
     $evCols = array_values(array_diff($db->query("SHOW COLUMNS FROM case_events")->fetchAll(PDO::FETCH_COLUMN), ['id', 'case_id']));
     $sel = implode(',', array_map(fn($c) => "`$c`", $evCols));
     $db->prepare("INSERT INTO case_events (case_id, $sel) SELECT ?, $sel FROM case_events WHERE case_id = ? AND ev_status = 'done' ORDER BY sort_order, id")
@@ -194,12 +194,12 @@ function spawnCoGroupCase(PDO $db, string $parentId, string $group, ?string $not
         $db->prepare("INSERT INTO case_events (case_id, title, actor, moment, detail, ev_status, icon, sort_order) VALUES (?,?,?,?,?,?,?,?)")
            ->execute([$cid, $title, $actor, $moment, $detail, 'done', $icon, $mo->fetchColumn()]);
     };
-    $addEv($newId, 'แยกเป็นเรื่องของกลุ่มร่วมดำเนินการ',
-        "จากเรื่องหลัก {$parentId} (กลุ่มหลัก: " . ($p['assigned_group'] ?: '-') . ") — {$group} ดำเนินการแยกเป็นอิสระ และรายงานตรงถึง ผอ.สำนัก", 'users');
+    $addEv($newId, 'แยกเป็นsubjectของกลุ่มร่วมดำเนินการ',
+        "จากsubjectหลัก {$parentId} (กลุ่มหลัก: " . ($p['assigned_group'] ?: '-') . ") — {$group} ดำเนินการแยกเป็นอิสระ และรายงานตรงถึง ผอ.สำนัก", 'users');
 
     try { startSlaStep($db, $newId, slaKeyForCase($db, $newId, 'propose_group')); } catch (Throwable) {}
-    $r = issueGroupReceipt($db, $newId, $note, $userId, 'ส่งเรื่องถึงผู้อำนวยการกลุ่ม (กลุ่มร่วมดำเนินการ)', $actor);
+    $r = issueGroupReceipt($db, $newId, $note, $userId, 'ส่งsubjectถึงผู้อำนวยการกลุ่ม (กลุ่มร่วมดำเนินการ)', $actor);
 
-    $addEv($parentId, 'แยกเรื่องให้กลุ่มร่วมดำเนินการ', "{$group} → เรื่อง {$newId} (เลขรับ {$r['recv_no']})", 'users');
+    $addEv($parentId, 'แยกsubjectให้กลุ่มร่วมดำเนินการ', "{$group} → subject {$newId} (เลขรับ {$r['recv_no']})", 'users');
     return $newId;
 }

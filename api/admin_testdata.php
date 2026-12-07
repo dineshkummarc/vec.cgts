@@ -2,8 +2,8 @@
 /* ============================================================
    api/admin_testdata.php — จัดการข้อมูลทดสอบระบบ (admin เท่านั้น)
    GET  ?action=seq_info                     — ข้อมูลเลขทะเบียนหลัก + เลขรับของทุกกลุ่ม
-   POST { action:'bulk_delete',    ids[], password }        — ลบหลายเรื่อง + ทุกอย่างที่เกี่ยวข้อง
-   POST { action:'reset_main_seq', next_seq, password }     — ตั้งเลขทะเบียนหลักเรื่องถัดไป
+   POST { action:'bulk_delete',    ids[], password }        — ลบหลายsubject + ทุกอย่างที่เกี่ยวข้อง
+   POST { action:'reset_main_seq', next_seq, password }     — ตั้งเลขทะเบียนหลักsubjectถัดไป
    POST { action:'reset_group_seq', group_id, next_seq, password } — ตั้งเลขรับกลุ่มถัดไป
    ทุก action ที่เขียนข้อมูลต้องยืนยันรหัสผ่าน admin — ยกเว้นการลบ "สำนวนทดสอบ" (เลขลงท้าย -TEST)
    GET  ?action=test_info                    — รายการสำนวนทดสอบ (ใช้โดยผู้ช่วย AI / หน้าจัดการข้อมูลทดสอบ)
@@ -85,7 +85,7 @@ $action = $body['action'] ?? '';
 /* ── ลบสำนวนทดสอบทั้งหมด (ไม่ต้องใช้รหัสผ่าน — ลบได้เฉพาะเลข -TEST เท่านั้น) ── */
 if ($action === 'purge_test') {
     $deleted = []; $failed = [];
-    // ลบเรื่องย่อย (ยาวกว่า) ก่อนเรื่องหลัก
+    // ลบsubjectย่อย (ยาวกว่า) ก่อนsubjectหลัก
     $ids = array_column(testCases($db), 'id');
     usort($ids, fn($a, $b) => strlen($b) <=> strlen($a));
     foreach ($ids as $cid) {
@@ -95,17 +95,17 @@ if ($action === 'purge_test') {
     }
     $gr = 0;
     try { $gr = $db->exec("DELETE FROM group_receipts WHERE is_test = 1"); } catch (Throwable) {}
-    audit('testdata_purge', null, 'ลบสำนวนทดสอบ ' . count($deleted) . ' เรื่อง' . ($failed ? ' (ล้มเหลว ' . count($failed) . ')' : ''));
+    audit('testdata_purge', null, 'ลบสำนวนทดสอบ ' . count($deleted) . ' subject' . ($failed ? ' (ล้มเหลว ' . count($failed) . ')' : ''));
     json_out(['ok' => !$failed, 'deleted' => $deleted, 'failed' => $failed, 'group_receipts_deleted' => (int)$gr]);
 }
 
 verifyAdminPassword($db, (int)$auth['id'], (string)($body['password'] ?? ''));
 
-/* ── ลบหลายเรื่อง + ทุกอย่างที่เกี่ยวข้อง ─────────────────── */
+/* ── ลบหลายsubject + ทุกอย่างที่เกี่ยวข้อง ─────────────────── */
 if ($action === 'bulk_delete') {
     $ids = array_values(array_filter(array_map('trim', (array)($body['ids'] ?? []))));
-    if (!$ids) err('กรุณาเลือกเรื่องที่ต้องการลบ', 422);
-    if (count($ids) > 200) err('ลบได้ครั้งละไม่เกิน 200 เรื่อง', 422);
+    if (!$ids) err('กรุณาเลือกsubjectที่ต้องการลบ', 422);
+    if (count($ids) > 200) err('ลบได้ครั้งละไม่เกิน 200 subject', 422);
 
     $deleted = []; $notFound = []; $failed = [];
 
@@ -125,13 +125,13 @@ if ($action === 'bulk_delete') {
     json_out(['ok' => true, 'deleted' => $deleted, 'not_found' => $notFound, 'failed' => $failed]);
 }
 
-/* ── ตั้งเลขทะเบียนหลักของเรื่องถัดไป ─────────────────────── */
+/* ── ตั้งเลขทะเบียนหลักของsubjectถัดไป ─────────────────────── */
 if ($action === 'reset_main_seq') {
     $next = (int)($body['next_seq'] ?? 0);
     if ($next < 1 || $next > 9999) err('เลขต้องอยู่ระหว่าง 1–9999', 422);
     $info = mainSeqInfo($db);
     if ($info['max_seq'] >= $next) {
-        err("มีเรื่องเลข {$info['prefix']}" . str_pad($info['max_seq'], 4, '0', STR_PAD_LEFT) .
+        err("มีsubjectเลข {$info['prefix']}" . str_pad($info['max_seq'], 4, '0', STR_PAD_LEFT) .
             " อยู่ในระบบแล้ว — เลขถัดไปต้องมากกว่า {$info['max_seq']}", 422);
     }
     $db->prepare("INSERT INTO app_settings (`key`,`value`) VALUES ('case_id_next_seq', ?)

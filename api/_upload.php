@@ -3,7 +3,7 @@
  * api/_upload.php — ขนาดไฟล์อัปโหลดสูงสุด (ไม่มี output)
  *
  * Admin ตั้งได้ที่ "ตั้งค่าระบบ" → app_settings.max_upload_mb (ค่าเริ่มต้น 20 MB)
- * ใช้กับไฟล์แนบเรื่อง/เอกสาร: upload.php, upload_event.php, upload_tmp.php, public_upload.php
+ * ใช้กับไฟล์แนบsubject/เอกสาร: upload.php, upload_event.php, upload_tmp.php, public_upload.php
  * ค่าที่มีผลจริงต้องไม่เกินที่ PHP อนุญาต (upload_max_filesize / post_max_size)
  * โหลดจาก _common.php และ index.php
  */

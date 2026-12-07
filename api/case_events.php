@@ -142,14 +142,14 @@ $vals[] = $id;
 $db->prepare("UPDATE case_events SET " . implode(', ', $sets) . " WHERE id = ?")
    ->execute($vals);
 
-// ── ขั้น "ออกคำสั่ง" (order): เสร็จ → ปิดเรื่อง / ยกเลิก → เปิดเรื่องใหม่ ──
+// ── ขั้น "ออกคำสั่ง" (order): เสร็จ → ปิดsubject / ยกเลิก → เปิดsubjectใหม่ ──
 if (in_array($event['step_key'], ['order','ga_order'], true) && array_key_exists('ev_status', $body)) {
     $newSt = $body['ev_status'];
     if ($newSt === 'done') {
         // ออกคำสั่งเสร็จ → ดำเนินการเสร็จสิ้น
         $db->prepare("UPDATE cases SET status='closed' WHERE id=?")->execute([$event['case_id']]);
-        audit('case_closed', $event['case_id'], 'ออกคำสั่ง — ปิดเรื่อง');
-        // ส่งเรื่องto ให้หัวหน้าธุรการพิจารณา (เก็บเรื่อง / ดำเนินการใหม่)
+        audit('case_closed', $event['case_id'], 'ออกคำสั่ง — ปิดsubject');
+        // ส่งsubjectto ให้หัวหน้าธุรการพิจารณา (เก็บsubject / ดำเนินการใหม่)
         try {
             $cs = $db->prepare("SELECT subject FROM cases WHERE id=?");
             $cs->execute([$event['case_id']]);
@@ -158,13 +158,13 @@ if (in_array($event['step_key'], ['order','ga_order'], true) && array_key_exists
                 $db->prepare("INSERT INTO notifications (user_id, case_id, notif_type, title, body) VALUES (?,?,?,?,?)")
                    ->execute([(int)$hsId, $event['case_id'], 'order_done',
                        "📥 ออกคำสั่งเสร็จสิ้น: {$subj}",
-                       "สำนวน {$event['case_id']} ออกคำสั่งเรียบร้อยแล้ว โปรดพิจารณาเก็บเรื่องหรือดำเนินการเป็นเรื่องใหม่"]);
+                       "สำนวน {$event['case_id']} ออกคำสั่งเรียบร้อยแล้ว โปรดพิจารณาเก็บsubjectหรือดำเนินการเป็นsubjectใหม่"]);
             }
         } catch (Throwable) {}
     } elseif (in_array($newSt, ['active','pending'], true)) {
-        // ยกเลิกคำสั่ง → เปิดเรื่องให้ดำเนินการto  (กลับสู่ขั้นรายงาน)
+        // ยกเลิกคำสั่ง → เปิดsubjectให้ดำเนินการto  (กลับสู่ขั้นรายงาน)
         $db->prepare("UPDATE cases SET status='reporting' WHERE id=? AND status='closed'")->execute([$event['case_id']]);
-        audit('case_reopen', $event['case_id'], 'ยกเลิกคำสั่ง — เปิดเรื่องใหม่');
+        audit('case_reopen', $event['case_id'], 'ยกเลิกคำสั่ง — เปิดsubjectใหม่');
     }
 }
 

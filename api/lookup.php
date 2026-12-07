@@ -11,7 +11,7 @@ $VALID_CATS = ['group_name', 'job_title', 'channel_type', 'channel_item', 'order
 function isLookupAdmin($actor): bool {
     return $actor['role'] === 'admin' || !empty($actor['can_manage_users']);
 }
-/** ผู้จัดการรายชื่อประเภทหน่วยงาน/หน่วยงานที่ส่งเรื่อง (หมวด channel_*) ได้ทุกรายการ: admin + หัวหน้าธุรการ */
+/** ผู้จัดการรายชื่อประเภทหน่วยงาน/หน่วยงานที่ส่งsubject (หมวด channel_*) ได้ทุกรายการ: admin + หัวหน้าธุรการ */
 function isChannelManager($actor): bool {
     return isLookupAdmin($actor) || ($actor['role'] ?? '') === 'head_secretary';
 }

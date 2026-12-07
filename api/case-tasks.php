@@ -60,7 +60,7 @@ if ($method === 'POST' && $action === 'init') {
     $cnt->execute([$cid]);
     if ($cnt->fetchColumn() > 0) err('มีรายการงานอยู่แล้ว', 409);
 
-    $names = ['รับเรื่อง','ตรวจสอบเอกสาร','ทำหนังสือ/จัดทำสำนวน','เสนอผู้บังคับบัญชา','ออกคำสั่ง/แจ้งผล'];
+    $names = ['รับsubject','ตรวจสอบเอกสาร','ทำหนังสือ/จัดทำสำนวน','เสนอผู้บังคับบัญชา','ออกคำสั่ง/แจ้งผล'];
     $ins   = $db->prepare('INSERT INTO case_tasks (case_id,task_no,task_name,officer_id,start_date,due_date,status) VALUES (?,?,?,?,CURDATE(),?,?)');
     foreach ($names as $i => $name) {
         $no = $i + 1;
@@ -122,7 +122,7 @@ if ($method === 'POST' && $action === 'complete' && $id > 0) {
         VALUES (?,?,?,?,?,?,?)
     ')->execute([$t['case_id'], $t['task_no'], $t['task_no']+1, $propOfficer, $auth['id'], $propNote, $nextDue]);
 
-    // แจ้งผู้พิจารณา (ผอ.กลุ่มของเรื่อง หรือ ผอ.สำนัก ถ้าเรื่องไม่มีกลุ่ม)
+    // แจ้งผู้พิจารณา (ผอ.กลุ่มของsubject หรือ ผอ.สำนัก ถ้าsubjectไม่มีกลุ่ม)
     $gq = $db->prepare("SELECT g.leader_id FROM cases c JOIN `groups` g ON g.name = c.assigned_group WHERE c.id = ? LIMIT 1");
     $gq->execute([$t['case_id']]);
     $rv = $gq->fetchColumn();

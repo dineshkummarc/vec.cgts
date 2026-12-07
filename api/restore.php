@@ -4,7 +4,7 @@
      POST multipart: file=<zip>, overwrite=0|1
    อ่าน zip ด้วย PHP ล้วน (store + deflate ถ้ามี zlib) ไม่ต้องมี ext zip
    สิทธิ์: admin / dir_admin กู้คืนได้ทั้งหมด (เขียนทับได้)
-           head_secretary กู้คืนเฉพาะเรื่องธุรการทั่วไป (ไม่เขียนทับ)
+           head_secretary กู้คืนเฉพาะsubjectธุรการทั่วไป (ไม่เขียนทับ)
    ============================================================ */
 require_once __DIR__ . '/_common.php';
 
@@ -95,8 +95,8 @@ foreach ($byFolder as $folder => $files) {
         $caseId   = $caseData['id'];
         $track    = $detail['work_track'] ?? 'legal';
 
-        // สิทธิ์ตามสาย: head_secretary กู้คืนได้เฉพาะเรื่องธุรการทั่วไป
-        if (!$canAll && $track !== 'general') { $skipped[] = "$caseId (นอกสิทธิ์ — ไม่ใช่เรื่องธุรการทั่วไป)"; continue; }
+        // สิทธิ์ตามสาย: head_secretary กู้คืนได้เฉพาะsubjectธุรการทั่วไป
+        if (!$canAll && $track !== 'general') { $skipped[] = "$caseId (นอกสิทธิ์ — ไม่ใช่subjectธุรการทั่วไป)"; continue; }
 
         // ตรวจว่ามีอยู่แล้วหรือยัง
         $ex = $db->prepare("SELECT stored_name FROM case_files WHERE case_id = ?");

@@ -141,7 +141,7 @@ function completeSlaStep(PDO $db, string $caseId, string $stepKey): void {
 }
 
 /**
- * caseWorkTrack — สายงานของเรื่องตามกลุ่มที่ได้รับมอบหมาย
+ * caseWorkTrack — สายงานของsubjectตามกลุ่มที่ได้รับมอบหมาย
  *   'general' = กลุ่มที่หัวหน้ากลุ่มมีบทบาทหัวหน้าธุรการ (ฝ่ายบริหารงานทั่วไป — ไม่เกี่ยวข้องกับนิติกร)
  *   'legal'   = กลุ่มงานนิติการปกติ (ค่าเริ่มต้น)
  */
@@ -187,7 +187,7 @@ function trackSlaKey(string $track, string $key): string {
     ][$key] ?? $key;
 }
 
-/** กลุ่มร่วมดำเนินการของเรื่อง (cases.co_groups เก็บ JSON array) → array ชื่อกลุ่ม */
+/** กลุ่มร่วมดำเนินการของsubject (cases.co_groups เก็บ JSON array) → array ชื่อกลุ่ม */
 function cgtsCoGroups($raw): array {
     if (is_array($raw)) return array_values(array_filter($raw, 'is_string'));
     if (!$raw) return [];
@@ -195,7 +195,7 @@ function cgtsCoGroups($raw): array {
     return is_array($a) ? array_values(array_filter($a, fn($x) => is_string($x) && $x !== '')) : [];
 }
 
-/** slaKeyForCase — track-aware step_key จาก assigned_group ของเรื่อง */
+/** slaKeyForCase — track-aware step_key จาก assigned_group ของsubject */
 function slaKeyForCase(PDO $db, string $caseId, string $key): string {
     try {
         $cols = $db->query("SHOW COLUMNS FROM cases")->fetchAll(PDO::FETCH_COLUMN);
@@ -206,7 +206,7 @@ function slaKeyForCase(PDO $db, string $caseId, string $key): string {
     } catch (Throwable) { return $key; }
 }
 
-/** บทบาทที่ตั้งค่า SLA ของระบบ และปรับ SLA รายเรื่องได้ */
+/** บทบาทที่ตั้งค่า SLA ของระบบ และปรับ SLA รายsubjectได้ */
 /** ผอ.กลุ่ม — 3 บทบาทระดับเดียวกัน ต่างกันที่กลุ่มงาน (กลุ่มที่ดูแลกำหนดจาก groups.leader_id) */
 const DIR_LEGAL_ROLES = ['dir_legal', 'dir_legal2', 'dir_legal3'];
 function is_dir_legal(?string $role): bool { return in_array($role, DIR_LEGAL_ROLES, true); }
@@ -239,7 +239,7 @@ function notify_role(PDO $db, string $role, ?string $caseId, string $type, strin
         foreach ($q->fetchAll(PDO::FETCH_COLUMN) as $uid) notify_user($db, $uid, $caseId, $type, $title, $body);
     } catch (Throwable) {}
 }
-/** ชื่อเรื่องแบบสั้นสำหรับหัวข้อแจ้งเตือน */
+/** ชื่อsubjectแบบสั้นสำหรับหัวข้อแจ้งเตือน */
 function case_subject_short(PDO $db, string $caseId, int $len = 60): string {
     try {
         $s = $db->prepare("SELECT subject FROM cases WHERE id = ?");
@@ -258,9 +258,9 @@ function leader_group_names(PDO $db, int $userId): array {
 }
 
 /**
- * ผู้ใช้ดำเนินการในฐานะ ผอ.กลุ่ม ของเรื่องนี้ได้หรือไม่ (มอบหมาย/ส่งกลับ/เสนอรายงาน)
- * admin ได้ทุกเรื่อง · หัวหน้ากลุ่มของ assigned_group ได้ · ผอ.กลุ่มที่ยังไม่ได้ผูกกลุ่มใดเลย ได้ (แบบเดิม)
- * ผอ.กลุ่มที่ผูกกลุ่มแล้ว จัดการได้เฉพาะเรื่องของกลุ่มตน — กลุ่มร่วมดำเนินการใช้ "เรื่องย่อย" ของกลุ่มตนเอง
+ * ผู้ใช้ดำเนินการในฐานะ ผอ.กลุ่ม ของsubjectนี้ได้หรือไม่ (มอบหมาย/ส่งกลับ/เสนอรายงาน)
+ * admin ได้ทุกsubject · หัวหน้ากลุ่มของ assigned_group ได้ · ผอ.กลุ่มที่ยังไม่ได้ผูกกลุ่มใดเลย ได้ (แบบเดิม)
+ * ผอ.กลุ่มที่ผูกกลุ่มแล้ว จัดการได้เฉพาะsubjectของกลุ่มตน — กลุ่มร่วมดำเนินการใช้ "subjectย่อย" ของกลุ่มตนเอง
  */
 function can_lead_case(PDO $db, array $auth, array $case): bool {
     if (($auth['role'] ?? '') === 'admin') return true;
@@ -272,7 +272,7 @@ function can_lead_case(PDO $db, array $auth, array $case): bool {
 
 const SLA_EDIT_ROLES = ['admin', 'dir_legal', 'dir_legal2', 'dir_legal3', 'head_secretary'];
 
-/** SLA เฉพาะเรื่อง {step_key: วัน} — ว่าง = ใช้ค่าเริ่มต้นของระบบ */
+/** SLA เฉพาะsubject {step_key: วัน} — ว่าง = ใช้ค่าเริ่มต้นของระบบ */
 function case_sla_overrides(PDO $db, string $caseId): array {
     try {
         $s = $db->prepare('SELECT sla_override FROM cases WHERE id = ?');
@@ -285,13 +285,13 @@ function case_sla_overrides(PDO $db, string $caseId): array {
     } catch (Throwable) { return []; }
 }
 
-/** หัวหน้าธุรการปรับ SLA เฉพาะเรื่องได้ไม่เกินค่าของระบบ (ผอ.กลุ่ม / admin ขยายได้) */
+/** หัวหน้าธุรการปรับ SLA เฉพาะsubjectได้ไม่เกินค่าของระบบ (ผอ.กลุ่ม / admin ขยายได้) */
 function sla_capped_to_system(?string $role): bool {
     return $role === 'head_secretary';
 }
 
 /**
- * บันทึก SLA เฉพาะเรื่อง {step_key: วัน|null} — ค่าว่าง/เท่าค่าระบบ = ใช้ค่าเริ่มต้น
+ * บันทึก SLA เฉพาะsubject {step_key: วัน|null} — ค่าว่าง/เท่าค่าระบบ = ใช้ค่าเริ่มต้น
  * ตรวจช่วงวัน (และเพดานค่าระบบตามบทบาท) แล้วบันทึก audit; err() ถ้าข้อมูลไม่ถูกต้อง
  */
 function save_case_sla_override(PDO $db, string $caseId, array $in, ?string $role): void {
@@ -307,7 +307,7 @@ function save_case_sla_override(PDO $db, string $caseId, array $in, ?string $rol
     if ($chg) audit('case_sla_override', $caseId, implode(', ', $chg));
 }
 
-/** ตรวจ SLA เฉพาะเรื่อง → [ค่าที่ต่างจากระบบ {step_key: วัน}, ค่าระบบตาม step_key]; err() ถ้าไม่ถูกต้อง */
+/** ตรวจ SLA เฉพาะsubject → [ค่าที่ต่างจากระบบ {step_key: วัน}, ค่าระบบตาม step_key]; err() ถ้าไม่ถูกต้อง */
 function check_sla_override(PDO $db, array $in, ?string $role): array {
     $defaults = [];
     foreach ($db->query('SELECT step_key, label, days_allowed FROM sla_steps')->fetchAll() as $r) $defaults[$r['step_key']] = $r;
@@ -383,7 +383,7 @@ function audit(string $action, ?string $target = null, ?string $detail = null): 
 /* ── ข้อมูลทดสอบ ─────────────────────────────────────────────
    สำนวนทดสอบมีเลขลงท้าย -TEST (เช่น CMP-2569-0001-TEST) เพื่อไม่ให้นับเลขปนกับเลขจริง:
    nextCaseId() นับเฉพาะเลขที่ยาว <prefix>+4 หลักพอดี จึงข้ามเลขทดสอบโดยอัตโนมัติ
-   เลขรับภายในกลุ่มของเรื่องทดสอบแยกลำดับด้วย group_receipts.is_test และลงท้าย -TEST เช่นกัน */
+   เลขรับภายในกลุ่มของsubjectทดสอบแยกลำดับด้วย group_receipts.is_test และลงท้าย -TEST เช่นกัน */
 const CGTS_TEST_SUFFIX = '-TEST';
 
 function is_test_case_id(?string $id): bool {
@@ -408,7 +408,7 @@ function next_test_case_id(PDO $db): string {
     return $prefix . str_pad((string)$seq, 4, '0', STR_PAD_LEFT) . CGTS_TEST_SUFFIX;
 }
 
-/** ลบสำนวนหนึ่งเรื่อง + ไฟล์ + ทุกตารางที่อ้างถึง (ใช้กับข้อมูลทดสอบ) — โยน exception ถ้าล้มเหลว */
+/** ลบสำนวนหนึ่งsubject + ไฟล์ + ทุกตารางที่อ้างถึง (ใช้กับข้อมูลทดสอบ) — โยน exception ถ้าล้มเหลว */
 function delete_case_cascade(PDO $db, string $cid): void {
     $uploadDir = __DIR__ . '/../uploads/';
     if ($db->inTransaction()) $db->rollBack();
@@ -435,7 +435,7 @@ function delete_case_cascade(PDO $db, string $cid): void {
         if ($db->inTransaction()) $db->rollBack();
         throw $e;
     }
-    // ลบไฟล์จริงหลัง commit — ข้ามไฟล์ที่เรื่องอื่นยังใช้อยู่
+    // ลบไฟล์จริงหลัง commit — ข้ามไฟล์ที่subjectอื่นยังใช้อยู่
     $used = $db->prepare("SELECT 1 FROM case_files WHERE stored_name = ? LIMIT 1");
     foreach (array_unique(array_filter($files)) as $sn) {
         $used->execute([$sn]);

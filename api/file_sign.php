@@ -42,7 +42,7 @@ $phase2 = sign_phase2_ready($db);
 if (!$fileId) err('ต้องระบุไฟล์ที่ลงนาม', 422);
 if (mb_strlen($note) > 2000) err('ข้อสั่งการยาวเกิน 2,000 ตัวอักษร', 422);
 
-/* ── ไฟล์ต้นทาง + สิทธิ์เข้าถึงเรื่อง ── */
+/* ── ไฟล์ต้นทาง + สิทธิ์เข้าถึงsubject ── */
 $q = $db->prepare("SELECT f.*, c.assignee_id, c.subject FROM case_files f JOIN cases c ON c.id = f.case_id WHERE f.id = ?");
 $q->execute([$fileId]);
 $src = $q->fetch();
@@ -61,8 +61,8 @@ if ($stepId) {
     if ($step['req_status'] !== 'pending' || $step['status'] !== 'pending') err('คำขอลงนามนี้ไม่อยู่ในลำดับรอลงนามของท่านแล้ว', 409);
     if ((int)$step['current_file_id'] !== $fileId) err('มีผู้ลงนามในฉบับใหม่กว่าแล้ว — กรุณาเปิดคำขอลงนามใหม่อีกครั้ง', 409);
 }
-// ผู้ที่ถูกขอให้ลงนามลงนามได้แม้ไม่ใช่ผู้รับผิดชอบเรื่อง — นอกนั้นนิติกร/เจ้าหน้าที่ลงนามได้เฉพาะเรื่องของตน
-if (!$step && !sign_can_access_case($db, $auth, $caseId)) err('ไม่มีสิทธิ์ลงนามในไฟล์ของเรื่องนี้', 403);
+// ผู้ที่ถูกขอให้ลงนามลงนามได้แม้ไม่ใช่ผู้รับผิดชอบsubject — นอกนั้นนิติกร/เจ้าหน้าที่ลงนามได้เฉพาะsubjectของตน
+if (!$step && !sign_can_access_case($db, $auth, $caseId)) err('ไม่มีสิทธิ์ลงนามในไฟล์ของsubjectนี้', 403);
 
 if ($vcode !== '') {
     if (!$phase2) $vcode = '';

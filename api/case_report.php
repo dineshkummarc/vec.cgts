@@ -9,7 +9,7 @@
      action = 'boss_external' → ผอ.สำนัก ส่งรายงานให้หน่วยงานภายนอก { agency, note, file_ids? } (ส่งto หัวหน้าธุรการ)
      action = 'boss_return'   → ผอ.สำนัก ส่งกลับให้นิติกรแก้ไขโดยตรง { note, file_ids? }
      action = 'hs_dispatch' / 'hs_signed' / 'hs_returned' → หัวหน้าธุรการ: ส่งเอกสารออก / บันทึกการลงนาม / ถูกตีกลับ → นิติกร
-     action = 'co_split'   → ผอ.กลุ่มร่วมดำเนินการ แยกเป็นเรื่องย่อยของกลุ่มตน { group? }
+     action = 'co_split'   → ผอ.กลุ่มร่วมดำเนินการ แยกเป็นsubjectย่อยของกลุ่มตน { group? }
    ============================================================ */
 require_once __DIR__ . '/_common.php';
 
@@ -152,9 +152,9 @@ if ($action === 'report_send') {
 if ($action === 'revise') {
     if (!in_array('report_sent_at', $caseCols) || !in_array('lawyer_id', $caseCols)) err('ระบบยังไม่รองรับการส่งกลับให้แก้ไข', 409);
     $leader = groupLeaderUserId($db, $case['assigned_group'] ?? null);
-    if (!can_lead_case($db, $auth, $case)) err('เฉพาะผู้อำนวยการกลุ่มที่รับผิดชอบเรื่องนี้', 403);
+    if (!can_lead_case($db, $auth, $case)) err('เฉพาะผู้อำนวยการกลุ่มที่รับผิดชอบsubjectนี้', 403);
     if (empty($case['report_sent_at'])) err('ยังไม่มีรายงานที่ส่งมา หรือส่งกลับให้แก้ไขไปแล้ว', 409);
-    if (in_array($case['status'], ['closed', 'rejected'], true)) err('เรื่องนี้สิ้นสุดแล้ว', 409);
+    if (in_array($case['status'], ['closed', 'rejected'], true)) err('subjectนี้สิ้นสุดแล้ว', 409);
     $done = $db->prepare("SELECT 1 FROM case_events WHERE case_id = ? AND title IN ('ผอ.กลุ่มส่งรายงานให้ธุรการ','ผอ.กลุ่มเสนอรายงานถึง ผอ.สำนัก','หัวหน้าธุรการเสนอรายงานถึง ผอ.สำนัก')
                           AND id > COALESCE((SELECT MAX(id) FROM case_events WHERE case_id = ? AND title IN ('รายงานผลการดำเนินการ','ผอ.สำนักส่งกลับให้ ผอ.กลุ่มแก้ไข')), 0) LIMIT 1");
     $done->execute([$caseId, $caseId]);
@@ -171,12 +171,12 @@ if ($action === 'revise') {
     if (!$newName) err('ไม่พบนิติกรที่เลือก', 404);
     $changed = $newLawyer !== $oldLawyer;
 
-    // ปลดล็อกรายงาน (ร่างเดิมยังอยู่ให้แก้to ) · ถ้าเปลี่ยนคน ส่งเรื่องให้นิติกรคนใหม่ทันที (ล็อกการเปลี่ยนไว้เหมือนเดิม)
+    // ปลดล็อกรายงาน (ร่างเดิมยังอยู่ให้แก้to ) · ถ้าเปลี่ยนคน ส่งsubjectให้นิติกรคนใหม่ทันที (ล็อกการเปลี่ยนไว้เหมือนเดิม)
     $db->prepare("UPDATE cases SET report_sent_at = NULL, status = 'reporting'"
         . ($changed ? ', lawyer_id = ?' . (in_array('lawyer_sent_at', $caseCols) ? ', lawyer_sent_at = NOW()' : '') : '')
         . " WHERE id = ?")->execute($changed ? [$newLawyer, $caseId] : [$caseId]);
 
-    // ไฟล์แนบประกอบการแก้ไข (อัปโหลดเข้าคลังสำนวนแล้ว — รับเฉพาะ id ของไฟล์ในเรื่องนี้)
+    // ไฟล์แนบประกอบการแก้ไข (อัปโหลดเข้าคลังสำนวนแล้ว — รับเฉพาะ id ของไฟล์ในsubjectนี้)
     $attNames = [];
     $fids = array_values(array_filter(array_map('intval', (array)($body['file_ids'] ?? []))));
     if ($fids) {
@@ -201,7 +201,7 @@ if ($action === 'revise') {
     json_out(['ok' => true, 'lawyer_changed' => $changed]);
 }
 
-/* ── ไฟล์แนบประกอบข้อสั่งการ (อัปโหลดเข้าคลังสำนวนแล้ว — รับ id ของไฟล์ในเรื่องนี้) → บรรทัดสรุปชื่อไฟล์ ── */
+/* ── ไฟล์แนบประกอบข้อสั่งการ (อัปโหลดเข้าคลังสำนวนแล้ว — รับ id ของไฟล์ในsubjectนี้) → บรรทัดสรุปชื่อไฟล์ ── */
 function attachedFilesLine(PDO $db, string $caseId, $ids, string $label): string {
     $fids = array_values(array_filter(array_map('intval', (array)$ids)));
     if (!$fids) return '';
@@ -264,14 +264,14 @@ function sendBackToLawyer(PDO $db, array $case, string $newLawyer, string $note,
       boss_return   → ส่งกลับให้นิติกรผู้ดำเนินการแก้ไขโดยตรง (ไม่ผ่าน ผอ.กลุ่ม) — รายงานฉบับแก้ไขเสนอตามขั้นตอนเดิม */
 if ($action === 'boss_external' || $action === 'boss_return') {
     if (!in_array($auth['role'], ['dir_admin', 'admin'], true)) err('เฉพาะผู้อำนวยการสำนัก', 403);
-    if (in_array($case['status'], ['closed', 'rejected'], true)) err('เรื่องนี้สิ้นสุดแล้ว', 409);
+    if (in_array($case['status'], ['closed', 'rejected'], true)) err('subjectนี้สิ้นสุดแล้ว', 409);
     $note = trim($body['note'] ?? '');
     if (mb_strlen($note) < 3) err('กรุณาระบุข้อสั่งการอย่างน้อย 3 ตัวอักษร', 422);
     $att = attachedFilesLine($db, $caseId, $body['file_ids'] ?? [], 'ไฟล์แนบประกอบข้อสั่งการ');
 
     if ($action === 'boss_return') {
         $lawyer = (string)($case['lawyer_id'] ?? '');
-        if ($lawyer === '') err('เรื่องนี้ยังไม่มีนิติกรผู้ดำเนินการ', 409);
+        if ($lawyer === '') err('subjectนี้ยังไม่มีนิติกรผู้ดำเนินการ', 409);
         $r = sendBackToLawyer($db, $case, $lawyer, $note, $att, 'ผอ.สำนักส่งกลับให้นิติกรแก้ไข', $actorName, $moment,
             "↩️ ผอ.สำนักส่งรายงานกลับให้แก้ไข: ");
         audit('boss_return', $caseId, $note);
@@ -299,14 +299,14 @@ if ($action === 'boss_external' || $action === 'boss_return') {
     json_out(['ok' => true]);
 }
 
-/* ── หัวหน้าธุรการ: เรื่องที่ ผอ.สำนักสั่งส่งหน่วยงานภายนอก ──
+/* ── หัวหน้าธุรการ: subjectที่ ผอ.สำนักสั่งส่งหน่วยงานภายนอก ──
       hs_dispatch → นำเอกสารส่งออกจากสำนักแล้ว (รอลงนาม)
       hs_signed   → บันทึกการลงนาม { sign_name, sign_position, sign_date } → เสร็จสิ้น
       hs_returned → ถูกตีกลับให้แก้ไข → ส่งนิติกร (ค่าเริ่มต้นคนเดิม) แก้ไขโดยตรง { note, lawyer_id?, file_ids? } */
 if (in_array($action, ['hs_dispatch', 'hs_signed', 'hs_returned'], true)) {
     if (!in_array($auth['role'], ['head_secretary', 'admin'], true)) err('เฉพาะหัวหน้าธุรการ', 403);
-    if (empty($case['ext_sent_at'])) err('เรื่องนี้ยังไม่ได้รับคำสั่งให้ส่งหน่วยงานภายนอก', 409);
-    if (in_array($case['status'], ['closed', 'rejected'], true)) err('เรื่องนี้สิ้นสุดแล้ว', 409);
+    if (empty($case['ext_sent_at'])) err('subjectนี้ยังไม่ได้รับคำสั่งให้ส่งหน่วยงานภายนอก', 409);
+    if (in_array($case['status'], ['closed', 'rejected'], true)) err('subjectนี้สิ้นสุดแล้ว', 409);
     $note = trim($body['note'] ?? '');
 
     if ($action === 'hs_dispatch') {
@@ -339,8 +339,8 @@ if (in_array($action, ['hs_dispatch', 'hs_signed', 'hs_returned'], true)) {
                       detail=?, actor=?, moment=? WHERE case_id=? AND step_key=?")
            ->execute(["{$signTxt}\nส่งถึง: " . ($case['ext_agency'] ?? '-') . ($note !== '' ? "\n{$note}" : '') . $att, $actorName, $moment, $caseId, $kOrder]);
         addEvent($db, $caseId, 'บันทึกการลงนาม — เสร็จสิ้น', $actorName, $moment, $signTxt . ($note !== '' ? "\n{$note}" : '') . $att, 'checkCircle');
-        // เรื่องเสร็จสิ้นสมบูรณ์ (ไม่ต้องเก็บเรื่องซ้ำ)
-        addEvent($db, $caseId, 'เก็บเรื่องเสร็จสิ้น', $actorName, $moment, 'เสร็จสิ้น — ' . $signTxt, 'checkCircle');
+        // subjectเสร็จสิ้นสมบูรณ์ (ไม่ต้องเก็บsubjectซ้ำ)
+        addEvent($db, $caseId, 'เก็บsubjectเสร็จสิ้น', $actorName, $moment, 'เสร็จสิ้น — ' . $signTxt, 'checkCircle');
         $info = "สำนวน {$caseId} {$signTxt} — เสร็จสิ้นการดำเนินการ";
         notify_role($db, 'dir_admin', $caseId, 'order_done', "✅ ลงนามแล้ว — เสร็จสิ้น: {$subjShort}", $info);
         notify_user($db, groupLeaderUserId($db, $case['assigned_group'] ?? null), $caseId, 'order_done', "✅ ลงนามแล้ว — เสร็จสิ้น: {$subjShort}", $info);
@@ -355,26 +355,26 @@ if (in_array($action, ['hs_dispatch', 'hs_signed', 'hs_returned'], true)) {
     if ($lawyer === '') err('กรุณาเลือกนิติกรผู้ดำเนินการแก้ไข', 422);
     $att = attachedFilesLine($db, $caseId, $body['file_ids'] ?? [], 'ไฟล์แนบประกอบการแก้ไข');
     $r = sendBackToLawyer($db, $case, $lawyer, $note, $att, 'ถูกตีกลับให้แก้ไข — ส่งนิติกรแก้ไข', $actorName, $moment,
-        "↩️ เรื่องถูกตีกลับให้แก้ไข: ");
-    notify_role($db, 'dir_admin', $caseId, 'revise', "↩️ เรื่องถูกตีกลับให้แก้ไข: {$subjShort}",
+        "↩️ subjectถูกตีกลับให้แก้ไข: ");
+    notify_role($db, 'dir_admin', $caseId, 'revise', "↩️ subjectถูกตีกลับให้แก้ไข: {$subjShort}",
         "หัวหน้าธุรการส่งให้ {$r['lawyer_name']} แก้ไข\n{$note}");
     audit('hs_returned', $caseId, $note);
     json_out(['ok' => true] + $r);
 }
 
-/* ── ผอ.กลุ่มร่วมดำเนินการ: แยกเป็นเรื่องย่อยของกลุ่มตน (เรื่องที่มอบกลุ่มร่วมไว้ก่อนมีระบบเรื่องย่อย) ── */
+/* ── ผอ.กลุ่มร่วมดำเนินการ: แยกเป็นsubjectย่อยของกลุ่มตน (subjectที่มอบกลุ่มร่วมไว้ก่อนมีระบบsubjectย่อย) ── */
 if ($action === 'co_split') {
     require_once __DIR__ . '/_group_receipt_lib.php';
-    if (!in_array('parent_case_id', $caseCols, true)) err('ระบบยังไม่รองรับเรื่องย่อย (รอ migrate)', 409);
-    if (!empty($case['parent_case_id'])) err('เรื่องนี้เป็นเรื่องย่อยอยู่แล้ว', 409);
+    if (!in_array('parent_case_id', $caseCols, true)) err('ระบบยังไม่รองรับsubjectย่อย (รอ migrate)', 409);
+    if (!empty($case['parent_case_id'])) err('subjectนี้เป็นsubjectย่อยอยู่แล้ว', 409);
     $co = cgtsCoGroups($case['co_groups'] ?? null);
     $want = trim((string)($body['group'] ?? ''));
     $mine = leader_group_names($db, (int)$auth['id']);
     $targets = $want !== '' ? [$want] : array_values(array_intersect($co, $mine));
-    if (!$targets) err('ท่านไม่ได้เป็น ผอ.กลุ่มร่วมดำเนินการของเรื่องนี้', 403);
+    if (!$targets) err('ท่านไม่ได้เป็น ผอ.กลุ่มร่วมดำเนินการของsubjectนี้', 403);
     $made = [];
     foreach ($targets as $g) {
-        if (!in_array($g, $co, true)) err('กลุ่ม "' . $g . '" ไม่ได้เป็นกลุ่มร่วมดำเนินการของเรื่องนี้', 422);
+        if (!in_array($g, $co, true)) err('กลุ่ม "' . $g . '" ไม่ได้เป็นกลุ่มร่วมดำเนินการของsubjectนี้', 422);
         if ($auth['role'] !== 'admin' && !in_array($g, $mine, true)) err('เฉพาะ ผอ.กลุ่ม "' . $g . '"', 403);
         $kid = spawnCoGroupCase($db, $caseId, $g, trim($body['note'] ?? '') ?: null, (int)$auth['id'], $actorName);
         if ($kid) $made[] = $kid;
@@ -388,7 +388,7 @@ if ($action === 'co_split') {
 
 /* ── ผอ.กลุ่ม ส่งรายงานผลกลับให้ธุรการ (เสร็จสิ้นขั้นตรวจข้อเท็จจริง) ── */
 if ($action === 'forward_up') {
-    if (is_dir_legal($auth['role']) && !can_lead_case($db, $auth, $case)) err('เฉพาะผู้อำนวยการกลุ่มที่รับผิดชอบเรื่องนี้ (กลุ่มร่วมดำเนินการ ให้รายงานจากเรื่องย่อยของกลุ่มตน)', 403);
+    if (is_dir_legal($auth['role']) && !can_lead_case($db, $auth, $case)) err('เฉพาะผู้อำนวยการกลุ่มที่รับผิดชอบsubjectนี้ (กลุ่มร่วมดำเนินการ ให้รายงานจากsubjectย่อยของกลุ่มตน)', 403);
     $note = trim($body['note'] ?? '');
     // ต้องมีความเห็น/ข้อสั่งการ นอกเหนือจากบรรทัดคำขึ้นต้น "เรียน ..."
     $lines = explode(chr(10), str_replace(chr(13), '', $note));
@@ -407,14 +407,14 @@ if ($action === 'forward_up') {
         audit('forward_report_up', $caseId, "[general] {$note}");
         json_out(['ok' => true]);
     }
-    // ผู้รับผิดชอบเรื่อง (clerk) — เรื่องที่ ผอ.สำนักส่งตรงถึง ผอ.กลุ่ม: clerk = ผอ.กลุ่มเอง หรือไม่มี clerk
+    // ผู้รับผิดชอบsubject (clerk) — subjectที่ ผอ.สำนักส่งตรงถึง ผอ.กลุ่ม: clerk = ผอ.กลุ่มเอง หรือไม่มี clerk
     $clerkUid = null;
     if (!empty($case['assignee_id'])) {
         $cu = $db->prepare("SELECT id FROM users WHERE officer_id = ? AND active = 1 LIMIT 1");
         $cu->execute([$case['assignee_id']]);
         $clerkUid = $cu->fetchColumn() ?: null;
     }
-    // เรื่องย่อยของกลุ่มร่วมดำเนินการ → รายงานตรงถึง ผอ.สำนักเสมอ
+    // subjectย่อยของกลุ่มร่วมดำเนินการ → รายงานตรงถึง ผอ.สำนักเสมอ
     if (!$clerkUid || (int)$clerkUid === (int)$auth['id'] || !empty($case['parent_case_id'])) {
         // ไม่ต้องผ่านธุรการ → เสนอรายงานถึง ผอ.สำนัก โดยตรง (เริ่มขั้นเสนอผู้บังคับบัญชา)
         addEvent($db, $caseId, 'ผอ.กลุ่มเสนอรายงานถึง ผอ.สำนัก', $actorName, $moment, $note, 'flag');
@@ -425,7 +425,7 @@ if ($action === 'forward_up') {
         }
         if (!empty($case['parent_case_id'])) {
             addEvent($db, $case['parent_case_id'], 'กลุ่มร่วมดำเนินการรายงานผลถึง ผอ.สำนัก', $actorName, $moment,
-                ($case['assigned_group'] ?? '') . ' — เรื่อง ' . $caseId . chr(10) . $note, 'users');
+                ($case['assigned_group'] ?? '') . ' — subject ' . $caseId . chr(10) . $note, 'users');
         }
         audit('forward_report_up', $caseId, "[direct] {$note}");
         json_out(['ok' => true, 'direct' => true]);
@@ -433,7 +433,7 @@ if ($action === 'forward_up') {
     addEvent($db, $caseId, 'ผอ.กลุ่มส่งรายงานให้ธุรการ', $actorName, $moment, $note, 'flag');
     // เสร็จสิ้น SLA ขั้น "ตรวจข้อเท็จจริง"
     try { completeSlaStep($db, $caseId, 'investigate'); } catch (Throwable) {}
-    // แจ้งธุรการเจ้าของเรื่อง (clerk = user ที่ผูกกับ assignee_id)
+    // แจ้งธุรการเจ้าของsubject (clerk = user ที่ผูกกับ assignee_id)
     if (!empty($case['assignee_id'])) {
         $cu = $db->prepare("SELECT id FROM users WHERE officer_id = ? AND active = 1 LIMIT 1");
         $cu->execute([$case['assignee_id']]);
@@ -497,30 +497,30 @@ if ($action === 'clerk_report_send') {
     json_out(['ok' => true]);
 }
 
-/* ── หัวหน้าธุรการ: เก็บเรื่อง — เสร็จสิ้นการดำเนินงาน ── */
+/* ── หัวหน้าธุรการ: เก็บsubject — เสร็จสิ้นการดำเนินงาน ── */
 if ($action === 'hs_archive') {
-    $note = trim($body['note'] ?? '') ?: 'เก็บเรื่อง เสร็จสิ้นการดำเนินงาน';
-    addEvent($db, $caseId, 'เก็บเรื่องเสร็จสิ้น', $actorName, $moment, $note, 'checkCircle');
+    $note = trim($body['note'] ?? '') ?: 'เก็บsubject เสร็จสิ้นการดำเนินงาน';
+    addEvent($db, $caseId, 'เก็บsubjectเสร็จสิ้น', $actorName, $moment, $note, 'checkCircle');
     audit('hs_archive', $caseId, $note);
     json_out(['ok' => true]);
 }
 
-/* ── หัวหน้าธุรการ: ดำเนินการเป็นเรื่องใหม่ —
-      เรื่องเดิมถูกจัดเก็บ + สำเนาเรื่อง/ไฟล์ทั้งหมดออกเป็นเลขรับใหม่ (status=received) ── */
+/* ── หัวหน้าธุรการ: ดำเนินการเป็นsubjectใหม่ —
+      subjectเดิมถูกจัดเก็บ + สำเนาsubject/ไฟล์ทั้งหมดออกเป็นเลขรับใหม่ (status=received) ── */
 if ($action === 'hs_reopen') {
-    $note = trim($body['note'] ?? '') ?: 'นำกลับมาดำเนินการเป็นเรื่องใหม่';
+    $note = trim($body['note'] ?? '') ?: 'นำกลับมาดำเนินการเป็นsubjectใหม่';
 
-    // ออกเลขเรื่องใหม่ (ตรรกะเดียวกับ nextCaseId ใน cases.php)
+    // ออกเลขsubjectใหม่ (ตรรกะเดียวกับ nextCaseId ใน cases.php)
     $year = date('Y') + 543;
     try { $pfx = $db->query("SELECT `value` FROM app_settings WHERE `key`='case_id_prefix'")->fetchColumn(); }
     catch (Throwable) { $pfx = null; }
     $pfx    = preg_replace('/[^A-Za-z0-9ก-๙]/', '', $pfx ?: 'CMP');
     $prefix = "{$pfx}-{$year}-";
     $last   = $db->prepare("SELECT id FROM cases WHERE id LIKE ? AND LENGTH(id) = ? ORDER BY id DESC LIMIT 1");
-    $last->execute([$prefix . '%', strlen($prefix) + 4]);   // ไม่นับเรื่องย่อย (<เลข>-2)
+    $last->execute([$prefix . '%', strlen($prefix) + 4]);   // ไม่นับsubjectย่อย (<เลข>-2)
     $lastId = $last->fetchColumn();
     $newId  = $prefix . str_pad($lastId ? ((int)substr($lastId, strlen($prefix), 4) + 1) : 1, 4, '0', STR_PAD_LEFT);
-    if (is_test_case_id($caseId)) $newId = next_test_case_id($db);   // เรื่องทดสอบ → เลขทดสอบ (ไม่กินเลขจริง)
+    if (is_test_case_id($caseId)) $newId = next_test_case_id($db);   // subjectทดสอบ → เลขทดสอบ (ไม่กินเลขจริง)
 
     // track_token ใหม่ (ถ้าคอลัมน์มี)
     $newToken = null;
@@ -532,7 +532,7 @@ if ($action === 'hs_reopen') {
         } while ($ex->fetchColumn());
     }
 
-    // สำเนาข้อมูลเรื่อง (เริ่มกระบวนการใหม่ — ไม่คัดลอกผู้รับผิดชอบ/ข้อสั่งการ/รายงานเดิม)
+    // สำเนาข้อมูลsubject (เริ่มกระบวนการใหม่ — ไม่คัดลอกผู้รับผิดชอบ/ข้อสั่งการ/รายงานเดิม)
     $copyCols = array_values(array_intersect(
         ['subject','track','cat','channel','cls','priority','anon','complainant','contact','agency','detail','sla'],
         $caseCols
@@ -542,7 +542,7 @@ if ($action === 'hs_reopen') {
     foreach ($copyCols as $cc) $insVals[] = $case[$cc];
     $insVals = array_merge($insVals, ['received', 0, date('Y-m-d'), (int)$auth['id']]);
     if ($newToken !== null) { $insCols[] = 'track_token'; $insVals[] = $newToken; }
-    // เรื่องสืบเนื่อง — อ้างเลขเรื่องเดิม (ถ้ามีคอลัมน์)
+    // subjectสืบเนื่อง — อ้างเลขsubjectเดิม (ถ้ามีคอลัมน์)
     if (in_array('origin_case_id', $caseCols)) { $insCols[] = 'origin_case_id'; $insVals[] = $caseId; }
     $db->prepare("INSERT INTO cases (" . implode(',', $insCols) . ") VALUES (" .
         implode(',', array_fill(0, count($insVals), '?')) . ")")->execute($insVals);
@@ -564,14 +564,14 @@ if ($action === 'hs_reopen') {
         $nFiles++;
     }
 
-    // เริ่มขั้น "รับเรื่อง" ของเรื่องใหม่ + บันทึกที่มา
+    // เริ่มขั้น "รับsubject" ของsubjectใหม่ + บันทึกที่มา
     try { startSlaStep($db, $newId, 'receive'); } catch (Throwable) {}
-    addEvent($db, $newId, 'รับเรื่องเข้าระบบ (เรื่องใหม่จาก ' . $caseId . ')', $actorName, $moment,
-        $note . ($nFiles ? "\n📎 สำเนาไฟล์ {$nFiles} ไฟล์จากเรื่องเดิม" : ''), 'inbox');
+    addEvent($db, $newId, 'รับsubjectเข้าระบบ (subjectใหม่จาก ' . $caseId . ')', $actorName, $moment,
+        $note . ($nFiles ? "\n📎 สำเนาไฟล์ {$nFiles} ไฟล์จากsubjectเดิม" : ''), 'inbox');
 
-    // เรื่องเดิม: บันทึกการจัดเก็บ (คงสถานะ closed)
-    addEvent($db, $caseId, 'ดำเนินการเป็นเรื่องใหม่', $actorName, $moment,
-        $note . "\nออกเลขเรื่องใหม่: {$newId}", 'flag');
+    // subjectเดิม: บันทึกการจัดเก็บ (คงสถานะ closed)
+    addEvent($db, $caseId, 'ดำเนินการเป็นsubjectใหม่', $actorName, $moment,
+        $note . "\nออกเลขsubjectใหม่: {$newId}", 'flag');
 
     audit('hs_reopen', $caseId, "new={$newId} files={$nFiles}");
     json_out(['ok' => true, 'new_id' => $newId]);

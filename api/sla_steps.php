@@ -11,7 +11,7 @@ $method = $_SERVER['REQUEST_METHOD'];
 $db     = getDB();
 $id     = (int)($_GET['id'] ?? 0);
 
-// GET ?group=ชื่อกลุ่ม — ขั้นตอน SLA ที่จะใช้กับเรื่องของกลุ่มนี้ (common + สายงานของกลุ่ม) ใช้แสดงตอนนำเข้าเรื่อง
+// GET ?group=ชื่อกลุ่ม — ขั้นตอน SLA ที่จะใช้กับsubjectของกลุ่มนี้ (common + สายงานของกลุ่ม) ใช้แสดงตอนนำเข้าsubject
 if ($method === 'GET' && isset($_GET['group'])) {
     $wt = caseWorkTrack($db, trim((string)$_GET['group']) ?: null);
     try {

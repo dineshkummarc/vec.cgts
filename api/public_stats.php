@@ -40,7 +40,7 @@ $chRows = $db->query(
 )->fetchAll();
 $channels = array_map(fn($r) => ['name' => $r['ch'], 'count' => (int)$r['n']], $chRows);
 
-/* เรื่องที่รับเข้าในปีปัจจุบัน (พ.ศ.) */
+/* subjectที่รับเข้าในปีปัจจุบัน (พ.ศ.) */
 $thisYear   = date('Y') + 543;
 $yearPrefix = 'CMP-' . $thisYear . '-%';
 $stmt = $db->prepare("SELECT COUNT(*) FROM cases WHERE id LIKE ?");
