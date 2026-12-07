@@ -259,7 +259,7 @@ function PublicHome({ go }) {
           <div style={{textAlign:"center",marginBottom:34}}>
             <span className="badge badge-maroon">ขั้นตอนการดำเนินงาน</span>
             <h2 style={{fontSize:26,marginTop:14}}>subjectของท่านดำเนินไปอย่างไร</h2>
-            <p className="muted" style={{marginTop:8}}>ทุกsubjectผ่านกระบวนการที่ได้มาตรฐานของLegal Affairs Group สอศ.</p>
+            <p className="muted" style={{marginTop:8}}>ทุกsubjectผ่านกระบวนการที่ได้มาตรฐานของLegal Affairs Group Vocational Education Commission</p>
           </div>
           <div className="grid" style={{gridTemplateColumns:"repeat(4,1fr)"}}>
             {process.map((s,i)=>(
@@ -686,14 +686,14 @@ function TrackStatus({ go, preset }) {
   return (
     <div className="container fade-in" style={{maxWidth:760,padding:"40px 28px 80px"}}>
       <button className="btn btn-ghost btn-sm" onClick={()=>go("home")} style={{marginBottom:14}}><Icon name="chevL" style={{width:16,height:16}}/> กลับHome</button>
-      <h1 style={{fontSize:26}}>Track statussubject</h1>
+      <h1 style={{fontSize:26}}>Track status</h1>
       <p className="muted" style={{marginTop:6,marginBottom:24}}>Enter your tracking code and the email address used for your submission to view the status. (For security reasons, the system will display only a summary status and will not reveal any personal information.)</p>
 
       <div className="card card-pad">
         <div className="grid" style={{gridTemplateColumns:"1.2fr 1fr auto",gap:12,alignItems:"flex-end"}}>
           <div className="field"><label>Tracking Code (Ticket)</label>
             <input className="input" placeholder="เช่น A3F8C20D91" value={code} onChange={e=>setCode(e.target.value.toUpperCase())} /></div>
-          <div className="field"><label>อีเมลที่ใช้ยื่นsubject</label>
+          <div className="field"><label>Email address used for submission</label>
             <input className="input" placeholder="you@email.com" value={email} onChange={e=>setEmail(e.target.value)} /></div>
           <button className="btn btn-primary" onClick={()=>doSearch()} disabled={loading || !!cooldownUntil} style={{height:43}}><Icon name="search" style={{width:16,height:16}}/> ค้นหา</button>
         </div>
