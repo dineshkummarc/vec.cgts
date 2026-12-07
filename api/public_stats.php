@@ -16,7 +16,7 @@ $rows = $db->query("SELECT track, COUNT(*) AS n FROM cases GROUP BY track")->fet
 $byTrack = ['discipline' => 0, 'legal' => 0];
 foreach ($rows as $r) $byTrack[$r['track']] = (int)$r['n'];
 
-/* สถานะ: ปิดแล้ว / อยู่ระหว่างดำเนินการ / ปฏิเสธ */
+/* สถานะ: ปิดแล้ว / In progress / ปฏิเสธ */
 $rows = $db->query("SELECT status, COUNT(*) AS n FROM cases GROUP BY status")->fetchAll();
 $byStatus = [];
 foreach ($rows as $r) $byStatus[$r['status']] = (int)$r['n'];

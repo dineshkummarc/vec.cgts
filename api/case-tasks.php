@@ -99,7 +99,7 @@ if ($method === 'POST' && $action === 'complete' && $id > 0) {
     $task->execute([$id]);
     $t = $task->fetch();
     if (!$t) err('ไม่พบงาน', 404);
-    if ($t['status'] !== 'in_progress') err('งานนี้ไม่ได้อยู่ระหว่างดำเนินการ', 422);
+    if ($t['status'] !== 'in_progress') err('งานนี้ไม่ได้In progress', 422);
 
     // mark done
     $db->prepare('UPDATE case_tasks SET status=\'done\',progress=100,completed_at=NOW(),completed_by=? WHERE id=?')
