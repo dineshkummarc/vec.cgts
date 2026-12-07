@@ -156,7 +156,7 @@ def front_cover(doc):
     L = WD_ALIGN_PARAGRAPH.LEFT
     para(doc, '', 16, after=36)
     para(doc, 'คู่มือการใช้งาน', 54, True, L, color=WHITE, after=0)
-    para(doc, 'ระบบบริหารจัดการงานนิติการ', 28, True, L, color=WHITE, after=0)
+    para(doc, 'Legal Affairs Management System', 28, True, L, color=WHITE, after=0)
     para(doc, 'ระบบติดตามเรื่องร้องเรียนและสำนวน (CGTS)', 26, True, L, color=WHITE, after=10)
     para(doc, 'ฉบับปรับปรุง ธันวาคม 2569', 18, False, L, color=WHITE, after=0)
     # เนื้อหาเริ่ม section ใหม่ — เลขหน้าเริ่ม 1 ที่คำนำ (ไม่นับปก) หัวกระดาษใช้ SECTIONPAGES
@@ -209,7 +209,7 @@ def back_cover(doc, blank_before=False):
         p.add_run().add_break(WD_BREAK.PAGE)
         doc.add_paragraph().paragraph_format.space_after = Pt(0)   # ย่อหน้าบนหน้าปกหลัง (ต้องมี ไม่งั้น Word ไม่สร้างหน้า)
     cover_footer(bg_ftr, [
-        ('ระบบบริหารจัดการงานนิติการ  สำนักนิติการ Office of the Vocational Education Commission  |  ปีงบประมาณ ๒๕๗๐', 14, True),
+        ('Legal Affairs Management System  สำนักนิติการ Office of the Vocational Education Commission  |  ปีงบประมาณ ๒๕๗๐', 14, True),
         ('', 10, False),
     ], WD_ALIGN_PARAGRAPH.CENTER)
     page_bg(bg_hdr, COVER_BACK)
@@ -283,7 +283,7 @@ def build(blank_before_back=False):
     p = para(doc, 'ข้อมูลเอกสาร', 20, True, color=MAROON, after=6)
     p.paragraph_format.page_break_before = True
     table(doc, ['รายการ', 'รายละเอียด'], [
-        ('ชื่อเอกสาร', 'คู่มือการใช้งานระบบบริหารจัดการงานนิติการ (ระบบติดตามเรื่องร้องเรียนและสำนวน — CGTS)'),
+        ('ชื่อเอกสาร', 'คู่มือการใช้งานLegal Affairs Management System (ระบบติดตามเรื่องร้องเรียนและสำนวน — CGTS)'),
         ('เลขที่เอกสาร', DOC_NO),
         ('แก้ไขครั้งที่', f'{REV} (ปรับปรุงทั้งฉบับให้ตรงกับระบบปัจจุบัน แทนฉบับ ก.ค. 2569)'),
         ('วันที่มีผล', EFF),
