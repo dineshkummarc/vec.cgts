@@ -6,7 +6,7 @@ uploads/*
 uploads/avatars/*
 !uploads/avatars/.htaccess
 
-# ไม่ track config ที่มีรหัสผ่าน
+# ไม่ track config ที่มีpassword
 config/db.php
 
 # OS / IDE
@@ -14,7 +14,7 @@ config/db.php
 Thumbs.db
 .vscode/
 
-# ไฟล์นำเข้าผู้ใช้ (มีรหัสผ่านเริ่มต้น)
+# ไฟล์นำเข้าผู้ใช้ (มีpasswordเริ่มต้น)
 data/*.csv
 
 # คีย์เข้ารหัส API key ของผู้ช่วย AI
