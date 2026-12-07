@@ -567,7 +567,7 @@ function headStyles(): void { ?>
           <td><code>wornwut</code></td>
           <td><code id="passShow2">—</code></td>
           <td>นายวรวุฒิ ดำขา</td>
-          <td><span class="badge badge-director">ผอ.กลุ่มนิติการ</span></td>
+          <td><span class="badge badge-director">ผอ.Legal Affairs Group</span></td>
         </tr>
         <tr>
           <td><code>yawrata</code></td>
