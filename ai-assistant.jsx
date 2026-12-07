@@ -3,7 +3,7 @@
    - AiChatWidget      ปุ่มลอย + หน้าต่างแชต (พิมพ์/พูด) พร้อม tool calling
    - AiAssistButton    ปุ่ม "AI ช่วยกรอก" ในแบบฟอร์ม (เสนอค่า + ข้อเสนอแนะประกอบการตัดสินใจ)
    - useAiForm         ลงทะเบียนแบบฟอร์มที่เปิดอยู่ ให้แชตกรอกให้ได้ (fill_form)
-   - AiSettingsPage    ตั้งค่าการเชื่อมต่อ LLM (admin)
+   - AiSettingsPage    ตั้งค่าการเชื่อมto  LLM (admin)
    ความปลอดภัย: เครื่องมือทุกตัวรันในเบราว์เซอร์ผ่าน api{} เดิม → ผ่าน require_auth และสิทธิ์ตามบทบาทของผู้ใช้
    API key อยู่ฝั่งเซิร์ฟเวอร์เท่านั้น (api/ai_chat.php เป็น proxy)
    ============================================================ */
@@ -102,7 +102,7 @@ function useAiSpeech(onText) {
     };
     r.onerror = (e) => {
       const m = { 'not-allowed': 'ไม่ได้รับอนุญาตให้ใช้ไมโครโฟน — กรุณาอนุญาตในเบราว์เซอร์', 'service-not-allowed': 'ไม่ได้รับอนุญาตให้ใช้ไมโครโฟน (ต้องเปิดผ่าน https)',
-                  'no-speech': 'ไม่ได้ยินเสียง — ลองพูดใหม่อีกครั้ง', 'audio-capture': 'ไม่พบไมโครโฟน', 'network': 'บริการแปลงเสียงเชื่อมต่อไม่ได้' }[e.error];
+                  'no-speech': 'ไม่ได้ยินเสียง — ลองพูดใหม่อีกครั้ง', 'audio-capture': 'ไม่พบไมโครโฟน', 'network': 'บริการแปลงเสียงเชื่อมto ไม่ได้' }[e.error];
       if (m) setError(m);
     };
     r.onend = () => { setListening(false); setInterim(''); };
@@ -722,7 +722,7 @@ function AiSettingsPage({ embedded }) {
     try { await aiApi.adminUpdate(p.id, { active: !p.active }); changed(); } catch (e) { alert(e.message); }
   };
   const remove = async (p) => {
-    if (!confirm(`ลบการเชื่อมต่อ "${p.name}"?`)) return;
+    if (!confirm(`ลบการเชื่อมto  "${p.name}"?`)) return;
     try { await aiApi.adminDelete(p.id); changed(); } catch (e) { alert(e.message); }
   };
   const quickTest = async (p) => {
@@ -738,21 +738,21 @@ function AiSettingsPage({ embedded }) {
     <div className="fade-in">
       {embedded ? (
         <div className="between" style={{gap:12,marginBottom:14,flexWrap:'wrap'}}>
-          <div className="muted sm">เชื่อมต่อผู้ให้บริการ LLM สำหรับผู้ช่วย AI — เปิด/ปิดได้ทีละการเชื่อมต่อ และเลือกโมเดลที่อนุญาตให้ผู้ใช้เลือก<InfoTip>{aiInfo}</InfoTip></div>
-          <button type="button" className="btn btn-primary btn-sm" onClick={() => setEdit({})}><Icon name="plus" style={{width:15,height:15}}/> เพิ่มการเชื่อมต่อ</button>
+          <div className="muted sm">เชื่อมto ผู้ให้บริการ LLM สำหรับผู้ช่วย AI — เปิด/ปิดได้ทีละการเชื่อมto  และเลือกโมเดลที่อนุญาตให้ผู้ใช้เลือก<InfoTip>{aiInfo}</InfoTip></div>
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => setEdit({})}><Icon name="plus" style={{width:15,height:15}}/> เพิ่มการเชื่อมto </button>
         </div>
       ) : (
-        <PageHead title="ตั้งค่าระบบ — ผู้ช่วย AI" sub="เชื่อมต่อผู้ให้บริการ LLM สำหรับผู้ช่วย AI — เปิด/ปิดได้ทีละการเชื่อมต่อ และเลือกโมเดลที่อนุญาตให้ผู้ใช้เลือก" info={aiInfo}>
-          <button type="button" className="btn btn-primary" onClick={() => setEdit({})}><Icon name="plus" style={{width:16,height:16}}/> เพิ่มการเชื่อมต่อ</button>
+        <PageHead title="ตั้งค่าระบบ — ผู้ช่วย AI" sub="เชื่อมto ผู้ให้บริการ LLM สำหรับผู้ช่วย AI — เปิด/ปิดได้ทีละการเชื่อมto  และเลือกโมเดลที่อนุญาตให้ผู้ใช้เลือก" info={aiInfo}>
+          <button type="button" className="btn btn-primary" onClick={() => setEdit({})}><Icon name="plus" style={{width:16,height:16}}/> เพิ่มการเชื่อมto </button>
         </PageHead>
       )}
       {err && <div className="notice notice-err" style={{marginBottom:12}}><Icon name="alert"/><div>{err}</div></div>}
       {list === null ? <SkeletonRows rows={3}/> : list.length === 0 ? (
         <div className="card card-pad" style={{textAlign:'center',padding:40}}>
           <Icon name="sparkle" style={{width:34,height:34,color:'var(--maroon)',margin:'0 auto 10px'}}/>
-          <div style={{fontWeight:600}}>ยังไม่มีการเชื่อมต่อ AI</div>
+          <div style={{fontWeight:600}}>ยังไม่มีการเชื่อมto  AI</div>
           <div className="faint sm" style={{marginTop:4}}>เพิ่ม OpenRouter, Google AI Studio, ThaiLLM หรือเซิร์ฟเวอร์ OpenAI-compatible อื่น ๆ</div>
-          <button type="button" className="btn btn-primary" style={{marginTop:14}} onClick={() => setEdit({})}><Icon name="plus" style={{width:16,height:16}}/> เพิ่มการเชื่อมต่อ</button>
+          <button type="button" className="btn btn-primary" style={{marginTop:14}} onClick={() => setEdit({})}><Icon name="plus" style={{width:16,height:16}}/> เพิ่มการเชื่อมto </button>
         </div>
       ) : (
         <div style={{display:'grid',gap:12}}>
@@ -769,7 +769,7 @@ function AiSettingsPage({ embedded }) {
                 <div className="sm" style={{marginTop:8}}>
                   โมเดลที่เปิดให้เลือก: {p.enabled_models.length
                     ? p.enabled_models.slice(0, 6).map(m => { const cb = AI_CAP_BADGE[(p.model_caps || {})[m]]; return <span key={m} className="badge badge-info" style={{fontSize:11,marginRight:4}}>{m}{m === p.default_model ? ' ★' : ''}{cb ? ' · ' + cb.l : ''}</span>; })
-                    : <span style={{color:'var(--danger)'}}>ยังไม่ได้เลือก — ผู้ใช้จะยังไม่เห็นการเชื่อมต่อนี้</span>}
+                    : <span style={{color:'var(--danger)'}}>ยังไม่ได้เลือก — ผู้ใช้จะยังไม่เห็นการเชื่อมto นี้</span>}
                   {p.enabled_models.length > 6 && <span className="faint tiny">+{p.enabled_models.length - 6}</span>}
                 </div>
                 {p.last_test_at && <div className="tiny" style={{marginTop:6,color: p.last_test_ok ? 'var(--ok)' : 'var(--danger)'}}>
@@ -778,7 +778,7 @@ function AiSettingsPage({ embedded }) {
               <div className="vcenter" style={{gap:6,flexWrap:'wrap'}}>
                 <label className="vcenter" style={{gap:6,cursor:'pointer',fontSize:13,marginRight:6}}>
                   <input type="checkbox" checked={p.active} onChange={() => toggle(p)}/> เปิดใช้งาน</label>
-                <button type="button" className="btn btn-outline btn-sm" disabled={testing === p.id} onClick={() => quickTest(p)}><Icon name="plug" style={{width:14,height:14}}/> {testing === p.id ? 'กำลังทดสอบ…' : 'ทดสอบการเชื่อมต่อ'}</button>
+                <button type="button" className="btn btn-outline btn-sm" disabled={testing === p.id} onClick={() => quickTest(p)}><Icon name="plug" style={{width:14,height:14}}/> {testing === p.id ? 'กำลังทดสอบ…' : 'ทดสอบการเชื่อมto '}</button>
                 <button type="button" className="btn btn-outline btn-sm" onClick={() => setEdit(p)}><Icon name="edit" style={{width:14,height:14}}/> แก้ไข / เลือกโมเดล</button>
                 <button type="button" className="btn btn-ghost btn-sm" onClick={() => remove(p)} title="ลบ"><Icon name="trash" style={{width:14,height:14}}/></button>
               </div>
@@ -878,7 +878,7 @@ function AiProviderModal({ prov, onClose, onSaved }) {
       <div className="modal" style={{maxWidth:760}}>
         <div className="modal-h">
           <div className="vcenter" style={{gap:8}}><Icon name="plug" style={{width:20,height:20,color:'var(--maroon)'}}/>
-            <h3 style={{fontSize:17}}>{isNew && !id ? 'เพิ่มการเชื่อมต่อ AI' : 'แก้ไขการเชื่อมต่อ AI'}</h3></div>
+            <h3 style={{fontSize:17}}>{isNew && !id ? 'เพิ่มการเชื่อมto  AI' : 'แก้ไขการเชื่อมto  AI'}</h3></div>
           <button type="button" className="icon-btn" onClick={onClose} disabled={!!busy}><Icon name="x"/></button>
         </div>
         <div className="modal-b" style={{display:'flex',flexDirection:'column',gap:14}}>
@@ -896,7 +896,7 @@ function AiProviderModal({ prov, onClose, onSaved }) {
           )}
           {(preset !== '' || !isNew || id) && <>
             <div className="form-grid" style={{gridTemplateColumns:'1fr 1fr',gap:12}}>
-              <div className="field" style={{margin:0}}><label>ชื่อการเชื่อมต่อ <span className="req">*</span></label>
+              <div className="field" style={{margin:0}}><label>ชื่อการเชื่อมto  <span className="req">*</span></label>
                 <input className="input" value={f.name} onChange={e => set('name', e.target.value)} placeholder="เช่น OpenRouter (หน่วยงาน)"/></div>
               <div className="field" style={{margin:0}}><label>ชนิด API</label>
                 <select className="select" value={f.type} onChange={e => set('type', e.target.value)}>
@@ -925,7 +925,7 @@ function AiProviderModal({ prov, onClose, onSaved }) {
               <div className="vcenter between" style={{gap:10,flexWrap:'wrap'}}>
                 <div><b>โมเดล</b> <span className="faint sm">— เลือกโมเดลที่อนุญาตให้ผู้ใช้เลือกในหน้าต่างแชต</span></div>
                 <button type="button" className="btn btn-outline btn-sm" onClick={doTest} disabled={busy === 'test' || !(f.base_url.trim() || f.type === 'gemini')}>
-                  <Icon name="plug" style={{width:14,height:14}}/> {busy === 'test' ? 'กำลังทดสอบ…' : 'ทดสอบการเชื่อมต่อ'}</button>
+                  <Icon name="plug" style={{width:14,height:14}}/> {busy === 'test' ? 'กำลังทดสอบ…' : 'ทดสอบการเชื่อมto '}</button>
               </div>
               {test && <div className={"notice " + (test.ok ? "notice-ok" : "notice-err")} style={{margin:'10px 0 0'}}><Icon name={test.ok ? 'checkCircle' : 'alert'}/><div className="sm">{test.msg}</div></div>}
               {models.length > 0 && <>
@@ -948,12 +948,12 @@ function AiProviderModal({ prov, onClose, onSaved }) {
                   {shown.length > 400 && <div className="faint tiny" style={{padding:8}}>แสดง 400 รายการแรก — พิมพ์ค้นหาเพื่อกรอง</div>}
                 </div>
               </>}
-              {models.length === 0 && !test && <div className="faint sm" style={{marginTop:8}}>กด "ทดสอบการเชื่อมต่อ" เพื่อดึงรายชื่อโมเดลจากผู้ให้บริการ</div>}
+              {models.length === 0 && !test && <div className="faint sm" style={{marginTop:8}}>กด "ทดสอบการเชื่อมto " เพื่อดึงรายชื่อโมเดลจากผู้ให้บริการ</div>}
               {extra.length > 0 && <div className="tiny" style={{marginTop:6}}>เปิดไว้แต่ไม่พบในรายการล่าสุด: {extra.map(m => <span key={m} className="badge" style={{fontSize:11,marginRight:4,cursor:'pointer'}} onClick={() => toggleM(m)} title="คลิกเพื่อเอาออก">{m} ✕</span>)}</div>}
               {enabled.length > 0 && (
                 <div style={{marginTop:12}}>
                   <div className="sm" style={{fontWeight:600}}>ความสามารถของโมเดลที่เลือก</div>
-                  <div className="faint tiny" style={{marginBottom:6}}>ระบบเดาจากชื่อโมเดลให้ก่อน — แก้ได้ · โมเดล OCR จะไม่แสดงในหน้าต่างแชต แต่ใช้ถอดข้อความจากรูป/เอกสารสแกนที่แนบ ก่อนส่งให้โมเดลแชตวิเคราะห์ (ใช้กับโมเดลแชตทุกการเชื่อมต่อ)</div>
+                  <div className="faint tiny" style={{marginBottom:6}}>ระบบเดาจากชื่อโมเดลให้ก่อน — แก้ได้ · โมเดล OCR จะไม่แสดงในหน้าต่างแชต แต่ใช้ถอดข้อความจากรูป/เอกสารสแกนที่แนบ ก่อนส่งให้โมเดลแชตวิเคราะห์ (ใช้กับโมเดลแชตทุกการเชื่อมto )</div>
                   <div style={{border:'1px solid var(--line)',borderRadius:8,maxHeight:220,overflowY:'auto'}}>
                     {enabled.map(m => (
                       <div key={m} className="vcenter ai-model-row" style={{gap:8}}>
@@ -976,7 +976,7 @@ function AiProviderModal({ prov, onClose, onSaved }) {
                         {chatEnabled.map(m => <option key={m} value={m}>{m}</option>)}
                       </select>
                     </div>
-                  ) : <div className="faint tiny" style={{marginTop:8}}>การเชื่อมต่อนี้มีเฉพาะโมเดล OCR — จะไม่แสดงในหน้าต่างแชต แต่ใช้อ่านไฟล์แนบให้โมเดลแชตของการเชื่อมต่ออื่น</div>}
+                  ) : <div className="faint tiny" style={{marginTop:8}}>การเชื่อมto นี้มีเฉพาะโมเดล OCR — จะไม่แสดงในหน้าต่างแชต แต่ใช้อ่านไฟล์แนบให้โมเดลแชตของการเชื่อมto อื่น</div>}
                 </div>
               )}
             </div>
