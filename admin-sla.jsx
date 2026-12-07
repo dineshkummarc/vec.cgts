@@ -198,7 +198,7 @@ function SlaSettingsPage({ currentUser }) {
       {!loading && !canEdit && (
         <div className="notice notice-warn">
           <Icon name="lock"/>
-          <div>คุณมีสิทธิ์ดูข้อมูลเท่านั้น การแก้ไขต้องใช้สิทธิ์ <b>ผอ.กลุ่มนิติการ</b> หรือ <b>ผู้ดูแลระบบ</b></div>
+          <div>คุณมีสิทธิ์ดูข้อมูลเท่านั้น การแก้ไขต้องใช้สิทธิ์ <b>ผอ.Legal Affairs Group</b> หรือ <b>ผู้ดูแลระบบ</b></div>
         </div>
       )}
 
@@ -261,7 +261,7 @@ function SlaStepsSection({ canEdit, fmtUpdated }) {
         </div>
         <div>
           <div style={{fontWeight:700,fontSize:16}}>กรอบเวลาตามขั้นตอน</div>
-          <div className="faint tiny">รวมทุกขั้นตอน {totalDays} วัน · แก้ไขได้เฉพาะ ผอ.กลุ่มนิติการ และผู้ดูแลระบบ</div>
+          <div className="faint tiny">รวมทุกขั้นตอน {totalDays} วัน · แก้ไขได้เฉพาะ ผอ.Legal Affairs Group และผู้ดูแลระบบ</div>
         </div>
       </div>
 
