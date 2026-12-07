@@ -8,9 +8,9 @@
 /* ── สีสำหรับ status ── */
 const SLA_COLOR = { g:'var(--ok)', a:'var(--warn)', r:'var(--danger)' };
 const STATUS_TH = {
-  received:'รับsubject', screening:'กลั่นกรอง', rejected:'ปฏิเสธ',
+  received:'รับเรื่อง', screening:'กลั่นกรอง', rejected:'ปฏิเสธ',
   case:'เปิดสำนวน', assigned:'มอบหมายแล้ว',
-  investigating:'ตรวจข้อเท็จจริง', reporting:'รายงาน', closed:'Close subject',
+  investigating:'ตรวจข้อเท็จจริง', reporting:'รายงาน', closed:'ปิดเรื่อง',
 };
 
 /* ── DrillDownModal ─────────────────────────────────────────── */
@@ -81,7 +81,7 @@ function DrillDownModal({ title, params, onClose, onOpenCase }) {
                   <thead>
                     <tr>
                       <th>รหัส / เลขรับ</th>
-                      <th>subject</th>
+                      <th>เรื่อง</th>
                       <th>หน่วยงาน</th>
                       <th>สถานะ</th>
                       <th>SLA</th>
@@ -528,8 +528,8 @@ function ExecDashboard({ currentUser, onOpenCase }) {
 
         {/* Aging */}
         <div className="card" style={{padding:20}}>
-          <h4 style={{margin:'0 0 16px',fontSize:14}}>อายุsubject (Case Aging)</h4>
-          <AgingSection aging={aging} onDrill={(key,label)=>openDrill(`อายุsubject: ${label}`, {drill:key})}/>
+          <h4 style={{margin:'0 0 16px',fontSize:14}}>อายุเรื่อง (Case Aging)</h4>
+          <AgingSection aging={aging} onDrill={(key,label)=>openDrill(`อายุเรื่อง: ${label}`, {drill:key})}/>
         </div>
       </div>
 
@@ -561,11 +561,11 @@ function ExecDashboard({ currentUser, onOpenCase }) {
             <div className="vcenter" style={{gap:12,fontSize:11}}>
               <div className="vcenter" style={{gap:4}}>
                 <div style={{width:10,height:10,borderRadius:2,background:'var(--maroon)',opacity:.75}}/>
-                <span>รับsubject</span>
+                <span>รับเรื่อง</span>
               </div>
               <div className="vcenter" style={{gap:4}}>
                 <div style={{width:10,height:10,borderRadius:2,background:'var(--ok)',opacity:.8}}/>
-                <span>Close subject</span>
+                <span>ปิดเรื่อง</span>
               </div>
             </div>
           </div>
