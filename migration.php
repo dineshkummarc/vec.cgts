@@ -127,7 +127,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'migra
         $pdo->exec("
             INSERT INTO role_labels (role, label) VALUES
               ('officer',          'เจ้าหน้าที่นิติการ / ธุรการ'),
-              ('dir_legal',        'ผอ.กลุ่มนิติการ'),
+              ('dir_legal',        'ผอ.Legal Affairs Group'),
               ('dir_admin',        'ผอ.สำนักนิติการ'),
               ('secretary',        'เลขาธิการ สอศ.'),
               ('deputy_secretary', 'รองเลขาธิการ สอศ.'),
@@ -416,7 +416,7 @@ $allDone = $status['todo'] && $status['enum'] && $status['users'] >= 4 && $statu
           <div class="step-desc">
             ตั้งค่าระยะเวลา SLA (จำนวนวัน) สำหรับแต่ละสายงานและหมวดงาน<br>
             ค่าเริ่มต้น 8 หมวด: งานร้องเรียน/วินัย/อุทธรณ์/ร้องทุกข์ และ ระเบียบ/สัญญา/คดี/ละเมิด<br>
-            ปรับได้โดย <b>ผอ.กลุ่มนิติการ</b> และ <b>ผู้ดูแลระบบ</b> ในเมนู "ตั้งค่า SLA"
+            ปรับได้โดย <b>ผอ.Legal Affairs Group</b> และ <b>ผู้ดูแลระบบ</b> ในเมนู "ตั้งค่า SLA"
           </div>
           <span class="step-badge <?= $status['sla'] >= 8 ? 'badge-done' : 'badge-pending' ?>">
             <?= $status['sla'] >= 8 ? "✓ มีข้อมูล {$status['sla']} หมวดแล้ว" : "⏳ พบ {$status['sla']} หมวด (ต้องการ 8)" ?>
