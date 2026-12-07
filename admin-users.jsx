@@ -370,7 +370,7 @@ function printCredentials(rows) {
 ${rows.map(r => `<div class="slip"><div class="name">${esc(r.display_name)}</div>
 <table><tr><td>Username</td><td class="mono">${esc(r.username)}</td></tr>
 <tr><td>password</td><td class="mono">${esc(r.password)}</td></tr></table>
-<div class="note">เข้าระบบที่ ${esc(loginUrl)} · กรุณาเปลี่ยนpasswordหลังเข้าสู่ระบบครั้งแรก</div></div>`).join('')}
+<div class="note">เข้าระบบที่ ${esc(loginUrl)} · กรุณาเปลี่ยนpasswordหลังLog inครั้งแรก</div></div>`).join('')}
 <script>window.onload=()=>window.print()<\/script></body></html>`);
   w.document.close();
 }
@@ -660,7 +660,7 @@ function UserSecurityAdminModal({ user, onChanged, onClose }) {
             </section>
             <section>
               <div className="vcenter between" style={{marginBottom:8}}>
-                <h4 style={{fontSize:15,margin:0}}>อุปกรณ์ที่เข้าสู่ระบบ ({st.sessions.length})</h4>
+                <h4 style={{fontSize:15,margin:0}}>อุปกรณ์ที่Log in ({st.sessions.length})</h4>
                 {st.sessions.length > 0 && (
                   <button className="btn btn-primary btn-sm" disabled={busy} onClick={revokeAll}>
                     <Icon name="logout" style={{width:14,height:14}}/> ระงับทุกเซสชัน
@@ -669,7 +669,7 @@ function UserSecurityAdminModal({ user, onChanged, onClose }) {
               </div>
               <SessionList sessions={st.sessions.map(s => ({ ...s, current: false }))} onRevoke={revokeOne} busyId={busyId}/>
               <div className="faint tiny" style={{marginTop:10}}>
-                การระงับมีผลทันที ผู้ใช้จะถูกออกจากระบบในการใช้งานครั้งNext · หากต้องการห้ามเข้าสู่ระบบอีก ให้ "ปิดใช้งาน" บัญชี หรือรีเซ็ตpassword
+                การระงับมีผลทันที ผู้ใช้จะถูกออกจากระบบในการใช้งานครั้งNext · หากต้องการห้ามLog inอีก ให้ "ปิดใช้งาน" บัญชี หรือรีเซ็ตpassword
               </div>
             </section>
           </>}
@@ -800,7 +800,7 @@ function UserManagementPage({ currentUser, officers, roleLabels }) {
         <div className="vcenter" style={{gap:4,flexWrap:'wrap'}}>
           {u.can_manage_users ? <IconTip ic="shieldCheck" tone="info" label="จัดการผู้ใช้" desc="ได้รับสิทธิ์เพิ่ม/แก้ไขบัญชีผู้ใช้"/> : null}
           {Number(u.totp_enabled) ? <IconTip ic="lock" tone="ok" label="2FA" desc="เปิดใช้การยืนยันตัวตน 2 ขั้นตอนแล้ว"/> : null}
-          {Number(u.active_sessions) > 0 ? <span className="badge" title="จำนวนอุปกรณ์ที่เข้าสู่ระบบอยู่"><Icon name="monitor" style={{width:11,height:11}}/> {u.active_sessions}</span> : null}
+          {Number(u.active_sessions) > 0 ? <span className="badge" title="จำนวนอุปกรณ์ที่Log inอยู่"><Icon name="monitor" style={{width:11,height:11}}/> {u.active_sessions}</span> : null}
           {!u.can_manage_users && !Number(u.totp_enabled) && !Number(u.active_sessions) && <span className="faint tiny">—</span>}
         </div>
       </td>
@@ -1014,7 +1014,7 @@ function UserManagementPage({ currentUser, officers, roleLabels }) {
                   ต้องการปิดใช้งานบัญชีของ<br/>
                   <b style={{color:'var(--ink)'}}>{u.display_name}</b>
                   <span className="faint"> ({u.username})</span><br/>
-                  บัญชีจะไม่สามารถเข้าสู่ระบบได้จนกว่าจะเปิดใช้งานอีกครั้ง
+                  บัญชีจะไม่สามารถLog inได้จนกว่าจะเปิดใช้งานอีกครั้ง
                 </div>
               </div>
               <div style={{display:'flex',gap:10,marginTop:4}}>
@@ -1036,7 +1036,7 @@ function UserManagementPage({ currentUser, officers, roleLabels }) {
 // AuditLogPage — บันทึกการใช้งานระบบ (admin / head_secretary)
 // ════════════════════════════════════════════════════════════
 const AUDIT_ACTION_LABELS = {
-  login:'เข้าสู่ระบบ', logout:'ออกจากระบบ', switch_role:'สลับบทบาท',
+  login:'Log in', logout:'ออกจากระบบ', switch_role:'สลับบทบาท',
   impersonate_start:'เริ่มสวมสิทธิ์ผู้ใช้', impersonate_end:'เลิกสวมสิทธิ์ผู้ใช้',
   profile_update:'แก้ไขโปรไฟล์', avatar_update:'เปลี่ยนรูปโปรไฟล์', avatar_remove:'ลบรูปโปรไฟล์',
   session_revoke:'ระงับเซสชัน', session_revoke_others:'ระงับเซสชันอื่น', session_revoke_all:'ระงับเซสชันทั้งหมด', session_limit:'จำกัดจำนวนเซสชัน',
