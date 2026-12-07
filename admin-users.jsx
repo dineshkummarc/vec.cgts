@@ -164,14 +164,14 @@ function UserModal({ user, officers, roleLabels, isAdmin, isDirLegal, onSave, on
           )}
 
           <div className="field">
-            <label>ชื่อผู้ใช้ <span className="req">*</span></label>
+            <label>Username <span className="req">*</span></label>
             <input className="input" value={form.username} onChange={e=>set('username',e.target.value)}
               disabled={!isNew && !isAdmin} required placeholder="a-z, 0-9, _"/>
           </div>
 
           {isNew && (
             <div className="field">
-              <label>รหัสผ่าน <span className="req">*</span></label>
+              <label>password <span className="req">*</span></label>
               <input className="input" type="password" value={form.password}
                 onChange={e=>set('password',e.target.value)} required minLength={6} autoComplete="new-password"/>
               <span className="hint">อย่างน้อย 6 ตัวอักษร</span>
@@ -282,7 +282,7 @@ function UserModal({ user, officers, roleLabels, isAdmin, isDirLegal, onSave, on
   );
 }
 
-/* ---------- modal รีเซ็ตรหัสผ่าน ---------- */
+/* ---------- modal รีเซ็ตpassword ---------- */
 function ResetPassModal({ user, onClose }) {
   const [pass, setPass]   = useState('');
   const [done, setDone]   = useState(false);
@@ -304,20 +304,20 @@ function ResetPassModal({ user, onClose }) {
     <div style={OVERLAY_STYLE}>
       <div style={{...BOX_STYLE_BASE, maxWidth:400, overflow:'hidden'}} onClick={e=>e.stopPropagation()}>
         <div style={{padding:'20px 24px',borderBottom:'1px solid var(--line)',display:'flex',alignItems:'center',justifyContent:'space-between',flexShrink:0,background:'var(--surface)',borderRadius:'var(--r-lg) var(--r-lg) 0 0'}}>
-          <h3 style={{margin:0,fontSize:17}}>รีเซ็ตรหัสผ่าน</h3>
+          <h3 style={{margin:0,fontSize:17}}>รีเซ็ตpassword</h3>
           <button className="icon-btn" onClick={onClose}><Icon name="x"/></button>
         </div>
         <div style={{padding:'0 24px',overflowY:'auto',flex:1,display:'flex',flexDirection:'column',gap:14,paddingTop:16}}>
           {done ? (
             <div className="notice notice-ok"><Icon name="checkCircle"/>
-              <div>รีเซ็ตรหัสผ่านของ <b>{user.display_name}</b> สำเร็จแล้ว</div>
+              <div>รีเซ็ตpasswordของ <b>{user.display_name}</b> สำเร็จแล้ว</div>
             </div>
           ) : (
             <form id="reset-form" onSubmit={submit} style={{display:'flex',flexDirection:'column',gap:14}}>
-              <p className="sm muted" style={{margin:0}}>ตั้งรหัสผ่านใหม่สำหรับ <b>{user.display_name}</b> ({user.username})</p>
+              <p className="sm muted" style={{margin:0}}>ตั้งpasswordใหม่สำหรับ <b>{user.display_name}</b> ({user.username})</p>
               {err && <div className="notice notice-err"><Icon name="alert"/><div>{err}</div></div>}
               <div className="field">
-                <label>รหัสผ่านใหม่ <span className="req">*</span></label>
+                <label>passwordใหม่ <span className="req">*</span></label>
                 <input className="input" type="password" value={pass} onChange={e=>setPass(e.target.value)}
                   required minLength={6} autoComplete="new-password" autoFocus/>
                 <span className="hint">อย่างน้อย 6 ตัวอักษร</span>
@@ -331,7 +331,7 @@ function ResetPassModal({ user, onClose }) {
             : <>
                 <button type="button" className="btn btn-ghost" onClick={onClose}>ยกเลิก</button>
                 <button type="submit" form="reset-form" className="btn btn-primary" disabled={saving}>
-                  {saving ? <LoadingSpinner/> : 'รีเซ็ตรหัสผ่าน'}
+                  {saving ? <LoadingSpinner/> : 'รีเซ็ตpassword'}
                 </button>
               </>}
         </div>
@@ -340,7 +340,7 @@ function ResetPassModal({ user, onClose }) {
   );
 }
 
-/* ---------- รีเซ็ตรหัสผ่านหลายคน + พิมพ์ ---------- */
+/* ---------- รีเซ็ตpasswordหลายคน + พิมพ์ ---------- */
 function genPassword(len = 8) {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
   const buf = new Uint32Array(len);
@@ -354,7 +354,7 @@ function printCredentials(rows) {
   if (!w) { alert('เบราว์เซอร์บล็อกหน้าต่างพิมพ์ กรุณาอนุญาต pop-up'); return; }
   const now = new Date().toLocaleString('th-TH');
   const loginUrl = location.origin + (window.__APP_BASE__ || '/');
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>รหัสผ่านผู้ใช้งาน</title>
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>passwordผู้ใช้งาน</title>
 <style>
   body{font-family:'Sarabun','TH Sarabun New',sans-serif;margin:24px;color:#000}
   h2{margin:0 0 4px} .sub{color:#555;margin-bottom:16px;font-size:13px}
@@ -366,11 +366,11 @@ function printCredentials(rows) {
   @media print{body{margin:10mm}}
 </style></head><body>
 <h2>ข้อมูลบัญชีผู้ใช้งาน — Legal Affairs Management System</h2>
-<div class="sub">รีเซ็ตรหัสผ่านเมื่อ ${esc(now)} · ${rows.length} บัญชี</div>
+<div class="sub">รีเซ็ตpasswordเมื่อ ${esc(now)} · ${rows.length} บัญชี</div>
 ${rows.map(r => `<div class="slip"><div class="name">${esc(r.display_name)}</div>
-<table><tr><td>ชื่อผู้ใช้</td><td class="mono">${esc(r.username)}</td></tr>
-<tr><td>รหัสผ่าน</td><td class="mono">${esc(r.password)}</td></tr></table>
-<div class="note">เข้าระบบที่ ${esc(loginUrl)} · กรุณาเปลี่ยนรหัสผ่านหลังเข้าสู่ระบบครั้งแรก</div></div>`).join('')}
+<table><tr><td>Username</td><td class="mono">${esc(r.username)}</td></tr>
+<tr><td>password</td><td class="mono">${esc(r.password)}</td></tr></table>
+<div class="note">เข้าระบบที่ ${esc(loginUrl)} · กรุณาเปลี่ยนpasswordหลังเข้าสู่ระบบครั้งแรก</div></div>`).join('')}
 <script>window.onload=()=>window.print()<\/script></body></html>`);
   w.document.close();
 }
@@ -385,7 +385,7 @@ function BulkResetPassModal({ users, onClose }) {
 
   const submit = async e => {
     e.preventDefault();
-    if (mode === 'same' && pass.length < 6) { setErr('รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร'); return; }
+    if (mode === 'same' && pass.length < 6) { setErr('passwordต้องมีอย่างน้อย 6 ตัวอักษร'); return; }
     setErr(''); setRunning(true); setProgress(0);
     const out = [];
     for (const u of users) {
@@ -407,7 +407,7 @@ function BulkResetPassModal({ users, onClose }) {
     <div style={OVERLAY_STYLE}>
       <div style={{...BOX_STYLE_BASE, maxWidth:560, overflow:'hidden'}} onClick={e=>e.stopPropagation()}>
         <div style={{padding:'20px 24px',borderBottom:'1px solid var(--line)',display:'flex',alignItems:'center',justifyContent:'space-between',flexShrink:0,background:'var(--surface)',borderRadius:'var(--r-lg) var(--r-lg) 0 0'}}>
-          <h3 style={{margin:0,fontSize:17}}>รีเซ็ตรหัสผ่าน {users.length} บัญชี</h3>
+          <h3 style={{margin:0,fontSize:17}}>รีเซ็ตpassword {users.length} บัญชี</h3>
           {!running && <button className="icon-btn" onClick={onClose}><Icon name="x"/></button>}
         </div>
         <div style={{padding:'16px 24px',overflowY:'auto',flex:1,display:'flex',flexDirection:'column',gap:14}}>
@@ -415,10 +415,10 @@ function BulkResetPassModal({ users, onClose }) {
             <>
               <div className={'notice ' + (allOk ? 'notice-ok' : 'notice-err')}>
                 <Icon name={allOk ? 'checkCircle' : 'alert'}/>
-                <div>รีเซ็ตสำเร็จ {okRows.length} จาก {results.length} บัญชี — กรุณาพิมพ์หรือจดรหัสผ่านไว้ก่อนปิดหน้าต่างนี้</div>
+                <div>รีเซ็ตสำเร็จ {okRows.length} จาก {results.length} บัญชี — กรุณาพิมพ์หรือจดpasswordไว้ก่อนปิดหน้าต่างนี้</div>
               </div>
               <table className="tbl">
-                <thead><tr><th>ผู้ใช้</th><th>ชื่อผู้ใช้</th><th>รหัสผ่านใหม่</th></tr></thead>
+                <thead><tr><th>ผู้ใช้</th><th>Username</th><th>passwordใหม่</th></tr></thead>
                 <tbody>
                   {results.map(r => (
                     <tr key={r.id}>
@@ -442,15 +442,15 @@ function BulkResetPassModal({ users, onClose }) {
               {err && <div className="notice notice-err"><Icon name="alert"/><div>{err}</div></div>}
               <label className="vcenter" style={{gap:8}}>
                 <input type="radio" checked={mode==='random'} onChange={()=>setMode('random')} disabled={running}/>
-                สุ่มรหัสผ่านใหม่ให้แต่ละบัญชี (8 ตัวอักษร)
+                สุ่มpasswordใหม่ให้แต่ละบัญชี (8 ตัวอักษร)
               </label>
               <label className="vcenter" style={{gap:8}}>
                 <input type="radio" checked={mode==='same'} onChange={()=>setMode('same')} disabled={running}/>
-                ใช้รหัสผ่านเดียวกันทุกบัญชี
+                ใช้passwordเดียวกันทุกบัญชี
               </label>
               {mode === 'same' && (
                 <div className="field">
-                  <label>รหัสผ่านใหม่ <span className="req">*</span></label>
+                  <label>passwordใหม่ <span className="req">*</span></label>
                   <input className="input" type="text" value={pass} onChange={e=>setPass(e.target.value)}
                     autoComplete="new-password" autoFocus disabled={running}/>
                   <span className="hint">อย่างน้อย 6 ตัวอักษร</span>
@@ -465,7 +465,7 @@ function BulkResetPassModal({ users, onClose }) {
             ? <>
                 {okRows.length > 0 && (
                   <button type="button" className="btn btn-ghost" onClick={() => printCredentials(okRows)}>
-                    พิมพ์ชื่อผู้ใช้และรหัสผ่าน
+                    พิมพ์Usernameและpassword
                   </button>
                 )}
                 <button type="button" className="btn btn-primary" onClick={onClose}>ปิด</button>
@@ -473,7 +473,7 @@ function BulkResetPassModal({ users, onClose }) {
             : <>
                 <button type="button" className="btn btn-ghost" onClick={onClose} disabled={running}>ยกเลิก</button>
                 <button type="submit" form="bulk-reset-form" className="btn btn-primary" disabled={running}>
-                  {running ? <LoadingSpinner/> : 'รีเซ็ตรหัสผ่าน'}
+                  {running ? <LoadingSpinner/> : 'รีเซ็ตpassword'}
                 </button>
               </>}
         </div>
@@ -550,13 +550,13 @@ function ImportUsersCsvModal({ roleLabels, onImported, onClose }) {
             <label className="lbl">ไฟล์ CSV (UTF-8 หรือ Excel ภาษาไทย)
               <input className="input" type="file" accept=".csv,text/csv" onChange={e=>{ setFile(e.target.files[0]||null); setResult(null); }}/>
             </label>
-            <label className="lbl">รหัสผ่านเริ่มต้น (ใช้เมื่อแถวไม่ได้ระบุ password)
+            <label className="lbl">passwordเริ่มต้น (ใช้เมื่อแถวไม่ได้ระบุ password)
               <input className="input" value={defPass} onChange={e=>{ setDefPass(e.target.value); setResult(null); }}/>
-              <span className="tiny muted">ผู้ใช้ที่นำเข้าจะถูกบังคับให้เปลี่ยนรหัสผ่านเมื่อเข้าใช้ครั้งแรก (เว้นแต่ระบุ must_change_password = 0)</span>
+              <span className="tiny muted">ผู้ใช้ที่นำเข้าจะถูกบังคับให้เปลี่ยนpasswordเมื่อเข้าใช้ครั้งแรก (เว้นแต่ระบุ must_change_password = 0)</span>
             </label>
             <label className="vcenter sm" style={{gap:8,cursor:'pointer',alignItems:'flex-start'}}>
               <input type="checkbox" checked={updExisting} style={{marginTop:3}} onChange={e=>{ setUpdExisting(e.target.checked); setResult(null); }}/>
-              <span>อัปเดตบัญชีที่มีอยู่แล้ว — ตั้งรหัสผ่านใหม่ บังคับเปลี่ยนรหัส และผูกบุคลากร/บทบาทตามไฟล์
+              <span>อัปเดตบัญชีที่มีอยู่แล้ว — ตั้งpasswordใหม่ บังคับเปลี่ยนรหัส และผูกบุคลากร/บทบาทตามไฟล์
                 <span className="tiny muted" style={{display:'block'}}>ถ้าไม่เลือก username ที่มีอยู่แล้วจะถูกข้าม</span></span>
             </label>
           </>}
@@ -569,7 +569,7 @@ function ImportUsersCsvModal({ roleLabels, onImported, onClose }) {
               <span className="badge badge-danger">ผิดพลาด {result.summary.error}</span>
             </div>
             {result.must_change_supported === false && (
-              <div className="notice notice-warn"><Icon name="alert"/><span>ฐานข้อมูลยังไม่มีคอลัมน์ must_change_password — กรุณารัน db/add_must_change_password.sql ก่อน มิฉะนั้นระบบจะไม่บังคับเปลี่ยนรหัสผ่าน</span></div>
+              <div className="notice notice-warn"><Icon name="alert"/><span>ฐานข้อมูลยังไม่มีคอลัมน์ must_change_password — กรุณารัน db/add_must_change_password.sql ก่อน มิฉะนั้นระบบจะไม่บังคับเปลี่ยนpassword</span></div>
             )}
             <div className="table-wrap" style={{maxHeight:320,overflow:'auto',border:'1px solid var(--line)',borderRadius:8}}>
               <table className="tbl">
@@ -669,7 +669,7 @@ function UserSecurityAdminModal({ user, onChanged, onClose }) {
               </div>
               <SessionList sessions={st.sessions.map(s => ({ ...s, current: false }))} onRevoke={revokeOne} busyId={busyId}/>
               <div className="faint tiny" style={{marginTop:10}}>
-                การระงับมีผลทันที ผู้ใช้จะถูกออกจากระบบในการใช้งานครั้งถัดไป · หากต้องการห้ามเข้าสู่ระบบอีก ให้ "ปิดใช้งาน" บัญชี หรือรีเซ็ตรหัสผ่าน
+                การระงับมีผลทันที ผู้ใช้จะถูกออกจากระบบในการใช้งานครั้งถัดไป · หากต้องการห้ามเข้าสู่ระบบอีก ให้ "ปิดใช้งาน" บัญชี หรือรีเซ็ตpassword
               </div>
             </section>
           </>}
@@ -697,7 +697,7 @@ function UserManagementPage({ currentUser, officers, roleLabels }) {
     setLoadErr('');
     apiFetch('/api/users.php')
       .then(setUsers)
-      .catch(e => { console.error(e); setLoadErr(e.message || 'โหลดรายชื่อผู้ใช้ไม่สำเร็จ'); })
+      .catch(e => { console.error(e); setLoadErr(e.message || 'โหลดรายUsernameไม่สำเร็จ'); })
       .finally(() => setLoading(false));
   };
   useEffect(() => { load(); }, []);
@@ -823,7 +823,7 @@ function UserManagementPage({ currentUser, officers, roleLabels }) {
               <Icon name="shieldCheck" style={{width:15,height:15}}/>
             </button>
           )}
-          <button className="icon-btn" title="รีเซ็ตรหัสผ่าน"
+          <button className="icon-btn" title="รีเซ็ตpassword"
             onClick={() => setModal({type:'reset', user:u})}>
             <Icon name="lock" style={{width:15,height:15}}/>
           </button>
@@ -875,7 +875,7 @@ function UserManagementPage({ currentUser, officers, roleLabels }) {
 
   return (
     <div className="fade-in">
-      <PageHead title="จัดการผู้ใช้งาน" sub="เพิ่ม แก้ไข ปิดใช้งาน และรีเซ็ตรหัสผ่านบัญชีทั้งหมด">
+      <PageHead title="จัดการผู้ใช้งาน" sub="เพิ่ม แก้ไข ปิดใช้งาน และรีเซ็ตpasswordบัญชีทั้งหมด">
         <button className="btn btn-outline" onClick={() => setModal({type:'importCsv'})} style={{marginRight:8}}>
           <Icon name="upload" style={{width:15,height:15}}/> นำเข้า CSV
         </button>
@@ -887,7 +887,7 @@ function UserManagementPage({ currentUser, officers, roleLabels }) {
       {loadErr && (
         <div className="notice notice-err" style={{marginBottom:16}}>
           <Icon name="alert"/>
-          <div>โหลดรายชื่อผู้ใช้ไม่สำเร็จ: {loadErr}
+          <div>โหลดรายUsernameไม่สำเร็จ: {loadErr}
             <button className="btn btn-outline btn-sm" style={{marginLeft:10}} onClick={load}>ลองใหม่</button>
           </div>
         </div>
@@ -915,7 +915,7 @@ function UserManagementPage({ currentUser, officers, roleLabels }) {
             <span className="sm">เลือก {selected.size} บัญชี</span>
             <button className="btn btn-ghost btn-sm" onClick={() => setSelected(new Set())}>ล้างที่เลือก</button>
             <button className="btn btn-primary btn-sm" onClick={() => setModal({type:'bulkReset'})}>
-              <Icon name="lock" style={{width:14,height:14}}/> รีเซ็ตรหัสผ่านที่เลือก
+              <Icon name="lock" style={{width:14,height:14}}/> รีเซ็ตpasswordที่เลือก
             </button>
           </div>
         )}
@@ -1049,7 +1049,7 @@ const AUDIT_ACTION_LABELS = {
   clerk_report_draft:'ร่างรายงาน (ธุรการ)', clerk_report_send:'ส่งรายงาน (ธุรการ)', clerk_forward_up:'เสนอขึ้น (ธุรการ)',
   hs_send_letter:'ส่งหนังสือ (หัวหน้าธุรการ)', hs_archive:'จัดเก็บsubject', hs_reopen:'เรียกsubjectกลับ',
   delegate_head_secretary:'มอบหมายผู้ทำแทนหัวหน้าธุรการ',
-  user_create:'สร้างผู้ใช้', user_update:'แก้ไขผู้ใช้', user_deactivate:'ปิดใช้งานผู้ใช้', user_reset_pass:'รีเซ็ตรหัสผ่าน', user_import_csv:'นำเข้าผู้ใช้ (CSV)',
+  user_create:'สร้างผู้ใช้', user_update:'แก้ไขผู้ใช้', user_deactivate:'ปิดใช้งานผู้ใช้', user_reset_pass:'รีเซ็ตpassword', user_import_csv:'นำเข้าผู้ใช้ (CSV)',
   officer_create:'เพิ่มบุคลากร', officer_update:'แก้ไขบุคลากร', officer_deactivate:'ปิดใช้งานบุคลากร', officer_import:'นำเข้าบุคลากร', officer_export:'ส่งออกบุคลากร', personnel_import:'นำเข้าข้อมูลบุคลากร',
   lookup_create:'เพิ่มรายการอ้างอิง', lookup_update:'แก้ไขรายการอ้างอิง', lookup_delete:'ลบรายการอ้างอิง', lookup_import:'นำเข้ารายการอ้างอิง', lookup_export:'ส่งออกรายการอ้างอิง',
   role_label_update:'แก้ไขชื่อบทบาท', sla_update:'แก้ไข SLA', sla_step_update:'แก้ไขขั้นตอน SLA', update_settings:'แก้ไขการตั้งค่าระบบ', schema_apply:'ปรับโครงสร้างฐานข้อมูล',
