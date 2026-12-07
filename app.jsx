@@ -500,7 +500,7 @@ function canManageUsers(user) {
 function navFor(role, counts, user) {
   const list = navForRole(role, counts, user).slice();
   list.splice(1, 0, {v:"circulars", ic:"send", l:"หนังสือเวียน", count:counts.circularsUnread});
-  /* เมนู "เรื่องที่ผ่านมือฉัน" ให้บุคลากรทุกบทบาท — ต่อจากเมนูหนังสือเวียน */
+  /* เมนู "เรื่องที่ผ่านมือฉัน" ให้บุคลากรทุกบทบาท — to จากเมนูหนังสือเวียน */
   list.splice(2, 0, {v:"my-history", ic:"clock", l:"เรื่องที่ผ่านมือฉัน"});
   /* เอกสารรอลงนาม (ทดลอง) — แสดงเฉพาะเมื่อมีเอกสารถึงลำดับลงนาม หรือกำลังเปิดหน้านี้อยู่ */
   if (counts.signQueue > 0 || counts.signQueueOpen) list.splice(3, 0, {v:"sign-queue", ic:"stamp", l:"เอกสารรอลงนาม", count:counts.signQueue});
@@ -921,10 +921,10 @@ function UserMenu({ user, role, roleLabels, onEditProfile, onSecurity, onDelegat
             <>
               <div className="faint tiny" style={{padding:"6px 10px 4px",textTransform:"uppercase",letterSpacing:".04em"}}>ใช้งานในบทบาท</div>
               {(() => {
-                // map บทบาทหัวหน้ากลุ่ม → ชื่อกลุ่ม เพื่อต่อท้ายชื่อตำแหน่ง
+                // map บทบาทหัวหน้ากลุ่ม → ชื่อกลุ่ม เพื่อto ท้ายชื่อตำแหน่ง
                 const lgMap = {};
                 (user.leader_groups || []).forEach(g => { if (g.leader_role) lgMap[g.leader_role] = g.name; });
-                // บทบาทหัวหน้าธุรการที่ได้รับมอบหมาย → ต่อท้าย "(แทน ชื่อผู้มอบ)"
+                // บทบาทหัวหน้าธุรการที่ได้รับมอบหมาย → to ท้าย "(แทน ชื่อผู้มอบ)"
                 const delegated = !user.can_delegate && (user.delegated_from || []).length > 0;
                 return user.roles.map(r => (
                   <button key={r} className="nav-item" onClick={()=>{ setOpen(false); if (r!==role && onSwitchRole) onSwitchRole(r); }}
@@ -1267,7 +1267,7 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
     signQueueOpen: view === "sign-queue",
   };
   const nav    = navFor(role, counts, user);
-  /* รีเฟรชหน้า (F5 / สลับบทบาท) → คงหน้าจอโหลดแบบโลโก้ต่อจนข้อมูลชุดแรกพร้อม แทน skeleton
+  /* รีเฟรชหน้า (F5 / สลับบทบาท) → คงหน้าจอโหลดแบบโลโก้to จนข้อมูลชุดแรกพร้อม แทน skeleton
      (เข้าสู่ระบบใหม่จากฟอร์ม → แสดง skeleton ตามปกติ) */
   const [bootHold] = useState(() => !!window.__INITIAL_USER__ && !window.__CGTS_BOOTED__);
   useEffect(() => { if (!loading) window.__CGTS_BOOTED__ = true; }, [loading]);
@@ -1450,7 +1450,7 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
   return (
     <div className="admin">
       {loading && bootHold && (
-        /* หน้าจอโลโก้แบบเดียวกับตอนเปิดระบบ (CSS #app-boot อยู่ใน index.php) — ต่อเนื่องจนข้อมูลชุดแรกพร้อม */
+        /* หน้าจอโลโก้แบบเดียวกับตอนเปิดระบบ (CSS #app-boot อยู่ใน index.php) — to เนื่องจนข้อมูลชุดแรกพร้อม */
         <div id="app-boot" style={{position:"fixed",inset:0,zIndex:9000,background:"var(--bg)",animation:"none"}}>
           <div className="boot-mark"><span className="boot-ring"></span><img src="assets/ovec-logo.svg" alt=""/></div>
           <div className="boot-text">กำลังโหลดระบบ…</div>
