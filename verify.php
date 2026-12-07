@@ -1,10 +1,10 @@
 <?php
 /* ============================================================
-   verify.php — Public page for verifying documents signed within the system (Experimental feature — Phase 2)
-Accessed via a QR code found in the signature box: verify.php?c=<16-character verification code>
-- No login required — displays only the information necessary for verification (signatory, position, timestamp, and SHA-256 hash). 
-Sensitive details such as filenames, reference numbers, or specific directives are not displayed (in compliance with PDPA).
-- Allows users to upload a received file to compare its SHA-256 hash against the version stored in the system (uploaded files are not saved).
+   verify.php — หน้าสาธารณะตรวจสอบเอกสารที่ลงนามในระบบ (ฟีเจอร์ทดลอง — ระยะ 2)
+   เปิดจาก QR ในกล่องลงนาม: verify.php?c=<รหัสตรวจสอบ 16 ตัว>
+   - ไม่ต้องเข้าสู่ระบบ — แสดงเฉพาะข้อมูลที่จำเป็นต่อการตรวจสอบ (ผู้ลงนาม ตำแหน่ง เวลา SHA-256)
+     ไม่แสดงชื่อไฟล์ เลขเรื่อง หรือข้อสั่งการ (PDPA)
+   - อัปโหลดไฟล์ที่ได้รับมาเพื่อเทียบ SHA-256 กับฉบับที่บันทึกไว้ (ไฟล์ไม่ถูกเก็บ)
    ============================================================ */
 require_once __DIR__ . '/config/db.php';
 require_once __DIR__ . '/config/timezone.php';
@@ -28,7 +28,7 @@ $code = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string)($_REQUEST['c'] ??
 $doc = null; $error = ''; $check = null; $newer = false;
 
 if ($code !== '') {
-    if (!preg_match('/^[A-Z2-9]{16}$/', $code)) $error = 'The verification code format is incorrect.';
+    if (!preg_match('/^[A-Z2-9]{16}$/', $code)) $error = 'รูปแบบรหัสตรวจสอบไม่ถูกต้อง';
     else {
         try {
             $db = getDB();
@@ -37,7 +37,7 @@ if ($code !== '') {
                                 WHERE f.verify_code = ? AND f.kind = 'signed'");
             $q->execute([$code]);
             $doc = $q->fetch() ?: null;
-            if (!$doc) $error = 'No document with this verification code was found in the system.';
+            if (!$doc) $error = 'ไม่พบเอกสารที่มีรหัสตรวจสอบนี้ในระบบ';
             else {
                 $n = $db->prepare("SELECT COUNT(*) FROM case_files WHERE source_file_id = ? AND kind = 'signed'");
                 $n->execute([$doc['id']]);
@@ -47,7 +47,7 @@ if ($code !== '') {
                 $db->prepare('INSERT INTO audit_log (user_id, action, target_id, detail, ip) VALUES (NULL, ?, ?, ?, ?)')
                    ->execute(['verify_lookup', $doc ? 'file:' . $doc['id'] : null, $code . ($doc ? '' : ' (ไม่พบ)'), $_SERVER['REMOTE_ADDR'] ?? null]);
             } catch (Throwable) {}
-        } catch (Throwable) { $error = 'The verification system is temporarily unavailable.'; }
+        } catch (Throwable) { $error = 'ระบบตรวจสอบไม่พร้อมใช้งานชั่วคราว'; }
     }
 }
 
@@ -55,18 +55,18 @@ if ($code !== '') {
 if ($doc && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $up = $_FILES['file'] ?? null;
     if (!$up || ($up['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file($up['tmp_name'])) {
-        $check = ['ok' => false, 'msg' => 'File upload failed, or the file exceeds the size limit.'];
+        $check = ['ok' => false, 'msg' => 'อัปโหลดไฟล์ไม่สำเร็จ หรือไฟล์ใหญ่เกินกำหนด'];
     } else {
         $hash = hash_file('sha256', $up['tmp_name']);
         @unlink($up['tmp_name']);
         $check = hash_equals((string)$doc['sha256'], $hash)
-            ? ['ok' => true, 'msg' => 'The file is byte-for-byte identical to the signed version stored in the system — it has not been altered since it was signed.', 'hash' => $hash]
-            : ['ok' => false, 'msg' => 'The file does not match the saved signed version — it may have been modified, re-saved, or it could be a different document altogether.', 'hash' => $hash];
+            ? ['ok' => true, 'msg' => 'ไฟล์ตรงกับฉบับลงนามที่บันทึกไว้ในระบบทุกไบต์ — ไม่ถูกแก้ไขหลังลงนาม', 'hash' => $hash]
+            : ['ok' => false, 'msg' => 'ไฟล์ไม่ตรงกับฉบับลงนามที่บันทึกไว้ — อาจถูกแก้ไข บันทึกซ้ำ หรือเป็นคนละฉบับ', 'hash' => $hash];
     }
 }
 
 $meta = $doc ? (json_decode((string)$doc['stamp_meta'], true) ?: []) : [];
-$type = $doc ? (preg_match('/\.pdf$/i', (string)$doc['stored_name']) ? 'PDF' : 'picture') : '';
+$type = $doc ? (preg_match('/\.pdf$/i', (string)$doc['stored_name']) ? 'PDF' : 'รูปภาพ') : '';
 $fmt  = fn($c) => implode('-', str_split($c, 4));
 ?><!DOCTYPE html>
 <html lang="th">
@@ -74,7 +74,7 @@ $fmt  = fn($c) => implode('-', str_split($c, 4));
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Review signed documents</title>
+<title>ตรวจสอบเอกสารลงนาม</title>
 <style>
   :root { --maroon:#7a1f2b; --ink:#1f1a1c; --muted:#6b6266; --line:#e6dfe1; --ok:#15803d; --danger:#b91c1c; }
   * { box-sizing:border-box; }
@@ -101,55 +101,55 @@ $fmt  = fn($c) => implode('-', str_split($c, 4));
 </head>
 <body>
 <div class="wrap">
-  <div class="brand"><span class="dot">✓</span> Verify electronically signed documents</div>
+  <div class="brand"><span class="dot">✓</span> ตรวจสอบเอกสารลงนามอิเล็กทรอนิกส์</div>
 
   <div class="card">
-    <h1>Document Verification Code</h1>
-    <div class="muted">Scan the QR code in the signature box, or enter the 16-character code printed below the QR code.</div>
+    <h1>รหัสตรวจสอบเอกสาร</h1>
+    <div class="muted">สแกน QR ในกล่องลงนาม หรือกรอกรหัส 16 ตัวที่พิมพ์อยู่ใต้ QR</div>
     <form class="row" method="get" action="">
       <input type="text" name="c" value="<?= h($code ? $fmt($code) : '') ?>" placeholder="XXXX-XXXX-XXXX-XXXX" maxlength="24" autocomplete="off" required>
-      <button type="submit">examine</button>
+      <button type="submit">ตรวจสอบ</button>
     </form>
   </div>
 
 <?php if ($error): ?>
-  <div class="status bad"><div><b><?= h($error) ?></b><span class="muted">Please double-check the code or contact the issuing authority.</span></div></div>
+  <div class="status bad"><div><b><?= h($error) ?></b><span class="muted">ตรวจสอบรหัสอีกครั้ง หรือติดต่อหน่วยงานผู้ออกเอกสาร</span></div></div>
 <?php elseif ($doc): ?>
   <div class="card">
-    <div class="status ok"><div><b>This signed document was found in the system.</b>code <?= h($fmt($code)) ?></div></div>
+    <div class="status ok"><div><b>พบเอกสารลงนามนี้ในระบบ</b>รหัส <?= h($fmt($code)) ?></div></div>
 <?php if ($newer): ?>
-    <div class="status warn"><div><b>This version has already been signed.</b>There are additional signatories in a newer version — the copy you hold may not be the most recent one.</div></div>
+    <div class="status warn"><div><b>ฉบับนี้มีการลงนามต่อแล้ว</b>มีผู้ลงนามเพิ่มเติมในฉบับที่ใหม่กว่า — ฉบับที่ท่านถืออยู่อาจยังไม่ใช่ฉบับล่าสุด</div></div>
 <?php endif; ?>
     <dl>
-      <dt>Signer</dt><dd><?= h($meta['signer_name'] ?? '' ?: ($doc['display_name'] ?? '-')) ?></dd>
+      <dt>ผู้ลงนาม</dt><dd><?= h($meta['signer_name'] ?? '' ?: ($doc['display_name'] ?? '-')) ?></dd>
 <?php if (!empty($meta['signer_position'])): ?>
-      <dt>position</dt><dd><?= h($meta['signer_position']) ?></dd>
+      <dt>ตำแหน่ง</dt><dd><?= h($meta['signer_position']) ?></dd>
 <?php endif; ?>
-      <dt>Signed on</dt><dd><?= h(th_dt($doc['signed_at'])) ?></dd>
-      <dt>Document Type</dt><dd><?= h($type) ?><?= !empty($meta['version']) ? ' · Signed version number ' . (int)$meta['version'] : '' ?></dd>
+      <dt>ลงนามเมื่อ</dt><dd><?= h(th_dt($doc['signed_at'])) ?></dd>
+      <dt>ชนิดเอกสาร</dt><dd><?= h($type) ?><?= !empty($meta['version']) ? ' · ฉบับลงนามที่ ' . (int)$meta['version'] : '' ?></dd>
 <?php if (!empty($meta['digital']) && is_array($meta['digital'])): $dg = $meta['digital']; ?>
-      <dt>Digital signature</dt><dd><?= h($dg['level'] ?? 'PAdES') ?> · <?= h($dg['subject_cn'] ?? '-') ?><?= ($dg['mode'] ?? '') === 'org' ? ' (Agency Digital Seal)' : '' ?>
-        <div class="muted">Issued by <?= h($dg['issuer_cn'] ?? '-') ?><?= !empty($dg['self_signed']) ? 'Type Test Certificate - self-signed (Not issued by a certificate authority)' : '' ?></div>
-        <?php if (!empty($dg['tsa_time'])): ?><div class="muted">Timestamp from TSA: <?= h(th_dt($dg['tsa_time'])) ?></div><?php endif; ?>
-        <div class="muted">You can also check signatures in a file using Adobe Acrobat Reader (Signatures panel).</div></dd>
+      <dt>ลายเซ็นดิจิทัล</dt><dd><?= h($dg['level'] ?? 'PAdES') ?> · <?= h($dg['subject_cn'] ?? '-') ?><?= ($dg['mode'] ?? '') === 'org' ? ' (ตราประทับดิจิทัลของหน่วยงาน)' : '' ?>
+        <div class="muted">ออกโดย <?= h($dg['issuer_cn'] ?? '-') ?><?= !empty($dg['self_signed']) ? ' — ใบรับรองทดสอบแบบ self-signed (ไม่ได้ออกโดยผู้ให้บริการออกใบรับรอง)' : '' ?></div>
+        <?php if (!empty($dg['tsa_time'])): ?><div class="muted">เวลาประทับจาก TSA: <?= h(th_dt($dg['tsa_time'])) ?></div><?php endif; ?>
+        <div class="muted">ตรวจลายเซ็นในไฟล์ได้ด้วย Adobe Acrobat Reader (แผงลายเซ็น)</div></dd>
 <?php endif; ?>
       <dt>SHA-256</dt><dd class="mono"><?= h($doc['sha256']) ?></dd>
     </dl>
   </div>
 
   <div class="card">
-    <h1 style="font-size:17px">Compare the received files</h1>
-    <div class="muted">Select the received file to verify whether it matches the version signed in the system — the system calculates the SHA-256 hash and immediately deletes the file; it is not stored.</div>
+    <h1 style="font-size:17px">เทียบไฟล์ที่ได้รับ</h1>
+    <div class="muted">เลือกไฟล์ที่ได้รับมาเพื่อตรวจว่าตรงกับฉบับที่ลงนามในระบบหรือไม่ — ระบบคำนวณค่า SHA-256 แล้วลบไฟล์ทันที ไม่จัดเก็บ</div>
 <?php if ($check): ?>
-    <div class="status <?= $check['ok'] ? 'ok' : 'bad' ?>" style="margin-top:12px"><div><b><?= $check['ok'] ? 'corresponding' : 'Do not match' ?></b><?= h($check['msg']) ?>
+    <div class="status <?= $check['ok'] ? 'ok' : 'bad' ?>" style="margin-top:12px"><div><b><?= $check['ok'] ? 'ตรงกัน' : 'ไม่ตรงกัน' ?></b><?= h($check['msg']) ?>
       <?php if (!empty($check['hash'])): ?><div class="mono" style="margin-top:4px;color:var(--muted)">ไฟล์ที่ตรวจ: <?= h($check['hash']) ?></div><?php endif; ?></div></div>
 <?php endif; ?>
     <form class="row" method="post" enctype="multipart/form-data" action="?c=<?= h($code) ?>">
       <input type="file" name="file" accept=".pdf,image/*" required>
-      <button type="submit">Compare files</button>
+      <button type="submit">เทียบไฟล์</button>
     </form>
   </div>
-  <div class="muted" style="text-align:center">Electronic Signatures under the Electronic Transactions Act — Pilot System</div>
+  <div class="muted" style="text-align:center">ลายมือชื่ออิเล็กทรอนิกส์ตาม พ.ร.บ.ว่าด้วยธุรกรรมทางอิเล็กทรอนิกส์ — ระบบทดลอง</div>
 <?php endif; ?>
 </div>
 </body>
