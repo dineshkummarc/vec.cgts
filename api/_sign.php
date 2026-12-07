@@ -65,7 +65,7 @@ function sign_prior_stamps(PDO $db, int $fileId): array {
 }
 
 /**
- * บันทึกว่าผู้ลงนามในขั้น $step ลงนามแล้ว (ฉบับใหม่ = $newFileId) แล้วส่งto คนถัดไป
+ * บันทึกว่าผู้ลงนามในขั้น $step ลงนามแล้ว (ฉบับใหม่ = $newFileId) แล้วส่งto คนNext
  * ครบทุกคน → คำขอfinish แจ้งผู้ขอ
  */
 function sign_request_advance(PDO $db, array $step, int $newFileId, string $signerName): void {

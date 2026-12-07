@@ -3,8 +3,8 @@
    api/admin_testdata.php — จัดการข้อมูลทดสอบระบบ (admin เท่านั้น)
    GET  ?action=seq_info                     — ข้อมูลเลขทะเบียนหลัก + เลขรับของทุกกลุ่ม
    POST { action:'bulk_delete',    ids[], password }        — ลบหลายsubject + ทุกอย่างที่เกี่ยวข้อง
-   POST { action:'reset_main_seq', next_seq, password }     — ตั้งเลขทะเบียนหลักsubjectถัดไป
-   POST { action:'reset_group_seq', group_id, next_seq, password } — ตั้งเลขรับกลุ่มถัดไป
+   POST { action:'reset_main_seq', next_seq, password }     — ตั้งเลขทะเบียนหลักsubjectNext
+   POST { action:'reset_group_seq', group_id, next_seq, password } — ตั้งเลขรับกลุ่มNext
    ทุก action ที่เขียนข้อมูลต้องยืนยันpassword admin — ยกเว้นการลบ "สำนวนทดสอบ" (เลขลงท้าย -TEST)
    GET  ?action=test_info                    — รายการสำนวนทดสอบ (ใช้โดยผู้ช่วย AI / หน้าจัดการข้อมูลทดสอบ)
    POST { action:'purge_test' }              — ลบสำนวนทดสอบทั้งหมด + ข้อมูลที่เกี่ยวข้อง (ไม่แตะข้อมูลจริง)
@@ -125,14 +125,14 @@ if ($action === 'bulk_delete') {
     json_out(['ok' => true, 'deleted' => $deleted, 'not_found' => $notFound, 'failed' => $failed]);
 }
 
-/* ── ตั้งเลขทะเบียนหลักของsubjectถัดไป ─────────────────────── */
+/* ── ตั้งเลขทะเบียนหลักของsubjectNext ─────────────────────── */
 if ($action === 'reset_main_seq') {
     $next = (int)($body['next_seq'] ?? 0);
     if ($next < 1 || $next > 9999) err('เลขต้องอยู่ระหว่าง 1–9999', 422);
     $info = mainSeqInfo($db);
     if ($info['max_seq'] >= $next) {
         err("มีsubjectเลข {$info['prefix']}" . str_pad($info['max_seq'], 4, '0', STR_PAD_LEFT) .
-            " อยู่ในระบบแล้ว — เลขถัดไปต้องมากกว่า {$info['max_seq']}", 422);
+            " อยู่ในระบบแล้ว — เลขNextต้องมากกว่า {$info['max_seq']}", 422);
     }
     $db->prepare("INSERT INTO app_settings (`key`,`value`) VALUES ('case_id_next_seq', ?)
                   ON DUPLICATE KEY UPDATE `value` = VALUES(`value`)")->execute([(string)$next]);
@@ -140,7 +140,7 @@ if ($action === 'reset_main_seq') {
     json_out(['ok' => true, 'next_id' => $info['prefix'] . str_pad($next, 4, '0', STR_PAD_LEFT)]);
 }
 
-/* ── ตั้งเลขรับหนังสือถัดไปของกลุ่ม ───────────────────────── */
+/* ── ตั้งเลขรับหนังสือNextของกลุ่ม ───────────────────────── */
 if ($action === 'reset_group_seq') {
     $gid  = (int)($body['group_id'] ?? 0);
     $next = (int)($body['next_seq'] ?? 0);
@@ -156,7 +156,7 @@ if ($action === 'reset_group_seq') {
     $m->execute([$gid, $year]);
     $maxSeq = (int)$m->fetchColumn();
     if ($maxSeq >= $next) {
-        err("กลุ่ม {$grp['name']} มีเลขรับถึงลำดับ {$maxSeq} แล้ว — เลขถัดไปต้องมากกว่า {$maxSeq}", 422);
+        err("กลุ่ม {$grp['name']} มีเลขรับถึงลำดับ {$maxSeq} แล้ว — เลขNextต้องมากกว่า {$maxSeq}", 422);
     }
     $db->prepare("INSERT INTO app_settings (`key`,`value`) VALUES (?, ?)
                   ON DUPLICATE KEY UPDATE `value` = VALUES(`value`)")

@@ -5,7 +5,7 @@
    POST                        เพิ่ม
    PATCH  ?id=                 แก้ไข (api_key ว่าง = คงค่าเดิม, clear_key=true = ลบคีย์)
    DELETE ?id=                 ลบ
-   POST   ?action=test[&id=]   ทดสอบการเชื่อมto  + ดึงรายชื่อโมเดล (body = ค่าในฟอร์มที่ยังไม่บันทึกก็ได้)
+   POST   ?action=test[&id=]   Test connection  + ดึงรายชื่อโมเดล (body = ค่าในฟอร์มที่ยังไม่บันทึกก็ได้)
    POST   ?action=ping&id=     ส่งข้อความทดสอบไปยังโมเดล {model}
    ============================================================ */
 require_once __DIR__ . '/_common.php';
@@ -70,7 +70,7 @@ function aip_clean(array $b, bool $partial): array {
     return $out;
 }
 
-/* ---------- ทดสอบการเชื่อมto  ---------- */
+/* ---------- Test connection  ---------- */
 if ($method === 'POST' && $action === 'test') {
     $saved = $id ? aip_get($db, $id) : [];
     $p = array_merge($saved, array_intersect_key($body, array_flip(['type', 'base_url', 'extra_headers'])));

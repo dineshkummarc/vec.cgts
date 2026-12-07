@@ -114,7 +114,7 @@ if ($method === 'POST' && $action === 'complete' && $id > 0) {
     $propOfficer = trim($body['proposed_officer'] ?? '');
     $nextDue     = trim($body['next_due_date']    ?? '') ?: null;
     $propNote    = trim($body['note']             ?? '') ?: null;
-    if (!$propOfficer) err('ต้องระบุผู้รับผิดชอบงานถัดไป', 400);
+    if (!$propOfficer) err('ต้องระบุผู้รับผิดชอบงานNext', 400);
 
     $db->prepare('
         INSERT INTO case_task_proposals
@@ -127,7 +127,7 @@ if ($method === 'POST' && $action === 'complete' && $id > 0) {
     $gq->execute([$t['case_id']]);
     $rv = $gq->fetchColumn();
     $ttl = "📨 เสนอมอบหมายงานที่ " . ($t['task_no']+1) . ": " . case_subject_short($db, $t['case_id']);
-    $tb  = "สำนวน {$t['case_id']} งานที่ {$t['task_no']} เสร็จแล้ว รอพิจารณามอบหมายงานถัดไป" . ($propNote ? "\nหมายเหตุ: {$propNote}" : '');
+    $tb  = "สำนวน {$t['case_id']} งานที่ {$t['task_no']} เสร็จแล้ว รอพิจารณามอบหมายงานNext" . ($propNote ? "\nหมายเหตุ: {$propNote}" : '');
     if ($rv) notify_user($db, $rv, $t['case_id'], 'proposal', $ttl, $tb);
     else     notify_role($db, 'dir_admin', $t['case_id'], 'proposal', $ttl, $tb);
     audit('complete_task', $t['case_id'], "งานที่ {$t['task_no']} เสร็จ เสนอ {$propOfficer} รับงานที่ ".($t['task_no']+1));
@@ -152,7 +152,7 @@ if ($method === 'POST' && $action === 'approve' && $pid > 0) {
     $db->prepare('UPDATE case_task_proposals SET status=?,final_officer=?,reviewed_by=?,review_note=?,reviewed_at=NOW() WHERE id=?')
        ->execute([$newStatus, $finalOfficer, $auth['id'], $reviewNote, $pid]);
 
-    // activate task ถัดไป
+    // activate task Next
     $db->prepare('UPDATE case_tasks SET officer_id=?,start_date=CURDATE(),due_date=?,status=\'in_progress\' WHERE case_id=? AND task_no=?')
        ->execute([$finalOfficer, $p['next_due_date'], $p['case_id'], $p['to_task_no']]);
 

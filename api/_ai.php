@@ -131,7 +131,7 @@ function ai_list_models(array $p, string $apiKey): array {
     ksort($out, SORT_NATURAL | SORT_FLAG_CASE);
     $out = array_values($out);
     if (!$out) return [false, [], 'เชื่อมto ได้ แต่ไม่พบรายชื่อโมเดล'];
-    return [true, $out, 'เชื่อมto สำเร็จ — พบ ' . count($out) . ' โมเดล'];
+    return [true, $out, 'Successfully connected — พบ ' . count($out) . ' โมเดล'];
 }
 
 /**
@@ -367,7 +367,7 @@ function ai_tool_defs(string $role, array $ctx): array {
                 'detail'   => $s('รายละเอียดsubject (ไม่บังคับ)'),
                 'status'   => $s('สถานะเริ่มต้น (ไม่บังคับ ค่าเริ่มต้น received)', ['enum' => ['received','screening','case','assigned','investigating','reporting','closed']]),
             ], 'required' => ['subject', 'track']]]], ['cases']);
-        $tools[] = ai_tool('list_test_data', 'ดูสำนวนทดสอบทั้งหมดที่มีในระบบ (เลข -TEST) และเลขทดสอบถัดไป');
+        $tools[] = ai_tool('list_test_data', 'ดูสำนวนทดสอบทั้งหมดที่มีในระบบ (เลข -TEST) และเลขทดสอบNext');
         $tools[] = ai_tool('delete_all_test_data', 'ลบสำนวนทดสอบทั้งหมด (เลข -TEST) พร้อมไฟล์ เหตุการณ์ การแจ้งเตือน และเลขรับกลุ่มของsubjectทดสอบ — ไม่แตะข้อมูลจริง ระบบจะถามยืนยันจากผู้ใช้ก่อนลบ');
     }
     $pages = array_values(array_filter(array_map(fn($p) => is_array($p) ? (string)($p['v'] ?? '') : '', (array)($ctx['pages'] ?? []))));

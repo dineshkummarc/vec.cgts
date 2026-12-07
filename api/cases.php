@@ -156,7 +156,7 @@ function buildCase(array $row, PDO $db): array {
         }
     }
 
-    // auto-close: ขั้นที่ค้าง active/pending แต่มีขั้นถัดไป (sort_order สูงกว่า) เริ่มไปแล้ว
+    // auto-close: ขั้นที่ค้าง active/pending แต่มีขั้นNext (sort_order สูงกว่า) เริ่มไปแล้ว
     // → ถือว่าเสร็จโดยปริยาย (ข้อมูลเก่าก่อนระบบอัตโนมัติ) ปิดให้และบันทึกลง DB
     $maxStartedOrder = 0;
     $startedAtByOrder = []; // sort_order => started_at ของขั้นที่เริ่มแล้ว
@@ -172,7 +172,7 @@ function buildCase(array $row, PDO $db): array {
         foreach ($evByStep as $k => $e) {
             $ord = (int)$stepsMap[$k]['sort_order'];
             if ($ord < $maxStartedOrder && $e['st'] !== 'done' && !empty($e['started_at'])) {
-                // ใช้เวลาเริ่มของขั้นถัดไปที่ใกล้ที่สุดเป็นเวลาเสร็จ
+                // ใช้เวลาเริ่มของขั้นNextที่ใกล้ที่สุดเป็นเวลาเสร็จ
                 $doneAt = null;
                 foreach ($startedAtByOrder as $o => $t) { if ($o > $ord) { $doneAt = $t; break; } }
                 $db->prepare("UPDATE case_events SET ev_status='done', completed_at = COALESCE(completed_at, ?) WHERE id = ?")

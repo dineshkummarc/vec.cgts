@@ -22,7 +22,7 @@ function groupForCase(PDO $db, string $caseId): array {
     return $grp;
 }
 
-/** ลำดับเลขรับถัดไปของกลุ่ม — subjectทดสอบ ($test) ใช้ลำดับแยก ไม่ปนกับเลขรับจริง */
+/** ลำดับเลขรับNextของกลุ่ม — subjectทดสอบ ($test) ใช้ลำดับแยก ไม่ปนกับเลขรับจริง */
 function nextGroupSeq(PDO $db, int $groupId, int $year, bool $test = false): int {
     try {
         $s = $db->prepare("SELECT COALESCE(MAX(seq),0)+1 FROM group_receipts WHERE group_id = ? AND year = ? AND is_test = ?");
@@ -33,7 +33,7 @@ function nextGroupSeq(PDO $db, int $groupId, int $year, bool $test = false): int
     }
     $seq = (int)$s->fetchColumn();
     if ($test) return $seq;
-    // override จากหน้าจัดการข้อมูลทดสอบ (ตั้งเลขถัดไปเอง) — ใช้เมื่อมากกว่าเลขปกติ
+    // override จากหน้าจัดการข้อมูลทดสอบ (ตั้งเลขNextเอง) — ใช้เมื่อมากกว่าเลขปกติ
     try {
         $ov = $db->prepare("SELECT `value` FROM app_settings WHERE `key` = ?");
         $ov->execute(["group_recv_next_seq_{$groupId}_{$year}"]);
@@ -123,7 +123,7 @@ function issueGroupReceipt(PDO $db, string $caseId, ?string $note, int $userId,
  * @return string|null เลขsubjectย่อย (null = มีอยู่แล้ว / ระบบยังไม่รองรับ)
  */
 function spawnCoGroupCase(PDO $db, string $parentId, string $group, ?string $note, int $userId,
-                          string $actor = 'ผอ.สำนักนิติการ'): ?string {
+                          string $actor = 'Director of the Legal Affairs Office'): ?string {
     $cols = $db->query("SHOW COLUMNS FROM cases")->fetchAll(PDO::FETCH_COLUMN);
     if (!in_array('parent_case_id', $cols, true) || !in_array('assigned_group', $cols, true)) return null;
 

@@ -4,7 +4,7 @@
    GET                  ผู้ให้บริการที่เปิดใช้งาน + โมเดลที่อนุญาต (ไม่มี api_key)
    POST {mode:'chat'}   ส่งบทสนทนาไปยัง LLM (proxy ฝั่งเซิร์ฟเวอร์) → คำตอบ หรือ tool_calls
                         tool_calls ถูกรันในเบราว์เซอร์ผ่าน API เดิมของระบบ (require_auth + สิทธิ์ตามบทบาท)
-                        แล้วส่งผลกลับมาเป็นข้อความ role=tool ในรอบถัดไป
+                        แล้วส่งผลกลับมาเป็นข้อความ role=tool ในรอบNext
    POST {mode:'form'}   ช่วยกรอกแบบฟอร์ม → {values:{…}, advice:"…"} (ผู้ใช้ตรวจก่อนนำไปใช้)
    ============================================================ */
 require_once __DIR__ . '/_common.php';
@@ -139,7 +139,7 @@ if ($mode === 'form') {
    ================================================================ */
 $ctx = (array)($body['ctx'] ?? []);
 if (!is_array($ctx['form'] ?? null)) unset($ctx['form']);
-$sys = "คุณคือ \"ผู้ช่วย AI\" ของLegal Affairs Management System Office of the Vocational Education Commission (Vocational Education Commission) — ระบบรับsubjectร้องเรียน/หนังสือราชการ แปลงเป็นสำนวน มอบหมายนิติกร และMonitor SLA\n"
+$sys = "คุณคือ \"ผู้ช่วย AI\" ของLegal Affairs Management System Office of the Vocational Education Commission (Vocational Education Commission) — Complaint Submission System/หนังสือราชการ แปลงเป็นสำนวน มอบหมายนิติกร และMonitor SLA\n"
      . "{$who}\n\n"
      . "แนวทาง:\n"
      . "- ตอบเป็นภาษาไทยสุภาพ กระชับ ใช้ markdown ได้ (หัวข้อย่อย, ตัวหนา, รายการ)\n"

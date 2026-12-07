@@ -398,7 +398,7 @@ function case_id_prefix(PDO $db): string {
     return $pfx . '-' . (date('Y') + 543) . '-';
 }
 
-/** เลขสำนวนทดสอบถัดไป: <PFX>-<ปี>-<ลำดับ 4 หลัก>-TEST (ลำดับแยกจากเลขจริง) */
+/** เลขสำนวนทดสอบNext: <PFX>-<ปี>-<ลำดับ 4 หลัก>-TEST (ลำดับแยกจากเลขจริง) */
 function next_test_case_id(PDO $db): string {
     $prefix = case_id_prefix($db);
     $s = $db->prepare("SELECT id FROM cases WHERE id LIKE ? AND LENGTH(id) = ? ORDER BY id DESC LIMIT 1");

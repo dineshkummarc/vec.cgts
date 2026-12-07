@@ -187,7 +187,7 @@ if ($method === 'PATCH') {
         $mo = $db->prepare('SELECT COALESCE(MAX(sort_order),0)+1 FROM case_events WHERE case_id=?');
         $mo->execute([$prop['case_id']]);
         $db->prepare("INSERT INTO case_events (case_id, title, actor, moment, detail, ev_status, icon, sort_order) VALUES (?,?,?,?,?,?,?,?)")
-           ->execute([$prop['case_id'], 'มอบหมายกลุ่มร่วมดำเนินการ', 'ผอ.สำนักนิติการ',
+           ->execute([$prop['case_id'], 'มอบหมายกลุ่มร่วมดำเนินการ', 'Director of the Legal Affairs Office',
                date('j') . ' ' . ['','ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'][(int)date('n')] . ' ' . $thYear,
                'กลุ่มหลัก: ' . $finalGroup . ' · ร่วมดำเนินการ: ' . implode(', ', $coGroups) . ($spawned ? ' · แยกเป็นsubject: ' . implode(', ', $spawned) : ''),
                'done', 'users', $mo->fetchColumn()]);
@@ -244,7 +244,7 @@ if ($method === 'PATCH') {
         $maxOrd->execute([$prop['case_id']]);
         $db->prepare("INSERT INTO case_events (case_id, title, actor, moment, detail, ev_status, icon, sort_order) VALUES (?,?,?,?,?,?,?,?)")
            ->execute([
-               $prop['case_id'], 'มอบหมายสั่งการ — ส่งตรงถึง ผอ.กลุ่ม', 'ผอ.สำนักนิติการ',
+               $prop['case_id'], 'มอบหมายสั่งการ — ส่งตรงถึง ผอ.กลุ่ม', 'Director of the Legal Affairs Office',
                date('j') . ' ' . ['','ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'][(int)date('n')] . ' ' . $thYear,
                "มอบ {$finalGroup}" . ($oname ? " · นิติกรที่เสนอ: {$oname}" : ' · ให้ ผอ.กลุ่มพิจารณาเลือกนิติกร'),
                'done', 'gavel', $maxOrd->fetchColumn(),
@@ -253,7 +253,7 @@ if ($method === 'PATCH') {
         $applyCoGroups();
         startSlaStep($db, $prop['case_id'], slaKeyForCase($db, $prop['case_id'], 'propose_group'));
         $r = issueGroupReceipt($db, $prop['case_id'], $reviewNote, (int)$auth['id'],
-                               'ส่งsubjectถึงผู้อำนวยการกลุ่ม', 'ผอ.สำนักนิติการ');
+                               'ส่งsubjectถึงผู้อำนวยการกลุ่ม', 'Director of the Legal Affairs Office');
 
         audit('approve_proposal', $prop['case_id'], "proposal={$propId} direct group={$finalGroup} lawyer=" . ($finalOfficer ?: '-') . " recv={$r['recv_no']}");
         json_out(['ok' => true, 'case_id' => $prop['case_id'], 'direct' => true, 'recv_no' => $r['recv_no']]);
@@ -281,7 +281,7 @@ if ($method === 'PATCH') {
 
         $db->prepare("INSERT INTO case_events (case_id, title, actor, moment, detail, ev_status, icon, sort_order) VALUES (?,?,?,?,?,?,?,?)")
            ->execute([
-               $prop['case_id'], 'มอบหมายผู้รับผิดชอบ', 'ผอ.Legal Affairs Group',
+               $prop['case_id'], 'มอบหมายผู้รับผิดชอบ', 'Director, Legal Affairs Group',
                date('j') . ' ' . ['','ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'][(int)date('n')] . ' ' . $thYear,
                "อนุมัติมอบหมาย {$oname} (เสนอโดยหัวหน้าธุรการ)" . ($reviewNote ? " · {$reviewNote}" : ''),
                'done', 'gavel', $ord,
