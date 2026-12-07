@@ -10,7 +10,7 @@ const SLA_COLOR = { g:'var(--ok)', a:'var(--warn)', r:'var(--danger)' };
 const STATUS_TH = {
   received:'รับsubject', screening:'กลั่นกรอง', rejected:'ปฏิเสธ',
   case:'เปิดสำนวน', assigned:'มอบหมายแล้ว',
-  investigating:'ตรวจข้อเท็จจริง', reporting:'รายงาน', closed:'ปิดsubject',
+  investigating:'ตรวจข้อเท็จจริง', reporting:'รายงาน', closed:'Close subject',
 };
 
 /* ── DrillDownModal ─────────────────────────────────────────── */
@@ -565,7 +565,7 @@ function ExecDashboard({ currentUser, onOpenCase }) {
               </div>
               <div className="vcenter" style={{gap:4}}>
                 <div style={{width:10,height:10,borderRadius:2,background:'var(--ok)',opacity:.8}}/>
-                <span>ปิดsubject</span>
+                <span>Close subject</span>
               </div>
             </div>
           </div>
