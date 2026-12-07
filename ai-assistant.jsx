@@ -362,7 +362,7 @@ async function aiRunTool(name, a, env) {
 /* ================================================================
    หน้าต่างแชต (ปุ่มลอย)
    ================================================================ */
-/* รหัสsubjectที่ผู้ใช้มีสิทธิ์เห็น (id → หัวข้อ) — ใช้ทำปุ่ม "เปิดsubject" ใต้คำตอบ เฉพาะรหัสที่มีอยู่จริง */
+/* รหัสsubjectที่ผู้ใช้มีสิทธิ์เห็น (id → หัวข้อ) — ใช้ทำปุ่ม "เClose subject" ใต้คำตอบ เฉพาะรหัสที่มีอยู่จริง */
 const aiKnownCases = new Map();
 function aiRememberCases(cs) { (cs || []).forEach(c => c && c.id && aiKnownCases.set(String(c.id), c.subject || '')); }
 function aiCaseRefs(text) {
@@ -439,7 +439,7 @@ function AiChatWidget({ user, pages, currentView, currentCaseId, onNavigate, onO
   useEffect(() => { try { sessionStorage.setItem(storeKey, JSON.stringify(msgs.slice(-60))); } catch (e) {} }, [msgs]);
   useEffect(() => { if (bodyRef.current) bodyRef.current.scrollTop = bodyRef.current.scrollHeight; }, [msgs, busy, status, open, confirmReq]);
   useEffect(() => { if (open && inputRef.current) inputRef.current.focus(); }, [open]);
-  // บทสนทนาเดิม (sessionStorage) → โหลดรายชื่อsubjectเพื่อให้ปุ่มเปิดsubjectแสดงได้
+  // บทสนทนาเดิม (sessionStorage) → โหลดรายชื่อsubjectเพื่อให้ปุ่มเClose subjectแสดงได้
   const [, setKnownTick] = useState(0);
   useEffect(() => { if (open && !aiKnownCases.size) api.getCases().then(cs => { aiRememberCases(cs); setKnownTick(t => t + 1); }).catch(() => {}); }, [open]);
   useEffect(() => { const f = () => setOpen(true); window.addEventListener('cgts-ai-open', f); return () => window.removeEventListener('cgts-ai-open', f); }, []);
@@ -542,7 +542,7 @@ function AiChatWidget({ user, pages, currentView, currentCaseId, onNavigate, onO
                     <div className="ai-refs">
                       {refs.map(id => (
                         <button type="button" key={id} className="ai-ref" title={aiKnownCases.get(id) || id} onClick={() => onOpenCase(id)}>
-                          <Icon name="eye" style={{width:13,height:13}}/> เปิดsubject <b>{id}</b>
+                          <Icon name="eye" style={{width:13,height:13}}/> เClose subject <b>{id}</b>
                           {aiKnownCases.get(id) && <span className="ai-ref-sub">{aiKnownCases.get(id)}</span>}
                         </button>
                       ))}
