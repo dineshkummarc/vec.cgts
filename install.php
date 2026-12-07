@@ -1,6 +1,6 @@
 <?php
 /**
- * install.php — ตัวช่วยImplement a system for receiving complaints and grievances. Vocational Education Commission
+ * install.php — ตัวช่วยติดตั้งระบบรับเรื่องร้องเรียน–ร้องทุกข์ สอศ.
  * เรียกใช้ครั้งเดียว แล้วลบหรือ block ไฟล์นี้
  */
 
@@ -45,7 +45,7 @@ if ($action === 'test_db' || $action === 'install') {
         );
     } else {
         $dbPass = $_POST['pass'] ?? '';
-        if ($dbPass === '__KEEP__') { $dbPass = $cfg['pass']; } // ใช้passwordเดิม
+        if ($dbPass === '__KEEP__') { $dbPass = $cfg['pass']; } // ใช้รหัสผ่านเดิม
         $result = runInstall(
             $_POST['host']   ?? $cfg['host'],
             $_POST['port']   ?? $cfg['port'],
@@ -89,7 +89,7 @@ function testConnection(string $host, string $port, string $user, string $pass, 
             [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 5]
         );
         $ver = $pdo->query('SELECT VERSION()')->fetchColumn();
-        return ['ok' => true, 'version' => $ver, 'msg' => "Successfully connected — MySQL/MariaDB {$ver}"];
+        return ['ok' => true, 'version' => $ver, 'msg' => "เชื่อมต่อสำเร็จ — MySQL/MariaDB {$ver}"];
     } catch (PDOException $e) {
         return ['ok' => false, 'msg' => $e->getMessage()];
     }
@@ -98,13 +98,13 @@ function testConnection(string $host, string $port, string $user, string $pass, 
 function runInstall(string $host, string $port, string $user, string $pass, string $dbname, string $appPass): array {
     $log = [];
     try {
-        /* 1. เชื่อมto โดยไม่ระบุ DB */
+        /* 1. เชื่อมต่อโดยไม่ระบุ DB */
         $pdo = new PDO(
             "mysql:host={$host};port={$port};charset=utf8mb4",
             $user, $pass,
             [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::MYSQL_ATTR_INIT_COMMAND => "SET time_zone = '+07:00'"]
         );
-        $log[] = ['ok' => true, 'msg' => "เชื่อมto  {$host}:{$port} สำเร็จ"];
+        $log[] = ['ok' => true, 'msg' => "เชื่อมต่อ {$host}:{$port} สำเร็จ"];
 
         /* 2. สร้าง/ใช้ฐานข้อมูล */
         $safeDb = preg_replace('/[^a-zA-Z0-9_]/', '', $dbname);
@@ -147,7 +147,7 @@ function runInstall(string $host, string $port, string $user, string $pass, stri
         /* 7. อัปเดต password hash ทุก account */
         $hash = password_hash($appPass, PASSWORD_BCRYPT, ['cost' => 12]);
         $pdo->prepare("UPDATE users SET password_hash = ?")->execute([$hash]);
-        $log[] = ['ok' => true, 'msg' => 'ตั้งpasswordทุกบัญชีสำเร็จ'];
+        $log[] = ['ok' => true, 'msg' => 'ตั้งรหัสผ่านทุกบัญชีสำเร็จ'];
 
         /* 8. เขียน config/db.php */
         writeConfig($host, $port, $user, $pass, $safeDb);
@@ -225,7 +225,7 @@ function getDB(): PDO {
     return \$pdo;
 }
 PHP;
-    // สร้างโฟลเดอร์ config/ ถ้ายังไม่มี (ไม่ track ใน git เพราะมีpassword)
+    // สร้างโฟลเดอร์ config/ ถ้ายังไม่มี (ไม่ track ใน git เพราะมีรหัสผ่าน)
     $dir = dirname(CONFIG_PATH);
     if (!is_dir($dir)) {
         if (!@mkdir($dir, 0755, true) && !is_dir($dir)) {
@@ -242,7 +242,7 @@ PHP;
     $ok = file_put_contents(CONFIG_PATH, $content);
     if ($ok === false) {
         throw new RuntimeException(
-            'ไม่สามารถเขียน config/db.php ได้ — รัน: chmod 666 config/db.php บน server แล้ว Try again'
+            'ไม่สามารถเขียน config/db.php ได้ — รัน: chmod 666 config/db.php บน server แล้วลองใหม่'
         );
     }
     @chmod(CONFIG_PATH, 0644); // คืนสิทธิ์ปกติหลังเขียน
@@ -254,7 +254,7 @@ PHP;
 function showLocked(array $info): void { ?>
 <!DOCTYPE html><html lang="th"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ติดตั้งแล้ว — Vocational Education Commission</title>
+<title>ติดตั้งแล้ว — สอศ.</title>
 <?php headStyles() ?>
 </head><body class="center-page">
 <div class="card locked-card">
@@ -267,7 +267,7 @@ function showLocked(array $info): void { ?>
     <b>คำเตือน:</b> ควรลบหรือ block ไฟล์ <code>install.php</code> เพื่อความปลอดภัย
   </div>
   <div class="btn-row">
-    <a href="index.php" class="btn btn-primary">Log in</a>
+    <a href="index.php" class="btn btn-primary">เข้าสู่ระบบ</a>
     <a href="install.php?reset=1" class="btn btn-ghost">ติดตั้งใหม่</a>
   </div>
 </div>
@@ -434,7 +434,7 @@ function headStyles(): void { ?>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Install the system — Vocational Education Commission Complaint Submission System</title>
+<title>ติดตั้งระบบ — สอศ. ระบบรับเรื่องร้องเรียน</title>
 <?php headStyles() ?>
 </head>
 <body>
@@ -448,99 +448,99 @@ function headStyles(): void { ?>
       <circle cx="32" cy="32" r="22" fill="#7A1E2A" opacity=".18"/>
       <path d="M32 10 L38 26 L54 26 L41 36 L46 52 L32 43 L18 52 L23 36 L10 26 L26 26 Z" fill="#7A1E2A" opacity=".7"/>
     </svg>
-    <h1>Implement a system for receiving complaints and grievances.</h1>
-    <p>Office of the Vocational Education Commission (Vocational Education Commission)</p>
+    <h1>ติดตั้งระบบรับเรื่องร้องเรียน–ร้องทุกข์</h1>
+    <p>สำนักงานคณะกรรมการการอาชีวศึกษา (สอศ.)</p>
   </div>
 
   <!-- Stepper -->
   <div class="stepper" id="stepper">
     <div class="step active" id="st1">
       <div class="step-circle">1</div>
-      <div class="step-label">Database settings</div>
+      <div class="step-label">ตั้งค่าฐานข้อมูล</div>
     </div>
     <div class="step" id="st2">
       <div class="step-circle">2</div>
-      <div class="step-label">Install the system</div>
+      <div class="step-label">ติดตั้งระบบ</div>
     </div>
     <div class="step" id="st3">
       <div class="step-circle">3</div>
-      <div class="step-label">finish</div>
+      <div class="step-label">เสร็จสิ้น</div>
     </div>
   </div>
 
   <!-- Step 1: Database Config -->
   <div id="page1" class="card">
-    <div class="section-title">🗄️ Configure database connection</div>
+    <div class="section-title">🗄️ ตั้งค่าการเชื่อมต่อฐานข้อมูล</div>
 
     <div class="form-grid">
       <div class="field form-full">
-        <label>Database server <span class="req">*</span></label>
+        <label>เซิร์ฟเวอร์ฐานข้อมูล <span class="req">*</span></label>
         <div class="input-row">
           <input type="text" name="host" id="host" value="<?= htmlspecialchars($cfg['host']) ?>" placeholder="localhost หรือ IP" autocomplete="off">
           <input type="number" name="port" id="port" value="<?= htmlspecialchars($cfg['port']) ?>" placeholder="พอร์ต" min="1" max="65535">
         </div>
-        <span class="hint">Typically, localhost and port 3306 are used.</span>
+        <span class="hint">โดยทั่วไปใช้ localhost และพอร์ต 3306</span>
       </div>
 
       <div class="field">
-        <label>Database username <span class="req">*</span></label>
+        <label>ชื่อผู้ใช้ฐานข้อมูล <span class="req">*</span></label>
         <input type="text" name="dbuser" id="dbuser" value="<?= htmlspecialchars($cfg['user']) ?>" autocomplete="off">
       </div>
       <div class="field">
-        <label>database password</label>
-        <input type="password" name="dbpass" id="dbpass" placeholder="<?= $cfg['pass'] !== '' ? '(มีpasswordอยู่แล้ว — เว้นว่างเพื่อใช้ค่าเดิม)' : '(Leave blank if none)' ?>" autocomplete="new-password" data-saved="<?= $cfg['pass'] !== '' ? '1' : '0' ?>">
+        <label>รหัสผ่านฐานข้อมูล</label>
+        <input type="password" name="dbpass" id="dbpass" placeholder="<?= $cfg['pass'] !== '' ? '(มีรหัสผ่านอยู่แล้ว — เว้นว่างเพื่อใช้ค่าเดิม)' : '(เว้นว่างหากไม่มี)' ?>" autocomplete="new-password" data-saved="<?= $cfg['pass'] !== '' ? '1' : '0' ?>">
       </div>
 
       <div class="field form-full">
-        <label>Database Name <span class="req">*</span></label>
+        <label>ชื่อฐานข้อมูล <span class="req">*</span></label>
         <input type="text" name="dbname" id="dbname" value="<?= htmlspecialchars($cfg['dbname']) ?>" autocomplete="off">
-        <span class="hint">If this database does not yet exist, the system will create it automatically.</span>
+        <span class="hint">หากยังไม่มีฐานข้อมูลนี้ ระบบจะสร้างให้อัตโนมัติ</span>
       </div>
     </div>
 
     <div class="notice info">
-      <b>Required privileges:</b> CREATE DATABASE, CREATE TABLE, INSERT, UPDATE, DELETE on the specified database.
+      <b>ต้องการสิทธิ์:</b> CREATE DATABASE, CREATE TABLE, INSERT, UPDATE, DELETE บนฐานข้อมูลที่ระบุ
     </div>
 
     <hr class="divider">
 
     <div class="conn-test">
       <button class="btn btn-outline btn-sm" id="btnTest" onclick="testConn()">
-        <span id="testTxt">🔌 Test connection </span>
+        <span id="testTxt">🔌 ทดสอบการเชื่อมต่อ</span>
       </button>
       <div id="testResult"></div>
     </div>
 
     <div class="btn-row">
       <button class="btn btn-primary ml-auto" id="btnNext1" onclick="goStep2()" disabled>
-        Next →
+        ถัดไป →
       </button>
     </div>
   </div>
 
   <!-- Step 2: App Config + Install -->
   <div id="page2" class="card" style="display:none">
-    <div class="section-title">⚙️ Configure system and user accounts</div>
+    <div class="section-title">⚙️ ตั้งค่าระบบและบัญชีผู้ใช้</div>
 
     <div class="form-grid">
       <div class="field form-full">
-        <label>Test account password <span class="req">*</span></label>
+        <label>รหัสผ่านบัญชีทดสอบ <span class="req">*</span></label>
         <input type="password" id="appPass" value="password" autocomplete="new-password">
-        <span class="hint">All 3 test accounts will use the same password.</span>
+        <span class="hint">บัญชีทดสอบทั้ง 3 บัญชีจะใช้รหัสผ่านเดียวกัน</span>
       </div>
     </div>
 
     <div class="notice warn">
-      ⚠️ <b>Warning:</b> The installation will <b>create a new database</b> and add sample data.
-      If a database already exists, the data will be replaced.
+      ⚠️ <b>คำเตือน:</b> การติดตั้งจะ <b>สร้างฐานข้อมูลใหม่</b> และเพิ่มข้อมูลตัวอย่าง
+      หากมีฐานข้อมูลเดิมอยู่แล้ว ข้อมูลจะถูกแทนที่
     </div>
 
     <div id="logBox"></div>
 
     <div class="btn-row">
-      <button class="btn btn-ghost" onclick="backStep1()">← Back</button>
+      <button class="btn btn-ghost" onclick="backStep1()">← ย้อนกลับ</button>
       <button class="btn btn-primary ml-auto" id="btnInstall" onclick="runInstall()">
-        <span id="installTxt">🚀 Install the system</span>
+        <span id="installTxt">🚀 ติดตั้งระบบ</span>
       </button>
     </div>
   </div>
@@ -548,79 +548,79 @@ function headStyles(): void { ?>
   <!-- Step 3: Success -->
   <div id="page3" class="card" style="display:none">
     <div class="success-icon">✅</div>
-    <div class="success-title">Installation successful!</div>
-    <div class="success-sub">Complaint Submission System – Ready for Use</div>
+    <div class="success-title">ติดตั้งสำเร็จ!</div>
+    <div class="success-sub">ระบบรับเรื่องร้องเรียน–ร้องทุกข์ พร้อมใช้งาน</div>
 
-    <div class="section-title" style="margin-top:8px">👤 System User Account</div>
+    <div class="section-title" style="margin-top:8px">👤 บัญชีผู้ใช้งานระบบ</div>
     <table class="accounts">
       <thead>
-        <tr><th>Username</th><th>password</th><th>Full Name</th><th>Role / Department</th></tr>
+        <tr><th>ชื่อผู้ใช้</th><th>รหัสผ่าน</th><th>ชื่อ-นามสกุล</th><th>บทบาท / กลุ่มงาน</th></tr>
       </thead>
       <tbody>
         <tr>
           <td><code>dir_admin</code></td>
           <td><code id="passShow1">—</code></td>
-          <td>Director of the Legal Affairs Bureau</td>
-          <td><span class="badge badge-admin">Director of the Legal Affairs Office</span></td>
+          <td>ผู้อำนวยการสำนักนิติการ</td>
+          <td><span class="badge badge-admin">ผอ.สำนักนิติการ</span></td>
         </tr>
         <tr>
           <td><code>wornwut</code></td>
           <td><code id="passShow2">—</code></td>
-          <td>Mr. Worawut Damkha</td>
-          <td><span class="badge badge-director">Director, Legal Affairs Group</span></td>
+          <td>นายวรวุฒิ ดำขา</td>
+          <td><span class="badge badge-director">ผอ.กลุ่มนิติการ</span></td>
         </tr>
         <tr>
           <td><code>yawrata</code></td>
           <td><code id="passShow3">—</code></td>
-          <td>Ms. Yaowarida Pinsaikaew</td>
-          <td><span class="badge badge-officer">Legal practitioner · Law and order</span></td>
+          <td>นางสาวเยาวริดา พิณสายแก้ว</td>
+          <td><span class="badge badge-officer">นิติกร · กฎหมายและระเบียบ</span></td>
         </tr>
         <tr>
           <td><code>nawan</code></td>
           <td><code id="passShow4">—</code></td>
-          <td>Mr. Nawon Charoenlai</td>
-          <td><span class="badge badge-officer">Legal practitioner · Law and order</span></td>
+          <td>นายณวณ เจริญหลาย</td>
+          <td><span class="badge badge-officer">นิติกร · กฎหมายและระเบียบ</span></td>
         </tr>
         <tr>
           <td><code>siwakorn</code></td>
           <td><code id="passShow5">—</code></td>
-          <td>Mr. Siwakorn Phetsingern</td>
-          <td><span class="badge badge-officer">Legal practitioner · Law and order</span></td>
+          <td>นายศิวกร เพชรสีเงิน</td>
+          <td><span class="badge badge-officer">นิติกร · กฎหมายและระเบียบ</span></td>
         </tr>
         <tr>
           <td><code>panisa</code></td>
           <td><code id="passShow6">—</code></td>
-          <td>Ms. Phanicha Chantrathip</td>
-          <td><span class="badge badge-officer">Legal Officer · Discipline</span></td>
+          <td>นางสาวภานิชา จันทราทิพย์</td>
+          <td><span class="badge badge-officer">นิติกร · วินัย</span></td>
         </tr>
         <tr>
           <td><code>jidapa</code></td>
           <td><code id="passShow7">—</code></td>
-          <td>Ms. Jidapa Thongsrisang</td>
-          <td><span class="badge badge-officer">Administrative Staff · Discipline</span></td>
+          <td>นางสาวจิดาภา ทองศรีสังข์</td>
+          <td><span class="badge badge-officer">พนง.บริหาร · วินัย</span></td>
         </tr>
         <tr>
           <td><code>kanjana</code></td>
           <td><code id="passShow8">—</code></td>
-          <td>Ms. Kanchana Ananko</td>
-          <td><span class="badge badge-officer">Administrative Staff · Discipline</span></td>
+          <td>นางสาวกาญจนา อนันต์โก</td>
+          <td><span class="badge badge-officer">พนง.บริหาร · วินัย</span></td>
         </tr>
         <tr>
           <td><code>chotika</code></td>
           <td><code id="passShow9">—</code></td>
-          <td>Ms. Chotika Wiriyajeerapipat</td>
-          <td><span class="badge badge-officer">Administrative Staff · Discipline</span></td>
+          <td>นางสาวโชติกา วิริยะจีระพิพัฒน์</td>
+          <td><span class="badge badge-officer">พนง.บริหาร · วินัย</span></td>
         </tr>
       </tbody>
     </table>
 
     <div class="notice warn" style="margin-top:20px">
-      🔒 <b>For security:</b> Please delete or block the <code>install.php</code> file.
-      After installation is complete
+      🔒 <b>เพื่อความปลอดภัย:</b> โปรดลบหรือ block ไฟล์ <code>install.php</code>
+      หลังจากติดตั้งเสร็จสิ้น
     </div>
 
     <div class="btn-row">
-      <a href="index.php" class="btn btn-primary ml-auto">Log in →</a>
+      <a href="index.php" class="btn btn-primary ml-auto">เข้าสู่ระบบ →</a>
     </div>
   </div>
 
@@ -651,7 +651,7 @@ async function testConn() {
   const txt = document.getElementById('testTxt');
   const res = document.getElementById('testResult');
   btn.disabled = true;
-  txt.innerHTML = '<span class="spinner" style="border-color:rgba(122,30,42,.3);border-top-color:var(--maroon)"></span> Testing…;
+  txt.innerHTML = '<span class="spinner" style="border-color:rgba(122,30,42,.3);border-top-color:var(--maroon)"></span> กำลังทดสอบ…';
   res.className = '';
   res.style.display = 'none';
 
@@ -675,12 +675,12 @@ async function testConn() {
     document.getElementById('btnNext1').disabled = !d.ok;
   } catch (e) {
     res.className = 'err';
-    res.textContent = '✗ Unable to connect to: ' + e.message;
+    res.textContent = '✗ ไม่สามารถเชื่อมต่อได้: ' + e.message;
     res.style.display = '';
     connOk = false;
   }
   btn.disabled = false;
-  txt.innerHTML = '🔌 Test connection ';
+  txt.innerHTML = '🔌 ทดสอบการเชื่อมต่อ';
 }
 
 /* ---------- Run install ---------- */
@@ -690,9 +690,9 @@ async function runInstall() {
   const logBox = document.getElementById('logBox');
 
   btn.disabled = true;
-  txt.innerHTML = '<span class="spinner"></span> Installing…';
+  txt.innerHTML = '<span class="spinner"></span> กำลังติดตั้ง…';
   logBox.className = 'visible';
-  logBox.innerHTML = '<span class="log-spin">⟳ Begin the installation…</span>';
+  logBox.innerHTML = '<span class="log-spin">⟳ เริ่มต้นการติดตั้ง…</span>';
 
   const appPass = document.getElementById('appPass').value || 'password';
 
@@ -724,14 +724,14 @@ async function runInstall() {
       );
       setTimeout(() => setStep(3), 600);
     } else {
-      logBox.innerHTML += '<div class="log-err" style="margin-top:8px">❌ Installation failed — check the message above</div>';
+      logBox.innerHTML += '<div class="log-err" style="margin-top:8px">❌ การติดตั้งล้มเหลว — ตรวจสอบข้อความข้างบน</div>';
       btn.disabled = false;
-      txt.textContent = '🔄 Try again';
+      txt.textContent = '🔄 ลองใหม่';
     }
   } catch (e) {
     logBox.innerHTML += `<div class="log-err">✗ ${escHtml(e.message)}</div>`;
     btn.disabled = false;
-    txt.textContent = '🔄 Try again';
+    txt.textContent = '🔄 ลองใหม่';
   }
 }
 
