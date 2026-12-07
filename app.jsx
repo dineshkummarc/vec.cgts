@@ -1362,7 +1362,7 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
     content = <MyCaseHistoryPage openCase={openCase}/>;
   } else if (view === "archived") {
     content = <CaseListPage key={view} cases={cases.filter(c => c.status === "closed" && c.has_archive)} officers={officers} openCase={openCase}
-      title="subjectที่ถูกจัดเก็บ" sub="subjectที่เก็บเสร็จสิ้นแล้ว รวมถึงsubjectเดิมที่ถูกนำไปดำเนินการเป็นsubjectใหม่"
+      title="subjectที่ถูกจัดเก็บ" sub="subjectที่เก็บfinishแล้ว รวมถึงsubjectเดิมที่ถูกนำไปดำเนินการเป็นsubjectใหม่"
       defaultStatus="closed"/>;
   } else if (view === "import") {
     content = <ImportDocument back={()=>{ setView("dashboard"); refreshCases(); }}/>;
@@ -1707,7 +1707,7 @@ function VaultPage({ cases: propCases, role, openCase, refresh }) {
   const kw = q.trim().toLowerCase();
   const match = c => (src === "all" || caseSource(c) === src) && (st === "all" || c.status === st) &&
     (!kw || [c.id, c.subject, c.reg, c.reg_number, c.orig_doc_no, c.agency, c.complainant, c.channel].some(v => (v || "").toLowerCase().includes(kw)));
-  const stOpts = [["all","ทุกสถานะ"],["received","รับsubject"],["screening","คัดกรอง"],["assigned","มอบหมายแล้ว"],["investigating","สอบสวน"],["reporting","รายงานผล"],["closed","เสร็จสิ้น"]];
+  const stOpts = [["all","ทุกสถานะ"],["received","รับsubject"],["screening","คัดกรอง"],["assigned","มอบหมายแล้ว"],["investigating","สอบสวน"],["reporting","รายงานผล"],["closed","finish"]];
   // สำนวนที่ยังไม่มีไฟล์แนบก็แสดงด้วย (1 แถว) เพื่อให้เห็นทุกสำนวนในคลัง
   const rows = cases.filter(match).flatMap(c => (c.files && c.files.length)
     ? c.files.map(f => ({...f, cid:c.id, subject:c.subject}))
@@ -1868,11 +1868,11 @@ function ReportCenter({ role }) {
       <div class="cards">
         <div class="kpi"><div class="n">${s.monthNew}</div><div class="l">รับเข้าใหม่ (เดือนนี้)</div></div>
         <div class="kpi"><div class="n">${s.open}</div><div class="l">In progress</div></div>
-        <div class="kpi"><div class="n">${s.closed}</div><div class="l">เสร็จสิ้น (สะสม)</div></div>
+        <div class="kpi"><div class="n">${s.closed}</div><div class="l">finish (สะสม)</div></div>
         <div class="kpi"><div class="n">${s.overdue}</div><div class="l">เกินกำหนด</div></div>
       </div>
       <h2 class="sec">แยกตามสายงาน</h2>
-      <table><thead><tr><th>สายงาน</th><th class="num">ทั้งหมด</th><th class="num">กำลังดำเนินการ</th><th class="num">เสร็จสิ้น</th></tr></thead><tbody>
+      <table><thead><tr><th>สายงาน</th><th class="num">ทั้งหมด</th><th class="num">กำลังดำเนินการ</th><th class="num">finish</th></tr></thead><tbody>
         ${s.byTrack.map(r=>`<tr><td>${esc(r.label)}</td><td class="num">${r.total}</td><td class="num">${r.open}</td><td class="num">${r.closed}</td></tr>`).join('')}
       </tbody></table>
       <h2 class="sec">แยกตามสถานะ</h2>
@@ -1891,11 +1891,11 @@ function ReportCenter({ role }) {
       <h2 class="sec">สรุปผลการดำเนินงาน ไตรมาสที่ ${q}/${new Date().getFullYear()+543}</h2>
       <div class="cards">
         <div class="kpi"><div class="n">${s.total}</div><div class="l">All subjects</div></div>
-        <div class="kpi"><div class="n">${s.closed}</div><div class="l">เสร็จสิ้น</div></div>
-        <div class="kpi"><div class="n">${s.total? Math.round(s.closed/s.total*100):0}%</div><div class="l">อัตราเสร็จสิ้น</div></div>
+        <div class="kpi"><div class="n">${s.closed}</div><div class="l">finish</div></div>
+        <div class="kpi"><div class="n">${s.total? Math.round(s.closed/s.total*100):0}%</div><div class="l">อัตราfinish</div></div>
       </div>
       <h2 class="sec">เปรียบเทียบตามสายงาน</h2>
-      <table><thead><tr><th>สายงาน</th><th class="num">ทั้งหมด</th><th class="num">เสร็จสิ้น</th><th class="num">% เสร็จสิ้น</th></tr></thead><tbody>
+      <table><thead><tr><th>สายงาน</th><th class="num">ทั้งหมด</th><th class="num">finish</th><th class="num">% finish</th></tr></thead><tbody>
         ${s.byTrack.map(r=>`<tr><td>${esc(r.label)}</td><td class="num">${r.total}</td><td class="num">${r.closed}</td><td class="num">${r.total?Math.round(r.closed/r.total*100):0}%</td></tr>`).join('')}
       </tbody></table>
       <h2 class="sec">สถานะ SLA (subjectที่กำลังดำเนินการ)</h2>
@@ -1952,11 +1952,11 @@ function ReportCenter({ role }) {
   };
 
   // ── CSV ──
-  const monthlyCSV = () => { const s=buildStats(); return [['สายงาน','ทั้งหมด','กำลังดำเนินการ','เสร็จสิ้น'],...s.byTrack.map(r=>[r.label,r.total,r.open,r.closed])]; };
+  const monthlyCSV = () => { const s=buildStats(); return [['สายงาน','ทั้งหมด','กำลังดำเนินการ','finish'],...s.byTrack.map(r=>[r.label,r.total,r.open,r.closed])]; };
   const pendingCSV = () => { const s=buildStats(); return [['รหัส','subject','สายงาน','สถานะ','ครบกำหนด','SLA'],...s.pending.map(c=>[c.id,c.subject,trackLabel(c.track),STATUS[c.status]?.label||c.status,c.due||'',c.sla||''])]; };
 
   const reports = [
-    {ic:"calendar", t:"รายงานประจำเดือน",    d:"สรุปsubjectรับเข้า ดำเนินการ และเสร็จสิ้น รายเดือน พร้อมสถานะ SLA", html:monthlyHtml, csv:monthlyCSV},
+    {ic:"calendar", t:"รายงานประจำเดือน",    d:"สรุปsubjectรับเข้า ดำเนินการ และfinish รายเดือน พร้อมสถานะ SLA", html:monthlyHtml, csv:monthlyCSV},
     {ic:"chart",    t:"รายงานรายไตรมาส",     d:"ภาพรวมผลการดำเนินงานเชิงเปรียบเทียบ แยกตามสายงานและกลุ่มงาน", html:quarterlyHtml, csv:monthlyCSV},
     {ic:"alert",    t:"รายการsubjectคงค้าง",   d:"subjectที่ยังไม่แล้วเสร็จ เรียงตามความเสี่ยงเกินกำหนด", html:pendingHtml, csv:pendingCSV},
     {ic:"shield",   t:"รายงาน Audit & PDPA", d:"ประวัติการเข้าถึงข้อมูลและไฟล์ การจัดการข้อมูลส่วนบุคคล", html:auditHtml, csv:null},
