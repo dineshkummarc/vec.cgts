@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS officers (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ----------------------------------------------------------------
--- users: บัญชีผู้ใช้งานระบบ (เจ้าหน้าที่ + ผู้บริหาร)
+-- users: System User Account (เจ้าหน้าที่ + ผู้บริหาร)
 -- ----------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS users (
   id            INT          NOT NULL AUTO_INCREMENT,
@@ -274,7 +274,7 @@ CREATE TABLE IF NOT EXISTS case_tasks (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ----------------------------------------------------------------
--- case_task_proposals: การเสนอมอบหมายงานขั้นตอนถัดไป
+-- case_task_proposals: การเสนอมอบหมายงานขั้นตอนNext
 -- ----------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS case_task_proposals (
   id               INT          NOT NULL AUTO_INCREMENT,
@@ -537,7 +537,7 @@ CREATE TABLE IF NOT EXISTS ai_providers (
   active           TINYINT(1)   NOT NULL DEFAULT 0,
   supports_tools   TINYINT(1)   NOT NULL DEFAULT 1,
   enabled_models   TEXT         DEFAULT NULL,   -- JSON array ของ model id ที่เปิดให้ผู้ใช้เลือก
-  available_models MEDIUMTEXT   DEFAULT NULL,   -- JSON array ที่ได้จากการทดสอบการเชื่อมto ครั้งล่าสุด
+  available_models MEDIUMTEXT   DEFAULT NULL,   -- JSON array ที่ได้จากการTest connection ครั้งล่าสุด
   default_model    VARCHAR(200) DEFAULT NULL,
   model_caps       TEXT         DEFAULT NULL,   -- JSON {model_id: "chat"|"vision"|"ocr"} ความสามารถของแต่ละโมเดล (ไม่ระบุ = เดาจากชื่อ)
   sort_order       INT          NOT NULL DEFAULT 0,
@@ -582,7 +582,7 @@ CREATE TABLE IF NOT EXISTS user_signatures (
 
 -- ----------------------------------------------------------------
 -- sign_requests: ขอให้ลงนามto กันหลายคนตามลำดับ (ฟีเจอร์ทดลอง)
---   current_file_id = ฉบับล่าสุดที่ผู้ลงนามคนถัดไปต้องลงนามto 
+--   current_file_id = ฉบับล่าสุดที่ผู้ลงนามคนNextต้องลงนามto 
 -- ----------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS sign_requests (
   id              INT          NOT NULL AUTO_INCREMENT,
