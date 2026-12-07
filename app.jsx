@@ -423,7 +423,7 @@ function AdminLogin({ go, onLogin }) {
         </div>
         <div style={{position:"relative"}}>
           <h1 style={{fontSize:32,fontWeight:700,letterSpacing:"-.02em"}}>Legal Affairs Management System</h1>
-          <p style={{opacity:.9,marginTop:14,lineHeight:1.7,maxWidth:380}}>สำหรับเจ้าหน้าที่Legal Affairs Groupและผู้บริหาร ในการรับเรื่อง คัดกรอง สอบสวน และติดตามผลการดำเนินงานอย่างปลอดภัยและตรวจสอบได้</p>
+          <p style={{opacity:.9,marginTop:14,lineHeight:1.7,maxWidth:380}}>สำหรับเจ้าหน้าที่Legal Affairs Groupและผู้บริหาร ในการรับsubject คัดกรอง สอบสวน และติดตามผลการดำเนินงานอย่างปลอดภัยและตรวจสอบได้</p>
           <div className="vcenter" style={{gap:18,marginTop:26,flexWrap:"wrap"}}>
             <span className="vcenter tiny" style={{gap:7,opacity:.9}}><Icon name="shieldCheck" style={{width:16,height:16}}/> RBAC + Audit</span>
             <span className="vcenter tiny" style={{gap:7,opacity:.9}}><Icon name="lock" style={{width:16,height:16}}/> Session + bcrypt</span>
@@ -500,8 +500,8 @@ function canManageUsers(user) {
 function navFor(role, counts, user) {
   const list = navForRole(role, counts, user).slice();
   list.splice(1, 0, {v:"circulars", ic:"send", l:"หนังสือเวียน", count:counts.circularsUnread});
-  /* เมนู "เรื่องที่ผ่านมือฉัน" ให้บุคลากรทุกบทบาท — to จากเมนูหนังสือเวียน */
-  list.splice(2, 0, {v:"my-history", ic:"clock", l:"เรื่องที่ผ่านมือฉัน"});
+  /* เมนู "subjectที่ผ่านมือฉัน" ให้บุคลากรทุกบทบาท — to จากเมนูหนังสือเวียน */
+  list.splice(2, 0, {v:"my-history", ic:"clock", l:"subjectที่ผ่านมือฉัน"});
   /* เอกสารรอลงนาม (ทดลอง) — แสดงเฉพาะเมื่อมีเอกสารถึงลำดับลงนาม หรือกำลังเปิดหน้านี้อยู่ */
   if (counts.signQueue > 0 || counts.signQueueOpen) list.splice(3, 0, {v:"sign-queue", ic:"stamp", l:"เอกสารรอลงนาม", count:counts.signQueue});
   /* ผู้ที่ได้รับสิทธิ์จัดการผู้ใช้ (can_manage_users) ต้องเห็นเมนูนี้ทุกบทบาท — เพิ่มให้ถ้าเมนูของบทบาทยังไม่มี */
@@ -524,7 +524,7 @@ const ADMIN_TAB_GROUPS = [
     {v:"roles",        ic:"flag",     l:"ชื่อบทบาท"},
   ]},
   {key:"refdata",  ic:"building",    l:"ข้อมูลอ้างอิง", tabs:[
-    {v:"agencies",     ic:"inbox",    l:"หน่วยงานที่ส่งเรื่อง"},
+    {v:"agencies",     ic:"inbox",    l:"หน่วยงานที่ส่งsubject"},
     {v:"ext-agencies", ic:"send",     l:"หน่วยงานภายนอก"},
     {v:"lookup",       ic:"filter",   l:"รายการอ้างอิง"},
   ]},
@@ -549,16 +549,16 @@ const ADMIN_TAB_GROUPS = [
 function menuGroupsFor(role, counts = {}) {
   if (role === "admin") return ADMIN_TAB_GROUPS;
   if (role === "head_secretary") return [
-    {key:"done", ic:"checkCircle", l:"เรื่องเสร็จ & จัดเก็บ", tabs:[
+    {key:"done", ic:"checkCircle", l:"subjectเสร็จ & จัดเก็บ", tabs:[
       {v:"completed", ic:"checkCircle", l:"ดำเนินการเสร็จแล้ว", count:counts.completedQ},
       {v:"archived",  ic:"layers",      l:"ถูกจัดเก็บ"},
     ]},
     {key:"docs", ic:"layers", l:"คลังสำนวน & นำเข้า", tabs:[
       {v:"vault",  ic:"layers",   l:"คลังสำนวน & ไฟล์"},
-      {v:"import", ic:"filePlus", l:"นำเข้าเรื่องจากเอกสาร"},
+      {v:"import", ic:"filePlus", l:"นำเข้าsubjectจากเอกสาร"},
     ]},
     {key:"sys", ic:"settings", l:"ตั้งค่าและข้อมูล", tabs:[
-      {v:"agencies",     ic:"inbox",       l:"หน่วยงานที่ส่งเรื่อง"},
+      {v:"agencies",     ic:"inbox",       l:"หน่วยงานที่ส่งsubject"},
       {v:"ext-agencies", ic:"send",        l:"หน่วยงานภายนอก"},
       {v:"sla",       ic:"clock",       l:"กำหนดเวลา (SLA)"},
       {v:"backup",    ic:"download",    l:"สำรองข้อมูล"},
@@ -591,7 +591,7 @@ function navForRole(role, counts, user) {
   if (role === "officer") return [
     {v:"dashboard", ic:"home",     l:"แดชบอร์ด"},
     {sec:"การดำเนินงาน"},
-    {v:"cases",     ic:"inbox",    l:"เรื่องที่ได้รับมอบหมาย", count:counts.newQ},
+    {v:"cases",     ic:"inbox",    l:"subjectที่ได้รับมอบหมาย", count:counts.newQ},
     {v:"vault",     ic:"layers",   l:"คลังสำนวน & ไฟล์"},
     {v:"calendar",  ic:"calendar", l:"ปฏิทินการดำเนินงาน"},
     {v:"reports",   ic:"chart",    l:"รายงาน"},
@@ -609,7 +609,7 @@ function navForRole(role, counts, user) {
   if (role === "head_secretary") return [
     {v:"dashboard", ic:"home",     l:"แดชบอร์ด"},
     {sec:"การดำเนินงาน"},
-    {v:"cases",     ic:"inbox",    l:"เรื่องรอเกษียน", count:counts.newQ},
+    {v:"cases",     ic:"inbox",    l:"subjectรอเกษียน", count:counts.newQ},
     G.done,
     G.docs,
     {v:"calendar",  ic:"calendar", l:"ปฏิทินการดำเนินงาน"},
@@ -621,7 +621,7 @@ function navForRole(role, counts, user) {
   if (isDirLegal(role)) return [
     G.dash,
     {sec:"การดำเนินงาน"},
-    {v:"proposals", ic:"flag",     l:"เรื่องที่ได้รับมอบหมาย", count:counts.pendingProposals},
+    {v:"proposals", ic:"flag",     l:"subjectที่ได้รับมอบหมาย", count:counts.pendingProposals},
     {v:"calendar",  ic:"calendar", l:"ปฏิทินการดำเนินงาน"},
     {v:"reports",   ic:"chart",    l:"รายงานกลุ่ม"},
     {sec:"ระบบ"},
@@ -641,7 +641,7 @@ function navForRole(role, counts, user) {
     {v:"exec",      ic:"pie",      l:"Dashboard ผู้บริหาร"},
     {sec:"การดำเนินงาน"},
     {v:"cases",     ic:"inbox",    l:"หนังสือเข้าทั้งหมด"},
-    {v:"proposals", ic:"flag",     l:"เรื่องรอพิจารณา", count:counts.pendingProposals},
+    {v:"proposals", ic:"flag",     l:"subjectรอพิจารณา", count:counts.pendingProposals},
     {v:"calendar",  ic:"calendar", l:"ปฏิทินการดำเนินงาน"},
     {v:"reports",   ic:"chart",    l:"รายงานผู้บริหาร"},
     {sec:"ระบบ"},
@@ -703,7 +703,7 @@ function DelegateModal({ roleLabels, onClose }) {
           {msg && <div className="notice notice-ok"><Icon name="check"/><div>{msg}</div></div>}
           <div className="notice notice-info"><Icon name="info"/><div className="sm">
             มอบหมายผู้ใช้ได้ <b>1 คน</b> ให้ช่วยหรือทำหน้าที่แทนท่าน ผู้ได้รับมอบหมายจะสลับบทบาทเป็น
-            "{roleLabel("head_secretary", roleLabels)}" ได้ที่เมนูผู้ใช้ เพื่อเกษียนหนังสือ เสนอมอบหมายสำนวน เก็บเรื่อง และงานอื่น ๆ ของหัวหน้าธุรการ
+            "{roleLabel("head_secretary", roleLabels)}" ได้ที่เมนูผู้ใช้ เพื่อเกษียนหนังสือ เสนอมอบหมายสำนวน เก็บsubject และงานอื่น ๆ ของหัวหน้าธุรการ
             — การดำเนินการทุกครั้งบันทึกในชื่อของผู้ทำหน้าที่แทน
           </div></div>
 
@@ -1245,7 +1245,7 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
     const fresh = await api.getCases().catch(() => cases);
     setCases(fresh);
   };
-  // โหลดรายการเรื่องใหม่ทุกครั้งที่เปิดหน้ารายการ (เรื่องที่เพิ่งถูกส่งรายงาน/มอบหมายจะขึ้นทันที)
+  // โหลดรายการsubjectใหม่ทุกครั้งที่เปิดหน้ารายการ (subjectที่เพิ่งถูกส่งรายงาน/มอบหมายจะขึ้นทันที)
   useEffect(() => { if (["proposals", "cases"].includes(view)) refreshCases(); }, [view]);
 
   const counts = {
@@ -1289,8 +1289,8 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
 
   const sectionTitle = {
     exec:"Dashboard ผู้บริหาร",
-    dashboard:"แดชบอร์ด", cases:"จัดการเรื่อง", completed:"เรื่องดำเนินการเสร็จแล้ว", archived:"เรื่องที่ถูกจัดเก็บ",
-    "case-detail":"รายละเอียดสำนวน", import:"นำเข้าเรื่อง", "my-history":"เรื่องที่ผ่านมือฉัน",
+    dashboard:"แดชบอร์ด", cases:"จัดการsubject", completed:"subjectดำเนินการเสร็จแล้ว", archived:"subjectที่ถูกจัดเก็บ",
+    "case-detail":"รายละเอียดสำนวน", import:"นำเข้าsubject", "my-history":"subjectที่ผ่านมือฉัน",
     vault:"คลังสำนวน", reports:"รายงาน", users:"จัดการผู้ใช้", proposals:"ข้อเสนอรอพิจารณา",
     todos:"รายการที่ต้องทำ", sla:"ตั้งค่า SLA", roles:"ชื่อบทบาท",
     "officers-mgt":"จัดการบุคลากร", lookup:"รายการอ้างอิง", testdata:"จัดการข้อมูลทดสอบ",
@@ -1300,7 +1300,7 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
     "sign-queue":"เอกสารรอลงนาม",
     "ai-settings":"ตั้งค่าระบบ · ผู้ช่วย AI", system:"ตั้งค่าระบบ", "system-security":"ตั้งค่าระบบ · ความปลอดภัย",
     "system-upload":"ตั้งค่าระบบ · ไฟล์อัปโหลด", "system-dsig":"ตั้งค่าระบบ · ลายเซ็นดิจิทัล", "system-case":"ตั้งค่าระบบ · รหัสสำนวน / เลขรับ", "system-database":"ตั้งค่าระบบ · ฐานข้อมูล",
-    "agencies":"หน่วยงานที่ส่งเรื่อง", "ext-agencies":"หน่วยงานภายนอก (ส่งรายงาน)",
+    "agencies":"หน่วยงานที่ส่งsubject", "ext-agencies":"หน่วยงานภายนอก (ส่งรายงาน)",
     "audit-log":"บันทึกการใช้งาน (Audit log)",
   }[view] || "";
 
@@ -1317,21 +1317,21 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
   } else if (view === "proposals") {
     const canApproveProposals = role === "dir_admin" || role === "admin";
     if (isDirLegal(role)) {
-      // นิติการ: เห็นเรื่องที่ clerk เกษียนเข้ากลุ่มที่ตนเป็นหัวหน้า + เรื่องที่ถูกมอบหมายเป็นนิติกร
+      // นิติการ: เห็นsubjectที่ clerk เกษียนเข้ากลุ่มที่ตนเป็นหัวหน้า + subjectที่ถูกมอบหมายเป็นนิติกร
       const myGroups = (user?.leader_groups || []).map(g => g.name);
       const myCases = (cases || []).filter(c =>
         (myGroups.includes(c.assigned_group) && (c.group_recv_no || c.lawyer || c.report_sent_at || (user?.officer_id && String(c.assignee) === String(user.officer_id)))) || (c.group_recv_no && (c.co_groups || []).some(g => myGroups.includes(g) && !(c.child_groups || []).includes(g))) ||
         (user?.officer_id && String(c.lawyer) === String(user.officer_id))
       );
       content = <CaseListPage key={view} cases={myCases} officers={officers} openCase={openCase}
-        title="เรื่องที่ได้รับมอบหมาย" sub="เรื่องที่เกษียนเข้ากลุ่มของท่าน รอพิจารณามอบหมายนิติกร"/>;
+        title="subjectที่ได้รับมอบหมาย" sub="subjectที่เกษียนเข้ากลุ่มของท่าน รอพิจารณามอบหมายนิติกร"/>;
     } else {
       content = <AssignProposalsPage proposals={pendingProposals} officers={officers}
         top={canApproveProposals ? <BossReportQueue cases={cases} officers={officers} openCase={openCase}/> : null}
         openCase={openCase}
         canApprove={canApproveProposals}
-        title={canApproveProposals ? "ข้อเสนอรอพิจารณา" : "เรื่องที่ได้รับมอบหมาย"}
-        sub={canApproveProposals ? "ข้อเสนอมอบหมายสำนวนจากหัวหน้าธุรการ" : "เรื่องที่หัวหน้าธุรการเสนอมายังกลุ่มของท่าน"}
+        title={canApproveProposals ? "ข้อเสนอรอพิจารณา" : "subjectที่ได้รับมอบหมาย"}
+        sub={canApproveProposals ? "ข้อเสนอมอบหมายสำนวนจากหัวหน้าธุรการ" : "subjectที่หัวหน้าธุรการเสนอมายังกลุ่มของท่าน"}
         onApproved={(caseId) => {
           api.getAssignProposals().then(setPendingProposals).catch(()=>{});
           refreshCases();
@@ -1348,7 +1348,7 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
       ? <DirLegalDashboard cases={cases} officers={officers} openCase={openCase} setView={setView}/>
       : <DirAdminDashboard cases={cases} officers={officers} setView={setView}/>;
   } else if (view === "cases") {
-    const caseListTitle = role === "head_secretary" ? "เรื่องรอเกษียน" : role === "clerk" ? "งานที่ได้รับมอบหมาย" : "จัดการเรื่องร้องเรียน–ร้องทุกข์";
+    const caseListTitle = role === "head_secretary" ? "subjectรอเกษียน" : role === "clerk" ? "งานที่ได้รับมอบหมาย" : "จัดการsubjectร้องเรียน–ร้องทุกข์";
     const caseListSub   = role === "head_secretary" ? "สำนวนที่ยังไม่ได้รับมอบหมาย — เลือกเพื่อนำเสนอผู้อำนวยการ" : role === "clerk" ? "งานที่หัวหน้าธุรการมอบหมายให้" : undefined;
     const caseListRows  = role === "head_secretary" ? cases.filter(c => c.status !== "closed") : cases;
     content = <CaseListPage key={view} cases={caseListRows} officers={officers} openCase={openCase}
@@ -1357,12 +1357,12 @@ function AdminApp({ user, setUser, go, theme, setTheme, onLogout }) {
       defaultStatus={role === "head_secretary" ? "received" : "all"}/>;
   } else if (view === "completed") {
     content = <CaseListPage key={view} cases={cases.filter(c => c.status === "closed" && !c.has_archive)} officers={officers} openCase={openCase}
-      title="เรื่องดำเนินการเสร็จแล้ว" sub="เรื่องที่ ผอ.สำนัก ออกคำสั่งขั้นสุดท้ายแล้ว — เลือกเพื่อเก็บเรื่องหรือดำเนินการเป็นเรื่องใหม่"/>;
+      title="subjectดำเนินการเสร็จแล้ว" sub="subjectที่ ผอ.สำนัก ออกคำสั่งขั้นสุดท้ายแล้ว — เลือกเพื่อเก็บsubjectหรือดำเนินการเป็นsubjectใหม่"/>;
   } else if (view === "my-history") {
     content = <MyCaseHistoryPage openCase={openCase}/>;
   } else if (view === "archived") {
     content = <CaseListPage key={view} cases={cases.filter(c => c.status === "closed" && c.has_archive)} officers={officers} openCase={openCase}
-      title="เรื่องที่ถูกจัดเก็บ" sub="เรื่องที่เก็บเสร็จสิ้นแล้ว รวมถึงเรื่องเดิมที่ถูกนำไปดำเนินการเป็นเรื่องใหม่"
+      title="subjectที่ถูกจัดเก็บ" sub="subjectที่เก็บเสร็จสิ้นแล้ว รวมถึงsubjectเดิมที่ถูกนำไปดำเนินการเป็นsubjectใหม่"
       defaultStatus="closed"/>;
   } else if (view === "import") {
     content = <ImportDocument back={()=>{ setView("dashboard"); refreshCases(); }}/>;
@@ -1692,10 +1692,10 @@ function CircularsPage({ user, openId, onOpened, onChanged, openCase }) {
 }
 
 function VaultPage({ cases: propCases, role, openCase, refresh }) {
-  // หัวหน้าธุรการ: สืบค้นได้ทุกสำนวน (รายการหลักของหัวหน้าธุรการมีเฉพาะเรื่องรอเกษียน/เสร็จแล้ว)
+  // หัวหน้าธุรการ: สืบค้นได้ทุกสำนวน (รายการหลักของหัวหน้าธุรการมีเฉพาะsubjectรอเกษียน/เสร็จแล้ว)
   const allScope = role === "head_secretary";
   const [allCases, setAllCases] = useState(null);
-  // โหลดรายการใหม่ทุกครั้งที่เปิดหน้า (เช่น เพิ่งนำเข้าเรื่องจากหน้าอื่น)
+  // โหลดรายการใหม่ทุกครั้งที่เปิดหน้า (เช่น เพิ่งนำเข้าsubjectจากหน้าอื่น)
   useEffect(() => {
     if (allScope) api.getCases({ scope: "all" }).then(setAllCases).catch(() => setAllCases([]));
     else refresh && refresh();
@@ -1707,7 +1707,7 @@ function VaultPage({ cases: propCases, role, openCase, refresh }) {
   const kw = q.trim().toLowerCase();
   const match = c => (src === "all" || caseSource(c) === src) && (st === "all" || c.status === st) &&
     (!kw || [c.id, c.subject, c.reg, c.reg_number, c.orig_doc_no, c.agency, c.complainant, c.channel].some(v => (v || "").toLowerCase().includes(kw)));
-  const stOpts = [["all","ทุกสถานะ"],["received","รับเรื่อง"],["screening","คัดกรอง"],["assigned","มอบหมายแล้ว"],["investigating","สอบสวน"],["reporting","รายงานผล"],["closed","เสร็จสิ้น"]];
+  const stOpts = [["all","ทุกสถานะ"],["received","รับsubject"],["screening","คัดกรอง"],["assigned","มอบหมายแล้ว"],["investigating","สอบสวน"],["reporting","รายงานผล"],["closed","เสร็จสิ้น"]];
   // สำนวนที่ยังไม่มีไฟล์แนบก็แสดงด้วย (1 แถว) เพื่อให้เห็นทุกสำนวนในคลัง
   const rows = cases.filter(match).flatMap(c => (c.files && c.files.length)
     ? c.files.map(f => ({...f, cid:c.id, subject:c.subject}))
@@ -1721,7 +1721,7 @@ function VaultPage({ cases: propCases, role, openCase, refresh }) {
           <Icon name="search"/>
           <input className="input" placeholder="ค้นหารหัส / เลขรับ / หัวข้อ / หน่วยงาน / ผู้ร้อง…" value={q} onChange={e=>setQ(e.target.value)}/>
         </div>
-        <select className="input" value={src} onChange={e=>setSrc(e.target.value)} title="ช่องทางที่รับเรื่อง">
+        <select className="input" value={src} onChange={e=>setSrc(e.target.value)} title="ช่องทางที่รับsubject">
           {CASE_SOURCE_OPTS.map(([v,l]) => <option key={v} value={v}>{l} ({v==="all" ? cases.length : cases.filter(c=>caseSource(c)===v).length})</option>)}
         </select>
         <select className="input" value={st} onChange={e=>setSt(e.target.value)} title="สถานะ">
@@ -1890,7 +1890,7 @@ function ReportCenter({ role }) {
     return `
       <h2 class="sec">สรุปผลการดำเนินงาน ไตรมาสที่ ${q}/${new Date().getFullYear()+543}</h2>
       <div class="cards">
-        <div class="kpi"><div class="n">${s.total}</div><div class="l">เรื่องทั้งหมด</div></div>
+        <div class="kpi"><div class="n">${s.total}</div><div class="l">subjectทั้งหมด</div></div>
         <div class="kpi"><div class="n">${s.closed}</div><div class="l">เสร็จสิ้น</div></div>
         <div class="kpi"><div class="n">${s.total? Math.round(s.closed/s.total*100):0}%</div><div class="l">อัตราเสร็จสิ้น</div></div>
       </div>
@@ -1898,7 +1898,7 @@ function ReportCenter({ role }) {
       <table><thead><tr><th>สายงาน</th><th class="num">ทั้งหมด</th><th class="num">เสร็จสิ้น</th><th class="num">% เสร็จสิ้น</th></tr></thead><tbody>
         ${s.byTrack.map(r=>`<tr><td>${esc(r.label)}</td><td class="num">${r.total}</td><td class="num">${r.closed}</td><td class="num">${r.total?Math.round(r.closed/r.total*100):0}%</td></tr>`).join('')}
       </tbody></table>
-      <h2 class="sec">สถานะ SLA (เรื่องที่กำลังดำเนินการ)</h2>
+      <h2 class="sec">สถานะ SLA (subjectที่กำลังดำเนินการ)</h2>
       <table><thead><tr><th>ระดับ</th><th class="num">จำนวน</th><th class="num">สัดส่วน</th></tr></thead><tbody>
         <tr><td><span class="pill r">เกินกำหนด</span></td><td class="num">${s.overdue}</td><td class="num">${pct(s.overdue)}%</td></tr>
         <tr><td><span class="pill a">ใกล้ครบกำหนด</span></td><td class="num">${s.amber}</td><td class="num">${pct(s.amber)}%</td></tr>
@@ -1906,14 +1906,14 @@ function ReportCenter({ role }) {
       </tbody></table>`;
   };
 
-  // ── รายการเรื่องคงค้าง ──
+  // ── รายการsubjectคงค้าง ──
   const pendingHtml = () => {
     const s = buildStats();
     const rows = s.pending.slice(0, 22); // จำกัดให้พอดี 1 หน้า A4
     const slaPill = (v) => v==='r'?'<span class="pill r">เกิน</span>':v==='a'?'<span class="pill a">ใกล้ครบ</span>':'<span class="pill g">ปกติ</span>';
     return `
-      <h2 class="sec">เรื่องคงค้าง ${s.open} เรื่อง (เกินกำหนด ${s.overdue} · ใกล้ครบ ${s.amber})</h2>
-      <table><thead><tr><th>รหัส</th><th>เรื่อง</th><th>สายงาน</th><th>สถานะ</th><th>ครบกำหนด</th><th>SLA</th></tr></thead><tbody>
+      <h2 class="sec">subjectคงค้าง ${s.open} subject (เกินกำหนด ${s.overdue} · ใกล้ครบ ${s.amber})</h2>
+      <table><thead><tr><th>รหัส</th><th>subject</th><th>สายงาน</th><th>สถานะ</th><th>ครบกำหนด</th><th>SLA</th></tr></thead><tbody>
         ${rows.map(c=>`<tr>
           <td>${esc(c.id)}</td>
           <td>${esc((c.subject||'').slice(0,42))}</td>
@@ -1923,7 +1923,7 @@ function ReportCenter({ role }) {
           <td>${slaPill(c.sla)}</td>
         </tr>`).join('')}
       </tbody></table>
-      ${s.pending.length>22?`<p style="font-size:11px;color:#888">* แสดง 22 จากทั้งหมด ${s.pending.length} เรื่อง (เรียงตามความเสี่ยง) — ดูทั้งหมดในระบบหรือไฟล์ CSV</p>`:''}`;
+      ${s.pending.length>22?`<p style="font-size:11px;color:#888">* แสดง 22 จากทั้งหมด ${s.pending.length} subject (เรียงตามความเสี่ยง) — ดูทั้งหมดในระบบหรือไฟล์ CSV</p>`:''}`;
   };
 
   // ── Audit & PDPA ──
@@ -1931,7 +1931,7 @@ function ReportCenter({ role }) {
     if (!audit) return '<p>ไม่สามารถโหลดข้อมูล audit ได้</p>';
     const actLabel = { view_case:'เปิดดูสำนวน', update_case:'แก้ไขสำนวน', create_case:'สร้างสำนวน', login:'เข้าสู่ระบบ',
       event_update:'อัปเดตขั้นตอน', event_create:'สร้างขั้นตอน', approve_proposal:'อนุมัติข้อเสนอ', propose_case:'เสนอมอบหมาย',
-      case_closed:'ปิดเรื่อง', case_reopen:'เปิดเรื่องใหม่' };
+      case_closed:'ปิดsubject', case_reopen:'เปิดsubjectใหม่' };
     return `
       <h2 class="sec">สรุปการเข้าถึงข้อมูล (30 วันล่าสุด)</h2>
       <div class="cards">
@@ -1953,12 +1953,12 @@ function ReportCenter({ role }) {
 
   // ── CSV ──
   const monthlyCSV = () => { const s=buildStats(); return [['สายงาน','ทั้งหมด','กำลังดำเนินการ','เสร็จสิ้น'],...s.byTrack.map(r=>[r.label,r.total,r.open,r.closed])]; };
-  const pendingCSV = () => { const s=buildStats(); return [['รหัส','เรื่อง','สายงาน','สถานะ','ครบกำหนด','SLA'],...s.pending.map(c=>[c.id,c.subject,trackLabel(c.track),STATUS[c.status]?.label||c.status,c.due||'',c.sla||''])]; };
+  const pendingCSV = () => { const s=buildStats(); return [['รหัส','subject','สายงาน','สถานะ','ครบกำหนด','SLA'],...s.pending.map(c=>[c.id,c.subject,trackLabel(c.track),STATUS[c.status]?.label||c.status,c.due||'',c.sla||''])]; };
 
   const reports = [
-    {ic:"calendar", t:"รายงานประจำเดือน",    d:"สรุปเรื่องรับเข้า ดำเนินการ และเสร็จสิ้น รายเดือน พร้อมสถานะ SLA", html:monthlyHtml, csv:monthlyCSV},
+    {ic:"calendar", t:"รายงานประจำเดือน",    d:"สรุปsubjectรับเข้า ดำเนินการ และเสร็จสิ้น รายเดือน พร้อมสถานะ SLA", html:monthlyHtml, csv:monthlyCSV},
     {ic:"chart",    t:"รายงานรายไตรมาส",     d:"ภาพรวมผลการดำเนินงานเชิงเปรียบเทียบ แยกตามสายงานและกลุ่มงาน", html:quarterlyHtml, csv:monthlyCSV},
-    {ic:"alert",    t:"รายการเรื่องคงค้าง",   d:"เรื่องที่ยังไม่แล้วเสร็จ เรียงตามความเสี่ยงเกินกำหนด", html:pendingHtml, csv:pendingCSV},
+    {ic:"alert",    t:"รายการsubjectคงค้าง",   d:"subjectที่ยังไม่แล้วเสร็จ เรียงตามความเสี่ยงเกินกำหนด", html:pendingHtml, csv:pendingCSV},
     {ic:"shield",   t:"รายงาน Audit & PDPA", d:"ประวัติการเข้าถึงข้อมูลและไฟล์ การจัดการข้อมูลส่วนบุคคล", html:auditHtml, csv:null},
   ];
 
