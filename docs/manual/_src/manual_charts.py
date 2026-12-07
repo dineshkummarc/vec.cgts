@@ -93,7 +93,7 @@ def mc03():
     c.n('wk', 'proc', 3, 5, 'ดำเนินการ / ตรวจข้อเท็จจริง\nจัดทำและส่งรายงาน', step=5)
     c.n('rv', 'proc', 2, 6, 'พิจารณารายงาน\nเสนอ ผอ.สำนัก', step=6)
     c.n('d', 'dec', 1, 7, 'ข้อสั่งการ?')
-    c.n('cl', 'proc', 0, 8, 'ปิดsubject / ส่งหน่วยงานภายนอก\nเก็บsubject หรือเปิดsubjectใหม่', step=7)
+    c.n('cl', 'proc', 0, 8, 'Close subject / ส่งหน่วยงานภายนอก\nเก็บsubject หรือเClose subjectใหม่', step=7)
 
     c.e('s', 'in')
     c.e('in', 'pr')
@@ -104,7 +104,7 @@ def mc03():
     c.e('wk', 'rv', ex='l', en='r')
     c.e('rv', 'd', ex='b', en='t')
     c.e('d', 'wk', ex='r', en='b', label='ส่งกลับแก้ไข', lpos=(40, 4))
-    c.e('d', 'cl', ex='l', en='t', label='อนุมัติ / ปิดsubject')
+    c.e('d', 'cl', ex='l', en='t', label='อนุมัติ / Close subject')
     return c
 
 

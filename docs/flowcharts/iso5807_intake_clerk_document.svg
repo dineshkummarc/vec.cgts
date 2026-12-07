@@ -34,7 +34,7 @@
 <rect class="sh" x="130" y="718" width="300" height="40" rx="4"/><text class="t" x="280" y="743" text-anchor="middle">นิติกร: สอบสวน (ตรวจข้อเท็จจริง) → รายงานผล</text>
 <polygon class="dec" points="280,776 380,820 280,864 180,820"/><text class="dt" x="280" y="816" text-anchor="middle">นิติกร</text><text class="dt" x="280" y="832" text-anchor="middle">เกษียนกลับ?</text>
 <rect class="sh" x="130" y="896" width="300" height="40" rx="4"/><text class="t" x="280" y="921" text-anchor="middle">เสนอผู้บังคับบัญชา → ผอ.สำนัก</text>
-<rect class="sh" x="130" y="954" width="300" height="42" rx="4"/><text class="tb" x="280" y="972" text-anchor="middle">ผอ.สำนัก: ออกคำสั่ง → ปิดsubject</text><text class="t" x="280" y="988" text-anchor="middle">เลือกคำสั่ง + ความเห็น + PDF</text>
+<rect class="sh" x="130" y="954" width="300" height="42" rx="4"/><text class="tb" x="280" y="972" text-anchor="middle">ผอ.สำนัก: ออกคำสั่ง → Close subject</text><text class="t" x="280" y="988" text-anchor="middle">เลือกคำสั่ง + ความเห็น + PDF</text>
 <polygon class="dec" points="280,1016 400,1066 280,1116 160,1066"/><text class="dt" x="280" y="1062" text-anchor="middle">หัวหน้าธุรการ</text><text class="dt" x="280" y="1078" text-anchor="middle">พิจารณา</text>
 
 <path class="ln" d="M280,80 V100" marker-end="url(#a)"/>
