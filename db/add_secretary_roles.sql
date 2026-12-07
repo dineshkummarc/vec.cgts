@@ -1,4 +1,4 @@
--- Migration: เพิ่ม role เลขาธิการ และ รองเลขาธิการ สอศ.
+-- Migration: เพิ่ม role เลขาธิการ และ รองเลขาธิการ Vocational Education Commission
 -- รันบน vec_cgts ที่ติดตั้งแล้ว (ไม่กระทบข้อมูลเดิม)
 
 USE vec_cgts;

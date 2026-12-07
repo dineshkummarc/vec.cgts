@@ -78,7 +78,7 @@ INSERT INTO cases (id, reg_number, subject, track, cat, channel, cls, status, pr
 ('CMP-2568-0133','นต ๖๘/๐๓๓',
  'ตรวจร่างสัญญาจ้างเหมาบริการระบบสารสนเทศ',
  'legal','นิติกรรมสัญญา','หนังสือราชการ','public',
- 'reporting','ปกติ',0,'กลุ่มบริหารงานทั่วไป สอศ.','internal',
+ 'reporting','ปกติ',0,'กลุ่มบริหารงานทั่วไป Vocational Education Commission','internal',
  'สำนักนิติการ',
  'ขอให้Legal Affairs Groupตรวจพิจารณาร่างสัญญาจ้างเหมาบริการ และให้ความเห็นทางกฎหมายก่อนลงนาม',
  'o4','g',88,'2025-04-22','2025-06-05'),
@@ -216,8 +216,8 @@ INSERT INTO role_labels (role, label) VALUES
 ('dir_legal2',       'ผอ.กลุ่มนิติกรรมสัญญาและคดี'),
 ('dir_legal3',       'ผอ.กลุ่มวินัย อุทธรณ์ ร้องทุกข์'),
 ('dir_admin',        'ผอ.สำนักนิติการ'),
-('secretary',        'เลขาธิการ สอศ.'),
-('deputy_secretary', 'รองเลขาธิการ สอศ.'),
+('secretary',        'เลขาธิการ Vocational Education Commission'),
+('deputy_secretary', 'รองเลขาธิการ Vocational Education Commission'),
 ('admin',            'ผู้ดูแลระบบ')
 ON DUPLICATE KEY UPDATE label=VALUES(label);
 

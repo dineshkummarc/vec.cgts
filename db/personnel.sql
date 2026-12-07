@@ -27,7 +27,7 @@ ON DUPLICATE KEY UPDATE
   init      = VALUES(init);
 
 -- -------------------------------------------------------
--- users — บัญชีผู้ใช้งานระบบ (รหัสผ่านจะถูก set โดย install.php)
+-- users — บัญชีผู้ใช้งานระบบ (passwordจะถูก set โดย install.php)
 -- -------------------------------------------------------
 -- placeholder hash สำหรับ "password" — install.php จะ UPDATE ทับทั้งหมด
 SET @ph = '$2y$12$K9qBp8lqXtbr6ek2PcCRSOoCQ3f9MFXqWqeGnxJLa7sVmNyqFwYxy';

@@ -1,7 +1,7 @@
 <?php
 /**
  * migrate.php — migrations รวม
- *   [1] รัน personnel.sql และตั้งรหัสผ่านใหม่   ?confirm=run&pass=xxx
+ *   [1] รัน personnel.sql และตั้งpasswordใหม่   ?confirm=run&pass=xxx
  *   [2] เพิ่มตาราง sla_steps + คอลัมน์ case_events  ?confirm=sla
  *   [3] เพิ่ม attachment columns ใน case_events        ?confirm=event_attach
  *   [4] ระบบแจ้งเตือน: notifications + notification_log + email ใน users  ?confirm=notifications
@@ -1186,7 +1186,7 @@ if ($confirm !== 'run') {
     echo '<h2>Migration</h2>';
     echo '<p style="background:#fff3cd;padding:12px 16px;border-radius:6px"><b>[ทางลัด] รันที่ค้างทั้งหมดทีเดียว (idempotent):</b><br><code><a href="?confirm=all">migrate.php?confirm=all</a></code></p>';
     echo '<ul>';
-    echo '<li><b>[1] Personnel + รหัสผ่าน</b><br><code><a href="?confirm=run&pass=password">migrate.php?confirm=run&pass=password</a></code></li>';
+    echo '<li><b>[1] Personnel + password</b><br><code><a href="?confirm=run&pass=password">migrate.php?confirm=run&pass=password</a></code></li>';
     echo '<li><b>[2] SLA Steps</b> — เพิ่มตาราง sla_steps และคอลัมน์ case_events<br><code><a href="?confirm=sla">migrate.php?confirm=sla</a></code></li>';
     echo '<li><b>[3] Event Attachment</b> — เพิ่มคอลัมน์ attachment_name/path/size ใน case_events<br><code><a href="?confirm=event_attach">migrate.php?confirm=event_attach</a></code></li>';
     echo '<li><b>[4] ระบบแจ้งเตือน</b> — notifications, notification_log, users.email<br><code><a href="?confirm=notifications">migrate.php?confirm=notifications</a></code></li>';
@@ -1224,7 +1224,7 @@ if ($confirm !== 'run') {
 
 $newPass = $_GET['pass'] ?? '';
 if ($newPass === '') {
-    die('ต้องระบุ ?pass=รหัสผ่าน');
+    die('ต้องระบุ ?pass=password');
 }
 
 try {
@@ -1244,7 +1244,7 @@ try {
         $ran++;
     }
 
-    // ตั้งรหัสผ่านทุก account
+    // ตั้งpasswordทุก account
     $hash = password_hash($newPass, PASSWORD_BCRYPT, ['cost' => 12]);
     $affected = $db->prepare('UPDATE users SET password_hash = ?')->execute([$hash]);
 
@@ -1254,7 +1254,7 @@ try {
     echo '<style>body{font-family:sans-serif;padding:24px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:8px 12px;text-align:left}th{background:#f5f5f5}.ok{color:green}.err{color:red}</style>';
     echo '<h2 class="ok">✓ Migration สำเร็จ</h2>';
     echo "<p>รัน {$ran} statements จาก personnel.sql</p>";
-    echo "<p>ตั้งรหัสผ่าน <b>" . htmlspecialchars($newPass) . "</b> ให้ทุกบัญชีแล้ว</p>";
+    echo "<p>ตั้งpassword <b>" . htmlspecialchars($newPass) . "</b> ให้ทุกบัญชีแล้ว</p>";
     echo '<table><tr><th>username</th><th>display_name</th><th>role</th><th>active</th></tr>';
     foreach ($users as $u) {
         echo "<tr><td><code>{$u['username']}</code></td><td>{$u['display_name']}</td><td>{$u['role']}</td><td>" . ($u['active'] ? '✓' : '✗') . "</td></tr>";

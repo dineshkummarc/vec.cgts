@@ -1,4 +1,4 @@
--- Legal Affairs Management System สอศ.
+-- Legal Affairs Management System Vocational Education Commission
 -- MariaDB 10+ / MySQL 8+
 -- UTF-8MB4
 
@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS users (
   officer_id       VARCHAR(10)  DEFAULT NULL,
   active           TINYINT(1)   NOT NULL DEFAULT 1,
   can_manage_users TINYINT(1)   NOT NULL DEFAULT 0,
-  must_change_password TINYINT(1) NOT NULL DEFAULT 0,  -- 1 = ต้องเปลี่ยนรหัสผ่านเมื่อเข้าใช้ครั้งแรก
+  must_change_password TINYINT(1) NOT NULL DEFAULT 0,  -- 1 = ต้องเปลี่ยนpasswordเมื่อเข้าใช้ครั้งแรก
   totp_secret      VARCHAR(64)  DEFAULT NULL,         -- 2FA (TOTP) secret แบบ base32
   totp_enabled     TINYINT(1)   NOT NULL DEFAULT 0,
   totp_recovery    TEXT         DEFAULT NULL,         -- JSON array ของ bcrypt hash รหัสสำรอง
@@ -469,7 +469,7 @@ CREATE TABLE IF NOT EXISTS user_sessions (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ----------------------------------------------------------------
--- login_attempts: จำกัดการเดารหัสผ่าน / รหัส 2FA
+-- login_attempts: จำกัดการเดาpassword / รหัส 2FA
 -- ----------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS login_attempts (
   id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -618,7 +618,7 @@ CREATE TABLE IF NOT EXISTS sign_request_steps (
 
 -- ----------------------------------------------------------------
 -- user_certificates: ใบรับรองดิจิทัลส่วนตัว (.p12/.pfx) สำหรับลายเซ็นดิจิทัล PAdES (ฟีเจอร์ทดลอง — ระยะ 3)
---   เก็บไฟล์ .p12 แบบเข้ารหัส (AES-256-GCM) — ไม่เก็บรหัสผ่านของไฟล์ ผู้ใช้กรอกทุกครั้งที่ลงนาม
+--   เก็บไฟล์ .p12 แบบเข้ารหัส (AES-256-GCM) — ไม่เก็บpasswordของไฟล์ ผู้ใช้กรอกทุกครั้งที่ลงนาม
 --   ตราประทับดิจิทัลของหน่วยงานเก็บใน app_settings (dsig_org_*)
 -- ----------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS user_certificates (
