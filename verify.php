@@ -47,7 +47,7 @@ if ($code !== '') {
                 $db->prepare('INSERT INTO audit_log (user_id, action, target_id, detail, ip) VALUES (NULL, ?, ?, ?, ?)')
                    ->execute(['verify_lookup', $doc ? 'file:' . $doc['id'] : null, $code . ($doc ? '' : ' (ไม่พบ)'), $_SERVER['REMOTE_ADDR'] ?? null]);
             } catch (Throwable) {}
-        } catch (Throwable) { $error = 'ระบบตรวจสอบไม่พร้อมใช้งานชั่วคราว'; }
+        } catch (Throwable) { $error = 'The verification system is temporarily unavailable.'; }
     }
 }
 
@@ -55,7 +55,7 @@ if ($code !== '') {
 if ($doc && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $up = $_FILES['file'] ?? null;
     if (!$up || ($up['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file($up['tmp_name'])) {
-        $check = ['ok' => false, 'msg' => 'อัปโหลดไฟล์ไม่สำเร็จ หรือไฟล์ใหญ่เกินกำหนด'];
+        $check = ['ok' => false, 'msg' => 'File upload failed, or the file exceeds the size limit.'];
     } else {
         $hash = hash_file('sha256', $up['tmp_name']);
         @unlink($up['tmp_name']);
