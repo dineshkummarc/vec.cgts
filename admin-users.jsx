@@ -365,7 +365,7 @@ function printCredentials(rows) {
   .note{font-size:12px;color:#555;margin-top:6px}
   @media print{body{margin:10mm}}
 </style></head><body>
-<h2>ข้อมูลบัญชีผู้ใช้งาน — ระบบบริหารงานนิติการ</h2>
+<h2>ข้อมูลบัญชีผู้ใช้งาน — Legal Affairs Management System</h2>
 <div class="sub">รีเซ็ตรหัสผ่านเมื่อ ${esc(now)} · ${rows.length} บัญชี</div>
 ${rows.map(r => `<div class="slip"><div class="name">${esc(r.display_name)}</div>
 <table><tr><td>ชื่อผู้ใช้</td><td class="mono">${esc(r.username)}</td></tr>
