@@ -117,7 +117,7 @@ CREATE TABLE IF NOT EXISTS cases (
   origin_case_id VARCHAR(20) DEFAULT NULL,   -- เรื่องสืบเนื่องจากสำนวนเดิม
   parent_case_id VARCHAR(20) DEFAULT NULL,   -- เรื่องย่อยของกลุ่มร่วมดำเนินการ → เรื่องหลัก
   ext_agency     VARCHAR(400) DEFAULT NULL,  -- หน่วยงานภายนอกที่ส่งรายงานไป (ผอ.สำนักเลือก — "หน่วยงาน › หน่วยงานย่อย")
-  ext_sent_at    DATETIME     DEFAULT NULL,  -- ผอ.สำนักสั่งส่งรายงานให้หน่วยงานภายนอก (ส่งต่อหัวหน้าธุรการ)
+  ext_sent_at    DATETIME     DEFAULT NULL,  -- ผอ.สำนักสั่งส่งรายงานให้หน่วยงานภายนอก (ส่งto หัวหน้าธุรการ)
   ext_dispatched_at DATETIME  DEFAULT NULL,  -- หัวหน้าธุรการนำเอกสารส่งออกจากสำนักแล้ว (รอลงนาม)
   sign_name      VARCHAR(200) DEFAULT NULL,  -- ผู้ลงนาม (เลขาธิการ กอศ. หรือผู้ทำหน้าที่แทน)
   sign_position  VARCHAR(200) DEFAULT NULL,  -- ตำแหน่งผู้ลงนาม
@@ -523,7 +523,7 @@ CREATE TABLE IF NOT EXISTS circular_reads (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ----------------------------------------------------------------
--- ai_providers: การเชื่อมต่อ LLM ภายนอก (ผู้ช่วย AI)
+-- ai_providers: การเชื่อมto  LLM ภายนอก (ผู้ช่วย AI)
 --   type: openai = OpenAI-compatible (OpenRouter, ThaiLLM, vLLM, Ollama ฯลฯ) · gemini = Google AI Studio
 --   api_key เก็บฝั่งเซิร์ฟเวอร์เท่านั้น (เข้ารหัสด้วย config/ai_secret.key) — ไม่ส่งไปเบราว์เซอร์
 -- ----------------------------------------------------------------
@@ -537,7 +537,7 @@ CREATE TABLE IF NOT EXISTS ai_providers (
   active           TINYINT(1)   NOT NULL DEFAULT 0,
   supports_tools   TINYINT(1)   NOT NULL DEFAULT 1,
   enabled_models   TEXT         DEFAULT NULL,   -- JSON array ของ model id ที่เปิดให้ผู้ใช้เลือก
-  available_models MEDIUMTEXT   DEFAULT NULL,   -- JSON array ที่ได้จากการทดสอบการเชื่อมต่อครั้งล่าสุด
+  available_models MEDIUMTEXT   DEFAULT NULL,   -- JSON array ที่ได้จากการทดสอบการเชื่อมto ครั้งล่าสุด
   default_model    VARCHAR(200) DEFAULT NULL,
   model_caps       TEXT         DEFAULT NULL,   -- JSON {model_id: "chat"|"vision"|"ocr"} ความสามารถของแต่ละโมเดล (ไม่ระบุ = เดาจากชื่อ)
   sort_order       INT          NOT NULL DEFAULT 0,
@@ -550,7 +550,7 @@ CREATE TABLE IF NOT EXISTS ai_providers (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ----------------------------------------------------------------
--- disk_usage_log: การใช้พื้นที่ดิสก์รายวัน (แถวเดียวต่อวัน — ค่าล่าสุดของวัน)
+-- disk_usage_log: การใช้พื้นที่ดิสก์รายวัน (แถวเดียวto วัน — ค่าล่าสุดของวัน)
 --   บันทึกโดย api/disk.php และ api/cron.php · ใช้แสดงแนวโน้ม/คาดการณ์วันที่ดิสก์เต็ม
 -- ----------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS disk_usage_log (
@@ -566,7 +566,7 @@ CREATE TABLE IF NOT EXISTS disk_usage_log (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ----------------------------------------------------------------
--- user_signatures: ภาพลายเซ็นของผู้ใช้ (สูงสุด 5 ต่อคน) — เก็บแบบเข้ารหัส AES-256-GCM
+-- user_signatures: ภาพลายเซ็นของผู้ใช้ (สูงสุด 5 to คน) — เก็บแบบเข้ารหัส AES-256-GCM
 -- ----------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS user_signatures (
   id          INT          NOT NULL AUTO_INCREMENT,
@@ -581,8 +581,8 @@ CREATE TABLE IF NOT EXISTS user_signatures (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ----------------------------------------------------------------
--- sign_requests: ขอให้ลงนามต่อกันหลายคนตามลำดับ (ฟีเจอร์ทดลอง)
---   current_file_id = ฉบับล่าสุดที่ผู้ลงนามคนถัดไปต้องลงนามต่อ
+-- sign_requests: ขอให้ลงนามto กันหลายคนตามลำดับ (ฟีเจอร์ทดลอง)
+--   current_file_id = ฉบับล่าสุดที่ผู้ลงนามคนถัดไปต้องลงนามto 
 -- ----------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS sign_requests (
   id              INT          NOT NULL AUTO_INCREMENT,

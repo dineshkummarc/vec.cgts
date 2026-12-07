@@ -57,7 +57,7 @@ if ($confirm === 'all') {
         // ขั้น SLA propose_group
         try {
             $ins = $db->prepare("INSERT INTO sla_steps (step_key,label,days_allowed,sort_order,active,note)
-                SELECT 'propose_group','เสนอ ผอ.กลุ่ม',1,25,1,'เจ้าหน้าที่เสนอเรื่องต่อผู้อำนวยการกลุ่ม'
+                SELECT 'propose_group','เสนอ ผอ.กลุ่ม',1,25,1,'เจ้าหน้าที่เสนอเรื่องto ผู้อำนวยการกลุ่ม'
                 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sla_steps WHERE step_key='propose_group')");
             $ins->execute();
             echo $ins->rowCount() ? "✓ เพิ่มขั้น propose_group\n" : "– propose_group มีอยู่แล้ว\n";
@@ -320,7 +320,7 @@ if ($confirm === 'notifications') {
         echo "✓ CREATE TABLE notification_log (IF NOT EXISTS)\n";
 
         echo "\n<span class='ok'>✅ Migration สำเร็จ</span>\n";
-        echo "ขั้นตอนต่อไป:\n";
+        echo "ขั้นตอนto ไป:\n";
         echo "1. เพิ่มอีเมลให้ผู้ใช้ที่ หน้าจัดการผู้ใช้งาน\n";
         echo "2. ตั้งค่า config/mail.php (MAIL_ENABLED, SMTP)\n";
         echo "3. ตั้ง cron/Task Scheduler: php api/cron.php ทุกวัน 08:00 น.\n";
@@ -998,7 +998,7 @@ if ($confirm === 'propose_group_step') {
         $db = getDB();
         $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         $ins = $db->prepare("INSERT INTO sla_steps (step_key, label, days_allowed, sort_order, active, note)
-            SELECT 'propose_group', 'เสนอ ผอ.กลุ่ม', 1, 25, 1, 'เจ้าหน้าที่เสนอเรื่องต่อผู้อำนวยการกลุ่ม'
+            SELECT 'propose_group', 'เสนอ ผอ.กลุ่ม', 1, 25, 1, 'เจ้าหน้าที่เสนอเรื่องto ผู้อำนวยการกลุ่ม'
             FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sla_steps WHERE step_key='propose_group')");
         $ins->execute();
         echo $ins->rowCount() ? "✓ เพิ่มขั้น propose_group (sort 25, 1 วัน)\n" : "– propose_group มีอยู่แล้ว ข้าม\n";
