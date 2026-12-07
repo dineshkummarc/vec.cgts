@@ -1,16 +1,16 @@
 /* ============================================================
-   signature.jsx — ลงนามด้วยลายเซ็นพร้อมข้อสั่งการ ในไฟล์ PDF / รูปภาพ (ฟีเจอร์ทดลอง — ไม่บังคับในขั้นตอนงาน)
-   - SignatureManagerModal : ลายเซ็นของฉัน (วาด / อัปโหลด สูงสุด 5 ลายเซ็น)
-   - SignFileModal         : วางกล่องลงนาม (ข้อสั่งการ + ลายเซ็น + ชื่อ ตำแหน่ง วันที่) บนหน้าเอกสาร แล้วบันทึกเป็น "ฉบับลงนาม"
-   - orderSignedFiles      : เรียงไฟล์ให้ฉบับลงนามอยู่ใต้ต้นฉบับ
-   ระยะ 2:
-   - SignRequestModal / CaseSignRequests / SignQueuePage : ขอให้ลงนามto กันหลายคนตามลำดับ (api/sign_requests.php)
-   - กล่องลงนามมี QR + รหัสตรวจสอบ → verify.php?c=  · จำตำแหน่งกล่องล่าสุด · วางto ใต้กล่องของผู้ลงนามก่อนหน้า
-   ระยะ 3:
-   - ลายเซ็นดิจิทัล PAdES: เบราว์เซอร์เพิ่มช่องลายเซ็นสำรอง (signAddSigPlaceholder) แล้วเซิร์ฟเวอร์ลงนามด้วยใบรับรอง
-     (api/_pades.php — กุญแจส่วนตัวไม่ออกจากเซิร์ฟเวอร์) · DsigPersonalCard (ใบรับรองของฉัน) · DigitalSignSettingsPage (admin)
-   ไฟล์ต้นฉบับไม่ถูกแก้ไข — ฉบับลงนามถูกสร้างใหม่ทุกครั้ง (api/file_sign.php)
-   ข้อความภาษาไทยในกล่องลงนามวาดด้วย canvas ของเบราว์เซอร์ (จัดสระ/วรรณยุกต์ถูกต้อง) แล้วฝังเป็นภาพ
+   signature.jsx — Signing documents (PDFs/images) with a signature and accompanying instructions (experimental feature — optional in the workflow).
+- SignatureManagerModal: Manage your signatures (draw or upload; up to 5 signatures).
+- SignFileModal: Place a signature box (instructions + signature + name, position, and date) onto a document page and save it as a "signed version."
+- orderSignedFiles: Arrange files so that the signed version appears immediately after the original.
+Phase 2:
+- SignRequestModal / CaseSignRequests / SignQueuePage: Request signatures from multiple parties in a specific sequence (api/sign_requests.php).
+- Signature boxes include a QR code and a verification code (verify.php?c=...). The system remembers the last box position and places the next signature box below the previous signer's box.
+Phase 3:
+- PAdES Digital Signatures: The browser adds a signature placeholder (signAddSigPlaceholder), and the server applies a digital signature using a certificate. 
+(api/_pades.php — the private key never leaves the server). Includes support for personal certificates (DsigPersonalCard) and a digital signature settings page (for administrators).
+Original files remain unmodified; a new "signed version" is generated each time (api/file_sign.php).
+Thai text within the signature box is rendered using the browser's canvas (ensuring correct placement of vowels and tone marks) and then embedded as an image.
    ============================================================ */
 
 const SIGN_LIBS = {
@@ -24,7 +24,7 @@ const SIGN_LIBS = {
 };
 const SIGN_FONT = '"TH Sarabun New", "THSarabunNew", Sarabun, Tahoma, sans-serif';
 const SIGN_INK  = '#1d3b8f';
-const SIGN_TH_MONTHS = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const SIGN_TH_MONTHS = ['Jan.', 'Feb.', 'Mar.', 'Apr.', 'May', 'Jun.', 'Jul.', 'Aug.', 'Sep.', 'Oct.', 'Nov.', 'Dec.'];
 
 const _signLibLoading = {};
 function signLoadLib(key) {
@@ -36,11 +36,11 @@ function signLoadLib(key) {
     s.src = lib.src; s.integrity = lib.sri; s.crossOrigin = 'anonymous';
     s.onload = () => {
       const g = window[lib.global];
-      if (!g) return rej(new Error('โหลดไลบรารีไม่สำเร็จ'));
+      if (!g) return rej(new Error('Failed to load library'));
       if (key === 'pdfjs') g.GlobalWorkerOptions.workerSrc = lib.worker;
       res(g);
     };
-    s.onerror = () => { delete _signLibLoading[key]; rej(new Error(key === 'qr' ? 'โหลดไลบรารี QR ไม่ได้ — ตรวจสอบการเชื่อมto อินเทอร์เน็ต' : 'โหลดไลบรารีจัดการ PDF ไม่ได้ — ตรวจสอบการเชื่อมto อินเทอร์เน็ต')); };
+    s.onerror = () => { delete _signLibLoading[key]; rej(new Error(key === 'qr' ? 'Unable to load QR library — check your internet connection' : 'Unable to load the PDF management library — check your internet connection.')); };
     document.head.appendChild(s);
   });
   return _signLibLoading[key];
@@ -62,7 +62,7 @@ function signWrap(ctx, text, maxW) {
       if (line && ctx.measureText(test).width > maxW) {
         out.push(line.trimEnd());
         line = w.trimStart();
-        while (ctx.measureText(line).width > maxW && line.length > 1) {   // คำยาวเกินบรรทัด → ตัดตามตัวอักษร
+        while (ctx.measureText(line).width > maxW && line.length > 1) {   // Text exceeding the line length → wrap by character
           let i = line.length - 1;
           while (i > 1 && ctx.measureText(line.slice(0, i)).width > maxW) i--;
           out.push(line.slice(0, i)); line = line.slice(i);
@@ -76,7 +76,7 @@ function signWrap(ctx, text, maxW) {
 }
 
 function signLoadImage(src) {
-  return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('โหลดภาพไม่ได้')); im.src = src; });
+  return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('Unable to load the image')); im.src = src; });
 }
 
 /* ── รหัสตรวจสอบ (QR) ── ไม่มีตัวที่สับสนง่าย (I L O 0 1) — ต้องตรงกับ /^[A-Z2-9]{16}$/ ฝั่งเซิร์ฟเวอร์ */
@@ -137,7 +137,7 @@ function signComposeStamp({ sigImg, note, name, position, dateText, verify, scal
     signDrawQr(ctx, verify.url, x0, y, qrS);
     ctx.font = `${footFs}px ${SIGN_FONT}`; ctx.textAlign = 'left'; ctx.fillStyle = '#444';
     const tx = x0 + qrS + 8 * scale;
-    ctx.fillText('สแกนเพื่อตรวจสอบเอกสาร', tx, y + qrS / 2 - footFs * 1.15);
+    ctx.fillText('Scan to verify the document', tx, y + qrS / 2 - footFs * 1.15);
     ctx.font = `bold ${footFs}px ui-monospace, Consolas, monospace`;
     ctx.fillText(signFmtCode(verify.code), tx, y + qrS / 2 + footFs * 0.1);
   }
@@ -296,7 +296,7 @@ function DsigCertSummary({ info, label }) {
         <div className="tiny muted">ออกโดย {info.issuer_cn || '-'} · ใช้ได้ {signDateOnly(info.valid_from)} – {signDateOnly(info.valid_to)} · Serial {info.serial}</div>
         <div className="vcenter" style={{gap:6,marginTop:4,flexWrap:'wrap'}}>
           {info.expired && <span className="badge badge-danger" style={{fontSize:11}}>หมดอายุแล้ว</span>}
-          {info.self_signed && <span className="badge badge-warn" style={{fontSize:11}} title="ไม่ได้ออกโดยผู้ให้บริการออกใบรับรอง (CA) — โปรแกรมอ่าน PDF จะแสดงว่าไม่รู้จักผู้ลงนาม">ใบรับรองทดสอบ (self-signed)</span>}
+          {info.self_signed && <span className="badge badge-warn" style={{fontSize:11}} title="Not issued by a Certificate Authority (CA) — the PDF reader will indicate that the signer is unrecognized.">Test Certificate (self-signed)</span>}
         </div>
       </div>
     </div>
@@ -317,20 +317,20 @@ function DsigPersonalCard() {
   const reset = () => { setMode(''); setCertPass(''); setCertPass2(''); setPassword(''); setErr(''); };
   const run = async (fn) => {
     setBusy(true); setErr('');
-    try { setSt(await fn()); reset(); } catch (e) { setErr(e.message || 'ไม่สำเร็จ'); }
+    try { setSt(await fn()); reset(); } catch (e) { setErr(e.message || 'Unsuccessful'); }
     setBusy(false);
   };
   const submit = () => {
-    if (!password) { setErr('กรุณากรอกpasswordเข้าระบบ'); return; }
+    if (!password) { setErr('Please enter your password to log in.'); return; }
     if (mode === 'upload') {
       const f = fileRef.current?.files?.[0];
-      if (!f) { setErr('กรุณาเลือกไฟล์ .p12 หรือ .pfx'); return; }
+      if (!f) { setErr('Please select a .p12 or .pfx file.'); return; }
       const fd = new FormData();
       fd.append('action', 'personal_upload'); fd.append('file', f); fd.append('cert_password', certPass); fd.append('password', password);
       run(() => api.dsigUpload(fd));
     } else if (mode === 'test') {
-      if (certPass.length < 6) { setErr('passwordของใบรับรองต้องยาวอย่างน้อย 6 ตัวอักษร'); return; }
-      if (certPass !== certPass2) { setErr('passwordของใบรับรองไม่ตรงกัน'); return; }
+      if (certPass.length < 6) { setErr('The certificate password must be at least 6 characters long.'); return; }
+      if (certPass !== certPass2) { setErr('The certificate password does not match.'); return; }
       run(() => api.dsigAction({ action: 'personal_test', cert_password: certPass, password }));
     } else if (mode === 'delete') {
       run(() => api.dsigAction({ action: 'personal_delete', password }));
