@@ -89,7 +89,7 @@ function testConnection(string $host, string $port, string $user, string $pass, 
             [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 5]
         );
         $ver = $pdo->query('SELECT VERSION()')->fetchColumn();
-        return ['ok' => true, 'version' => $ver, 'msg' => "เชื่อมต่อสำเร็จ — MySQL/MariaDB {$ver}"];
+        return ['ok' => true, 'version' => $ver, 'msg' => "เชื่อมto สำเร็จ — MySQL/MariaDB {$ver}"];
     } catch (PDOException $e) {
         return ['ok' => false, 'msg' => $e->getMessage()];
     }
@@ -98,13 +98,13 @@ function testConnection(string $host, string $port, string $user, string $pass, 
 function runInstall(string $host, string $port, string $user, string $pass, string $dbname, string $appPass): array {
     $log = [];
     try {
-        /* 1. เชื่อมต่อโดยไม่ระบุ DB */
+        /* 1. เชื่อมto โดยไม่ระบุ DB */
         $pdo = new PDO(
             "mysql:host={$host};port={$port};charset=utf8mb4",
             $user, $pass,
             [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::MYSQL_ATTR_INIT_COMMAND => "SET time_zone = '+07:00'"]
         );
-        $log[] = ['ok' => true, 'msg' => "เชื่อมต่อ {$host}:{$port} สำเร็จ"];
+        $log[] = ['ok' => true, 'msg' => "เชื่อมto  {$host}:{$port} สำเร็จ"];
 
         /* 2. สร้าง/ใช้ฐานข้อมูล */
         $safeDb = preg_replace('/[^a-zA-Z0-9_]/', '', $dbname);
@@ -470,7 +470,7 @@ function headStyles(): void { ?>
 
   <!-- Step 1: Database Config -->
   <div id="page1" class="card">
-    <div class="section-title">🗄️ ตั้งค่าการเชื่อมต่อฐานข้อมูล</div>
+    <div class="section-title">🗄️ ตั้งค่าการเชื่อมto ฐานข้อมูล</div>
 
     <div class="form-grid">
       <div class="field form-full">
@@ -506,7 +506,7 @@ function headStyles(): void { ?>
 
     <div class="conn-test">
       <button class="btn btn-outline btn-sm" id="btnTest" onclick="testConn()">
-        <span id="testTxt">🔌 ทดสอบการเชื่อมต่อ</span>
+        <span id="testTxt">🔌 ทดสอบการเชื่อมto </span>
       </button>
       <div id="testResult"></div>
     </div>
@@ -675,12 +675,12 @@ async function testConn() {
     document.getElementById('btnNext1').disabled = !d.ok;
   } catch (e) {
     res.className = 'err';
-    res.textContent = '✗ ไม่สามารถเชื่อมต่อได้: ' + e.message;
+    res.textContent = '✗ ไม่สามารถเชื่อมto ได้: ' + e.message;
     res.style.display = '';
     connOk = false;
   }
   btn.disabled = false;
-  txt.innerHTML = '🔌 ทดสอบการเชื่อมต่อ';
+  txt.innerHTML = '🔌 ทดสอบการเชื่อมto ';
 }
 
 /* ---------- Run install ---------- */
