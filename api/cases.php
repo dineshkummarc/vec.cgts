@@ -923,7 +923,7 @@ if ($method === 'POST') {
                   . '<div style="font-size:12px;color:#888;margin-bottom:6px">รหัสติดตามเรื่อง (Ticket Code)</div>'
                   . '<div style="font-size:26px;font-weight:700;font-family:monospace;color:#7a1e2e;letter-spacing:.05em">' . htmlspecialchars($displayToken) . '</div>'
                   . '</div>'
-                  . '<a href="' . htmlspecialchars($trackUrl) . '" style="display:inline-block;background:#7a1e2e;color:#fff;text-decoration:none;padding:11px 22px;border-radius:7px;font-size:14px;font-weight:600">ติดตามสถานะเรื่อง</a>'
+                  . '<a href="' . htmlspecialchars($trackUrl) . '" style="display:inline-block;background:#7a1e2e;color:#fff;text-decoration:none;padding:11px 22px;border-radius:7px;font-size:14px;font-weight:600">Track statusเรื่อง</a>'
                   . '<p style="margin:20px 0 0;font-size:12px;color:#aaa">อีเมลนี้ส่งจากระบบอัตโนมัติ กรุณาอย่าตอบกลับ</p>'
                   . '</div></div></body></html>';
             @sendMail($contactEmail, '', 'รับเรื่องของท่านแล้ว — รหัสติดตาม ' . $displayToken, $html);
