@@ -758,7 +758,7 @@ function TrackStatus({ go, preset }) {
                         {active && <span className="badge" style={{background:"var(--maroon)",color:"#fff",fontSize:11}}>กำลังดำเนินการ</span>}
                       </div>
                       {dateStr && <div className="muted tiny" style={{marginTop:2}}>
-                        {done?"เสร็จสิ้น":"เริ่ม"}: {dateStr}
+                        {done?"finish":"เริ่ม"}: {dateStr}
                       </div>}
                     </div>
                   </div>
