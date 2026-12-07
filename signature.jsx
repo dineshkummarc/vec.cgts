@@ -1197,7 +1197,7 @@ function SignQueuePage({ currentUser, onOpenCase, onChanged }) {
                 </div>
                 <button type="button" className="btn btn-primary btn-sm" onClick={()=>setSigning(p)}><Icon name="stamp" style={{width:13,height:13}}/> ลงนาม</button>
                 <button type="button" className="btn btn-ghost btn-sm" onClick={()=>setRejecting(p)}>ส่งคืน</button>
-                <button type="button" className="btn btn-ghost btn-sm" onClick={()=>onOpenCase && onOpenCase(p.case_id)}>เปิดsubject</button>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={()=>onOpenCase && onOpenCase(p.case_id)}>เClose subject</button>
               </div>))}
           </div>}
       </div>
