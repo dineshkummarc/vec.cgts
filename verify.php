@@ -1,10 +1,10 @@
 <?php
 /* ============================================================
-   verify.php — หน้าสาธารณะตรวจสอบเอกสารที่ลงนามในระบบ (ฟีเจอร์ทดลอง — ระยะ 2)
-   เปิดจาก QR ในกล่องลงนาม: verify.php?c=<รหัสตรวจสอบ 16 ตัว>
-   - ไม่ต้องเข้าสู่ระบบ — แสดงเฉพาะข้อมูลที่จำเป็นต่อการตรวจสอบ (ผู้ลงนาม ตำแหน่ง เวลา SHA-256)
-     ไม่แสดงชื่อไฟล์ เลขเรื่อง หรือข้อสั่งการ (PDPA)
-   - อัปโหลดไฟล์ที่ได้รับมาเพื่อเทียบ SHA-256 กับฉบับที่บันทึกไว้ (ไฟล์ไม่ถูกเก็บ)
+   verify.php — Public page for verifying documents signed within the system (Experimental feature — Phase 2)
+Accessed via a QR code found in the signature box: verify.php?c=<16-character verification code>
+- No login required — displays only the information necessary for verification (signatory, position, timestamp, and SHA-256 hash). 
+Sensitive details such as filenames, reference numbers, or specific directives are not displayed (in compliance with PDPA).
+- Allows users to upload a received file to compare its SHA-256 hash against the version stored in the system (uploaded files are not saved).
    ============================================================ */
 require_once __DIR__ . '/config/db.php';
 require_once __DIR__ . '/config/timezone.php';
@@ -28,7 +28,7 @@ $code = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string)($_REQUEST['c'] ??
 $doc = null; $error = ''; $check = null; $newer = false;
 
 if ($code !== '') {
-    if (!preg_match('/^[A-Z2-9]{16}$/', $code)) $error = 'รูปแบบรหัสตรวจสอบไม่ถูกต้อง';
+    if (!preg_match('/^[A-Z2-9]{16}$/', $code)) $error = 'The verification code format is incorrect.';
     else {
         try {
             $db = getDB();
@@ -37,7 +37,7 @@ if ($code !== '') {
                                 WHERE f.verify_code = ? AND f.kind = 'signed'");
             $q->execute([$code]);
             $doc = $q->fetch() ?: null;
-            if (!$doc) $error = 'ไม่พบเอกสารที่มีรหัสตรวจสอบนี้ในระบบ';
+            if (!$doc) $error = 'No document with this verification code was found in the system.';
             else {
                 $n = $db->prepare("SELECT COUNT(*) FROM case_files WHERE source_file_id = ? AND kind = 'signed'");
                 $n->execute([$doc['id']]);
