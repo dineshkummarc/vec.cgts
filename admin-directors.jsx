@@ -1,6 +1,6 @@
 /* ============================================================
    admin-directors.jsx — แดชบอร์ดผู้บริหาร
-   ผอ.Legal Affairs Group (ติดตามการสอบสวน) · ผอ.สำนักนิติการ (ภาพรวม)
+   Director, Legal Affairs Group (ติดตามการสอบสวน) · Director of the Legal Affairs Office (ภาพรวม)
    ============================================================ */
 
 /* ---------------- Charts ---------------- */
@@ -216,7 +216,7 @@ function DiskTrend({ history, total, used }) {
   );
 }
 
-/* ---------------- ผอ.Legal Affairs Group — ติดตามการสอบสวน ---------------- */
+/* ---------------- Director, Legal Affairs Group — ติดตามการสอบสวน ---------------- */
 function DirLegalDashboard({ cases, officers, openCase, setView }) {
   const active = cases.filter(c=>["assigned","investigating","reporting"].includes(c.status));
   const slaOrder = {r:0,a:1,g:2};
