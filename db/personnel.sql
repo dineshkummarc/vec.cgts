@@ -1,5 +1,5 @@
 -- -------------------------------------------------------
--- personnel.sql — โครงสร้างบุคลากรLegal Affairs Group (จริง)
+-- personnel.sql — โครงสร้างบุคลากรกลุ่มนิติการ (จริง)
 -- สร้างจาก flowcharts กลุ่มนิติกร ระบบร้องเรียน.pdf
 -- -------------------------------------------------------
 USE vec_cgts;
@@ -27,7 +27,7 @@ ON DUPLICATE KEY UPDATE
   init      = VALUES(init);
 
 -- -------------------------------------------------------
--- users — System User Account (passwordจะถูก set โดย install.php)
+-- users — บัญชีผู้ใช้งานระบบ (รหัสผ่านจะถูก set โดย install.php)
 -- -------------------------------------------------------
 -- placeholder hash สำหรับ "password" — install.php จะ UPDATE ทับทั้งหมด
 SET @ph = '$2y$12$K9qBp8lqXtbr6ek2PcCRSOoCQ3f9MFXqWqeGnxJLa7sVmNyqFwYxy';
@@ -37,7 +37,7 @@ INSERT INTO users (username, password_hash, display_name, role, init, officer_id
 ('admin', @ph, 'ผู้ดูแลระบบ', 'admin', 'AD', NULL, 1)
 ON DUPLICATE KEY UPDATE display_name=VALUES(display_name), role=VALUES(role), init=VALUES(init), can_manage_users=1;
 
--- Director, Legal Affairs Group
+-- ผอ.กลุ่มนิติการ
 INSERT INTO users (username, password_hash, display_name, role, init, officer_id) VALUES
 ('wornwut', @ph, 'นายวรวุฒิ ดำขา', 'dir_legal', 'วว', NULL)
 ON DUPLICATE KEY UPDATE display_name=VALUES(display_name), role=VALUES(role), init=VALUES(init);
@@ -57,7 +57,7 @@ INSERT INTO users (username, password_hash, display_name, role, init, officer_id
 ('chotika',  @ph, 'นางสาวโชติกา วิริยะจีระพิพัฒน์',    'officer', 'ชก', 'o7')
 ON DUPLICATE KEY UPDATE display_name=VALUES(display_name), officer_id=VALUES(officer_id), init=VALUES(init);
 
--- Director of the Legal Affairs Office (ยังคงไว้ account เดิม แต่ปรับชื่อ)
+-- ผอ.สำนักนิติการ (ยังคงไว้ account เดิม แต่ปรับชื่อ)
 UPDATE users SET display_name = 'ผู้อำนวยการสำนักนิติการ', init = 'ผอ' WHERE username = 'dir_admin';
 
 -- -------------------------------------------------------

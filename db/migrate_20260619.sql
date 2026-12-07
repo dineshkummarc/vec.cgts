@@ -31,7 +31,7 @@ ALTER TABLE users
     NOT NULL DEFAULT 'officer';
 
 -- -------------------------------------------------------------
--- 3. เพิ่มผู้ใช้ เลขาธิการ และ รองเลขาธิการ Vocational Education Commission
+-- 3. เพิ่มผู้ใช้ เลขาธิการ และ รองเลขาธิการ สอศ.
 --    (password = "password" — กรุณาเปลี่ยนก่อนใช้งานจริง)
 -- -------------------------------------------------------------
 INSERT INTO users (username, password_hash, display_name, role, init, officer_id, can_manage_users)

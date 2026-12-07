@@ -1,4 +1,4 @@
--- Legal Affairs Management System Vocational Education Commission
+-- ระบบบริหารจัดการงานนิติการ สอศ.
 -- MariaDB 10+ / MySQL 8+
 -- UTF-8MB4
 
@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS officers (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ----------------------------------------------------------------
--- users: System User Account (เจ้าหน้าที่ + ผู้บริหาร)
+-- users: บัญชีผู้ใช้งานระบบ (เจ้าหน้าที่ + ผู้บริหาร)
 -- ----------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS users (
   id            INT          NOT NULL AUTO_INCREMENT,
@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS users (
   officer_id       VARCHAR(10)  DEFAULT NULL,
   active           TINYINT(1)   NOT NULL DEFAULT 1,
   can_manage_users TINYINT(1)   NOT NULL DEFAULT 0,
-  must_change_password TINYINT(1) NOT NULL DEFAULT 0,  -- 1 = ต้องเปลี่ยนpasswordเมื่อเข้าใช้ครั้งแรก
+  must_change_password TINYINT(1) NOT NULL DEFAULT 0,  -- 1 = ต้องเปลี่ยนรหัสผ่านเมื่อเข้าใช้ครั้งแรก
   totp_secret      VARCHAR(64)  DEFAULT NULL,         -- 2FA (TOTP) secret แบบ base32
   totp_enabled     TINYINT(1)   NOT NULL DEFAULT 0,
   totp_recovery    TEXT         DEFAULT NULL,         -- JSON array ของ bcrypt hash รหัสสำรอง
@@ -77,14 +77,14 @@ CREATE TABLE IF NOT EXISTS role_labels (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ----------------------------------------------------------------
--- cases: สำนวน/subjectร้องเรียน
+-- cases: สำนวน/เรื่องร้องเรียน
 -- ----------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS cases (
   id            VARCHAR(20)  NOT NULL,
   track_token   CHAR(10)     DEFAULT NULL UNIQUE,
   reg_number    VARCHAR(50)  DEFAULT '—',
   orig_doc_no   VARCHAR(100) DEFAULT NULL,   -- เลขหนังสือเดิม (เลขทะเบียนของเอกสารต้นทาง) — ช่วยสืบค้น
-  sla_override  TEXT         DEFAULT NULL,   -- SLA เฉพาะsubject: JSON {step_key: วัน} (ว่าง = ใช้ค่าเริ่มต้นของระบบ)
+  sla_override  TEXT         DEFAULT NULL,   -- SLA เฉพาะเรื่อง: JSON {step_key: วัน} (ว่าง = ใช้ค่าเริ่มต้นของระบบ)
   subject       TEXT         NOT NULL,
   track         ENUM('discipline','legal','general') DEFAULT NULL,
   cat           VARCHAR(100) DEFAULT NULL,
@@ -106,7 +106,7 @@ CREATE TABLE IF NOT EXISTS cases (
   lawyer_note   TEXT         DEFAULT NULL,   -- ข้อสั่งการถึงนิติกรผู้ดำเนินการ
   lawyer_note_by INT         DEFAULT NULL,
   lawyer_note_at DATETIME    DEFAULT NULL,
-  lawyer_sent_at DATETIME    DEFAULT NULL,   -- ส่งsubjectให้นิติกรแล้ว (ล็อก)
+  lawyer_sent_at DATETIME    DEFAULT NULL,   -- ส่งเรื่องให้นิติกรแล้ว (ล็อก)
   report_note   TEXT         DEFAULT NULL,   -- บันทึกรายงานผลของนิติกร
   report_sent_at DATETIME    DEFAULT NULL,
   sla           ENUM('g','a','r') NOT NULL DEFAULT 'g',
@@ -114,10 +114,10 @@ CREATE TABLE IF NOT EXISTS cases (
   received_date DATE         DEFAULT NULL,
   due_date      DATE         DEFAULT NULL,
   created_by    INT          DEFAULT NULL,   -- user id ที่สร้าง (NULL = ประชาชน)
-  origin_case_id VARCHAR(20) DEFAULT NULL,   -- subjectสืบเนื่องจากสำนวนเดิม
-  parent_case_id VARCHAR(20) DEFAULT NULL,   -- subjectย่อยของกลุ่มร่วมดำเนินการ → subjectหลัก
+  origin_case_id VARCHAR(20) DEFAULT NULL,   -- เรื่องสืบเนื่องจากสำนวนเดิม
+  parent_case_id VARCHAR(20) DEFAULT NULL,   -- เรื่องย่อยของกลุ่มร่วมดำเนินการ → เรื่องหลัก
   ext_agency     VARCHAR(400) DEFAULT NULL,  -- หน่วยงานภายนอกที่ส่งรายงานไป (ผอ.สำนักเลือก — "หน่วยงาน › หน่วยงานย่อย")
-  ext_sent_at    DATETIME     DEFAULT NULL,  -- ผอ.สำนักสั่งส่งรายงานให้หน่วยงานภายนอก (ส่งto หัวหน้าธุรการ)
+  ext_sent_at    DATETIME     DEFAULT NULL,  -- ผอ.สำนักสั่งส่งรายงานให้หน่วยงานภายนอก (ส่งต่อหัวหน้าธุรการ)
   ext_dispatched_at DATETIME  DEFAULT NULL,  -- หัวหน้าธุรการนำเอกสารส่งออกจากสำนักแล้ว (รอลงนาม)
   sign_name      VARCHAR(200) DEFAULT NULL,  -- ผู้ลงนาม (เลขาธิการ กอศ. หรือผู้ทำหน้าที่แทน)
   sign_position  VARCHAR(200) DEFAULT NULL,  -- ตำแหน่งผู้ลงนาม
@@ -274,7 +274,7 @@ CREATE TABLE IF NOT EXISTS case_tasks (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ----------------------------------------------------------------
--- case_task_proposals: การเสนอมอบหมายงานขั้นตอนNext
+-- case_task_proposals: การเสนอมอบหมายงานขั้นตอนถัดไป
 -- ----------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS case_task_proposals (
   id               INT          NOT NULL AUTO_INCREMENT,
@@ -449,7 +449,7 @@ CREATE TABLE IF NOT EXISTS notification_log (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ----------------------------------------------------------------
--- user_sessions: เซสชันที่Log in — ใช้ระงับการใช้งานระยะไกล
+-- user_sessions: เซสชันที่เข้าสู่ระบบ — ใช้ระงับการใช้งานระยะไกล
 -- ----------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS user_sessions (
   id            INT          NOT NULL AUTO_INCREMENT,
@@ -469,7 +469,7 @@ CREATE TABLE IF NOT EXISTS user_sessions (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ----------------------------------------------------------------
--- login_attempts: จำกัดการเดาpassword / รหัส 2FA
+-- login_attempts: จำกัดการเดารหัสผ่าน / รหัส 2FA
 -- ----------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS login_attempts (
   id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -523,7 +523,7 @@ CREATE TABLE IF NOT EXISTS circular_reads (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ----------------------------------------------------------------
--- ai_providers: การเชื่อมto  LLM ภายนอก (ผู้ช่วย AI)
+-- ai_providers: การเชื่อมต่อ LLM ภายนอก (ผู้ช่วย AI)
 --   type: openai = OpenAI-compatible (OpenRouter, ThaiLLM, vLLM, Ollama ฯลฯ) · gemini = Google AI Studio
 --   api_key เก็บฝั่งเซิร์ฟเวอร์เท่านั้น (เข้ารหัสด้วย config/ai_secret.key) — ไม่ส่งไปเบราว์เซอร์
 -- ----------------------------------------------------------------
@@ -537,7 +537,7 @@ CREATE TABLE IF NOT EXISTS ai_providers (
   active           TINYINT(1)   NOT NULL DEFAULT 0,
   supports_tools   TINYINT(1)   NOT NULL DEFAULT 1,
   enabled_models   TEXT         DEFAULT NULL,   -- JSON array ของ model id ที่เปิดให้ผู้ใช้เลือก
-  available_models MEDIUMTEXT   DEFAULT NULL,   -- JSON array ที่ได้จากการTest connection ครั้งล่าสุด
+  available_models MEDIUMTEXT   DEFAULT NULL,   -- JSON array ที่ได้จากการทดสอบการเชื่อมต่อครั้งล่าสุด
   default_model    VARCHAR(200) DEFAULT NULL,
   model_caps       TEXT         DEFAULT NULL,   -- JSON {model_id: "chat"|"vision"|"ocr"} ความสามารถของแต่ละโมเดล (ไม่ระบุ = เดาจากชื่อ)
   sort_order       INT          NOT NULL DEFAULT 0,
@@ -550,7 +550,7 @@ CREATE TABLE IF NOT EXISTS ai_providers (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ----------------------------------------------------------------
--- disk_usage_log: การใช้พื้นที่ดิสก์รายวัน (แถวเดียวto วัน — ค่าล่าสุดของวัน)
+-- disk_usage_log: การใช้พื้นที่ดิสก์รายวัน (แถวเดียวต่อวัน — ค่าล่าสุดของวัน)
 --   บันทึกโดย api/disk.php และ api/cron.php · ใช้แสดงแนวโน้ม/คาดการณ์วันที่ดิสก์เต็ม
 -- ----------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS disk_usage_log (
@@ -566,7 +566,7 @@ CREATE TABLE IF NOT EXISTS disk_usage_log (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ----------------------------------------------------------------
--- user_signatures: ภาพลายเซ็นของผู้ใช้ (สูงสุด 5 to คน) — เก็บแบบเข้ารหัส AES-256-GCM
+-- user_signatures: ภาพลายเซ็นของผู้ใช้ (สูงสุด 5 ต่อคน) — เก็บแบบเข้ารหัส AES-256-GCM
 -- ----------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS user_signatures (
   id          INT          NOT NULL AUTO_INCREMENT,
@@ -581,8 +581,8 @@ CREATE TABLE IF NOT EXISTS user_signatures (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ----------------------------------------------------------------
--- sign_requests: ขอให้ลงนามto กันหลายคนตามลำดับ (ฟีเจอร์ทดลอง)
---   current_file_id = ฉบับล่าสุดที่ผู้ลงนามคนNextต้องลงนามto 
+-- sign_requests: ขอให้ลงนามต่อกันหลายคนตามลำดับ (ฟีเจอร์ทดลอง)
+--   current_file_id = ฉบับล่าสุดที่ผู้ลงนามคนถัดไปต้องลงนามต่อ
 -- ----------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS sign_requests (
   id              INT          NOT NULL AUTO_INCREMENT,
@@ -618,7 +618,7 @@ CREATE TABLE IF NOT EXISTS sign_request_steps (
 
 -- ----------------------------------------------------------------
 -- user_certificates: ใบรับรองดิจิทัลส่วนตัว (.p12/.pfx) สำหรับลายเซ็นดิจิทัล PAdES (ฟีเจอร์ทดลอง — ระยะ 3)
---   เก็บไฟล์ .p12 แบบเข้ารหัส (AES-256-GCM) — ไม่เก็บpasswordของไฟล์ ผู้ใช้กรอกทุกครั้งที่ลงนาม
+--   เก็บไฟล์ .p12 แบบเข้ารหัส (AES-256-GCM) — ไม่เก็บรหัสผ่านของไฟล์ ผู้ใช้กรอกทุกครั้งที่ลงนาม
 --   ตราประทับดิจิทัลของหน่วยงานเก็บใน app_settings (dsig_org_*)
 -- ----------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS user_certificates (

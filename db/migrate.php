@@ -1,7 +1,7 @@
 <?php
 /**
  * migrate.php — migrations รวม
- *   [1] รัน personnel.sql และตั้งpasswordใหม่   ?confirm=run&pass=xxx
+ *   [1] รัน personnel.sql และตั้งรหัสผ่านใหม่   ?confirm=run&pass=xxx
  *   [2] เพิ่มตาราง sla_steps + คอลัมน์ case_events  ?confirm=sla
  *   [3] เพิ่ม attachment columns ใน case_events        ?confirm=event_attach
  *   [4] ระบบแจ้งเตือน: notifications + notification_log + email ใน users  ?confirm=notifications
@@ -57,7 +57,7 @@ if ($confirm === 'all') {
         // ขั้น SLA propose_group
         try {
             $ins = $db->prepare("INSERT INTO sla_steps (step_key,label,days_allowed,sort_order,active,note)
-                SELECT 'propose_group','เสนอ ผอ.กลุ่ม',1,25,1,'เจ้าหน้าที่เสนอsubjectto ผู้อำนวยการกลุ่ม'
+                SELECT 'propose_group','เสนอ ผอ.กลุ่ม',1,25,1,'เจ้าหน้าที่เสนอเรื่องต่อผู้อำนวยการกลุ่ม'
                 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sla_steps WHERE step_key='propose_group')");
             $ins->execute();
             echo $ins->rowCount() ? "✓ เพิ่มขั้น propose_group\n" : "– propose_group มีอยู่แล้ว\n";
@@ -106,7 +106,7 @@ if ($confirm === 'all') {
                 WHERE u.group_name IS NOT NULL AND u.group_name <> ''");
             echo "✓ group_members (backfill $n แถว)\n";
         } catch (Throwable $e) { echo "– ข้าม group_members: ".$e->getMessage()."\n"; }
-        echo "\n<span class='ok'>✅ finish — คอลัมน์/ตารางครบแล้ว</span>\n";
+        echo "\n<span class='ok'>✅ เสร็จสิ้น — คอลัมน์/ตารางครบแล้ว</span>\n";
     } catch (Throwable $e) { echo "<span class='err'>❌ ".htmlspecialchars($e->getMessage())."</span>\n"; }
     echo '</pre>';
     exit;
@@ -194,10 +194,10 @@ if ($confirm === 'group_members') {
     exit;
 }
 
-/* ── [29] origin_case — subjectสืบเนื่อง (อ้างเลขsubjectเดิม) ──────────── */
+/* ── [29] origin_case — เรื่องสืบเนื่อง (อ้างเลขเรื่องเดิม) ──────────── */
 if ($confirm === 'origin_case') {
     echo '<style>body{font-family:sans-serif;padding:24px}pre{background:#f5f5f5;padding:16px;border-radius:6px}.ok{color:green}.err{color:red}</style>';
-    echo '<h2>Migration [29]: subjectสืบเนื่อง (origin_case_id)</h2><pre>';
+    echo '<h2>Migration [29]: เรื่องสืบเนื่อง (origin_case_id)</h2><pre>';
     try {
         $db = getDB();
         $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
@@ -238,10 +238,10 @@ if ($confirm === 'report_draft') {
     exit;
 }
 
-/* ── [27] lawyer_dispatch — ข้อสั่งการ + สถานะส่งsubjectให้นิติกร ─────── */
+/* ── [27] lawyer_dispatch — ข้อสั่งการ + สถานะส่งเรื่องให้นิติกร ─────── */
 if ($confirm === 'lawyer_dispatch') {
     echo '<style>body{font-family:sans-serif;padding:24px}pre{background:#f5f5f5;padding:16px;border-radius:6px}.ok{color:green}.err{color:red}</style>';
-    echo '<h2>Migration [27]: ข้อสั่งการ + ส่งsubjectให้นิติกร</h2><pre>';
+    echo '<h2>Migration [27]: ข้อสั่งการ + ส่งเรื่องให้นิติกร</h2><pre>';
     try {
         $db = getDB();
         $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
@@ -320,7 +320,7 @@ if ($confirm === 'notifications') {
         echo "✓ CREATE TABLE notification_log (IF NOT EXISTS)\n";
 
         echo "\n<span class='ok'>✅ Migration สำเร็จ</span>\n";
-        echo "ขั้นตอนto ไป:\n";
+        echo "ขั้นตอนต่อไป:\n";
         echo "1. เพิ่มอีเมลให้ผู้ใช้ที่ หน้าจัดการผู้ใช้งาน\n";
         echo "2. ตั้งค่า config/mail.php (MAIL_ENABLED, SMTP)\n";
         echo "3. ตั้ง cron/Task Scheduler: php api/cron.php ทุกวัน 08:00 น.\n";
@@ -403,9 +403,9 @@ if ($confirm === 'sla') {
 
         $db->exec("
             INSERT INTO sla_steps (step_key, label, days_allowed, sort_order, note) VALUES
-              ('receive',      'รับsubject',             1,  10, 'นับจากวันที่ประชาชนยื่นsubject'),
+              ('receive',      'รับเรื่อง',             1,  10, 'นับจากวันที่ประชาชนยื่นเรื่อง'),
               ('propose_dir',  'เสนอ ผอ.สำนัก',        2,  20, 'เสนอผู้อำนวยการสำนักนิติการพิจารณา'),
-              ('assign',       'มอบหมายนิติกร',          1,  30, 'มอบหมายเจ้าหน้าที่นิติกรเจ้าของsubject'),
+              ('assign',       'มอบหมายนิติกร',          1,  30, 'มอบหมายเจ้าหน้าที่นิติกรเจ้าของเรื่อง'),
               ('investigate',  'ตรวจข้อเท็จจริง',       15, 40, 'นิติกรดำเนินการตรวจสอบและรวบรวมพยานหลักฐาน'),
               ('propose_boss', 'เสนอผู้บังคับบัญชา',    5,  50, 'เสนอสายบังคับบัญชาเพื่อพิจารณาสั่งการ'),
               ('order',        'ออกคำสั่ง',             3,  60, 'ออกหนังสือคำสั่ง/แจ้งผลการพิจารณา')
@@ -451,7 +451,7 @@ if ($confirm === 'head_secretary') {
 /* ── [10] sub_category + channel seed ─────────────────────── */
 if ($confirm === 'channel_lookup') {
     echo '<style>body{font-family:sans-serif;padding:24px}pre{background:#f5f5f5;padding:16px;border-radius:6px}.ok{color:green}.err{color:red}</style>';
-    echo '<h2>Migration [10]: ช่องทางรับsubject (lookup)</h2><pre>';
+    echo '<h2>Migration [10]: ช่องทางรับเรื่อง (lookup)</h2><pre>';
     try {
         $db = getDB();
         $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
@@ -813,7 +813,7 @@ if ($confirm === 'cls_enum') {
     exit;
 }
 
-/* ── [20] track_token — รหัสสุ่มสำหรับติดตามsubject (public) ─── */
+/* ── [20] track_token — รหัสสุ่มสำหรับติดตามเรื่อง (public) ─── */
 if ($confirm === 'track_token') {
     echo '<style>body{font-family:sans-serif;padding:24px}pre{background:#f5f5f5;padding:16px;border-radius:6px}.ok{color:green}.err{color:red}</style>';
     echo '<h2>Migration [20]: Track Token</h2><pre>';
@@ -831,7 +831,7 @@ if ($confirm === 'track_token') {
         // ทำให้ track nullable (สำหรับ public form ที่ไม่ต้องระบุ)
         $db->exec("ALTER TABLE cases MODIFY COLUMN track ENUM('discipline','legal','general') DEFAULT NULL");
         echo "✓ track เป็น nullable\n";
-        // backfill subjectเก่าที่ยังไม่มี token
+        // backfill เรื่องเก่าที่ยังไม่มี token
         $ids = $db->query("SELECT id FROM cases WHERE track_token IS NULL")->fetchAll(PDO::FETCH_COLUMN);
         $upd = $db->prepare("UPDATE cases SET track_token=? WHERE id=?");
         $count = 0;
@@ -845,7 +845,7 @@ if ($confirm === 'track_token') {
             $upd->execute([$tok, $cid]);
             $count++;
         }
-        echo "✓ backfill {$count} subject\n";
+        echo "✓ backfill {$count} เรื่อง\n";
         echo "\n<span class='ok'>✅ Migration สำเร็จ</span>\n";
     } catch (Throwable $e) {
         echo "<span class='err'>❌ " . htmlspecialchars($e->getMessage()) . "</span>\n";
@@ -854,15 +854,15 @@ if ($confirm === 'track_token') {
     exit;
 }
 
-/* ── [18] backfill SLA started_at สำหรับsubjectเก่า ─────────── */
+/* ── [18] backfill SLA started_at สำหรับเรื่องเก่า ─────────── */
 if ($confirm === 'backfill_sla') {
     echo '<style>body{font-family:sans-serif;padding:24px}pre{background:#f5f5f5;padding:16px;border-radius:6px}.ok{color:green}.err{color:red}</style>';
-    echo '<h2>Migration [18]: Backfill SLA started_at subjectเก่า</h2><pre>';
+    echo '<h2>Migration [18]: Backfill SLA started_at เรื่องเก่า</h2><pre>';
     try {
         $db = getDB();
         $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
-        // ── ขั้น receive: ทุกsubject ← received_date หรือ created_at ──
+        // ── ขั้น receive: ทุกเรื่อง ← received_date หรือ created_at ──
         $cases = $db->query("SELECT id, received_date, created_at FROM cases")->fetchAll();
         $receiveStep = $db->query("SELECT * FROM sla_steps WHERE step_key='receive' AND active=1")->fetch();
         $r1 = 0; $r2 = 0;
@@ -885,7 +885,7 @@ if ($confirm === 'backfill_sla') {
         }
         echo "✓ receive: UPDATE $r1 แถว, INSERT $r2 แถว\n";
 
-        // ── ขั้น propose_dir: subjectที่มี proposal from_task_no=0 ──
+        // ── ขั้น propose_dir: เรื่องที่มี proposal from_task_no=0 ──
         $hasPropTable = $db->query("SHOW TABLES LIKE 'case_task_proposals'")->fetchColumn();
         if (!$hasPropTable) { echo "– ไม่มีตาราง case_task_proposals ข้าม propose_dir + assign\n"; goto done; }
         $propStep = $db->query("SELECT * FROM sla_steps WHERE step_key='propose_dir' AND active=1")->fetch();
@@ -911,7 +911,7 @@ if ($confirm === 'backfill_sla') {
         }
         echo "✓ propose_dir: UPDATE $p1 แถว, INSERT $p2 แถว\n";
 
-        // ── ขั้น assign: subjectที่ proposal ถูก approve/change แล้ว ──
+        // ── ขั้น assign: เรื่องที่ proposal ถูก approve/change แล้ว ──
         $assignStep = $db->query("SELECT * FROM sla_steps WHERE step_key='assign' AND active=1")->fetch();
         $approved = $db->query(
             "SELECT case_id, MIN(COALESCE(reviewed_at, created_at)) AS t
@@ -998,11 +998,11 @@ if ($confirm === 'propose_group_step') {
         $db = getDB();
         $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         $ins = $db->prepare("INSERT INTO sla_steps (step_key, label, days_allowed, sort_order, active, note)
-            SELECT 'propose_group', 'เสนอ ผอ.กลุ่ม', 1, 25, 1, 'เจ้าหน้าที่เสนอsubjectto ผู้อำนวยการกลุ่ม'
+            SELECT 'propose_group', 'เสนอ ผอ.กลุ่ม', 1, 25, 1, 'เจ้าหน้าที่เสนอเรื่องต่อผู้อำนวยการกลุ่ม'
             FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sla_steps WHERE step_key='propose_group')");
         $ins->execute();
         echo $ins->rowCount() ? "✓ เพิ่มขั้น propose_group (sort 25, 1 วัน)\n" : "– propose_group มีอยู่แล้ว ข้าม\n";
-        echo '<span class="ok">✓ finish</span>';
+        echo '<span class="ok">✓ เสร็จสิ้น</span>';
     } catch (Throwable $e) {
         echo '<span class="err">✗ '.$e->getMessage().'</span>';
     }
@@ -1046,7 +1046,7 @@ if ($confirm === 'group_receipt') {
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
         ");
         echo "✓ CREATE TABLE group_receipts\n";
-        echo '<span class="ok">✓ finish</span>';
+        echo '<span class="ok">✓ เสร็จสิ้น</span>';
     } catch (Throwable $e) {
         echo '<span class="err">✗ '.$e->getMessage().'</span>';
     }
@@ -1073,7 +1073,7 @@ if ($confirm === 'order_template') {
             'เห็นชอบแต่งตั้งคณะกรรมการสืบสวนหาข้อเท็จจริง',
             'เห็นชอบแต่งตั้งคณะกรรมการสอบสวนวินัยอย่างร้ายแรง',
             'เห็นชอบแต่งตั้งคณะกรรมการสอบสวนวินัยอย่างไม่ร้ายแรง',
-            'คืนsubject เนื่องจากไม่อยู่ในความรับผิดชอบของสำนักนิติการ',
+            'คืนเรื่อง เนื่องจากไม่อยู่ในความรับผิดชอบของสำนักนิติการ',
             'เห็นชอบให้ชี้แจงข้อเท็จจริง',
             'เห็นชอบให้สถาบันดำเนินการ',
             'เห็นชอบให้ลงโทษ',
@@ -1088,7 +1088,7 @@ if ($confirm === 'order_template') {
         }
         echo "✓ seed เทมเพลตคำสั่ง เพิ่มใหม่ {$n} รายการ\n";
 
-        echo '<span class="ok">✓ finish</span>';
+        echo '<span class="ok">✓ เสร็จสิ้น</span>';
     } catch (Throwable $e) {
         echo '<span class="err">✗ '.$e->getMessage().'</span>';
     }
@@ -1114,7 +1114,7 @@ if ($confirm === 'lawyer_id') {
             } catch (Throwable $e) { echo "– ข้าม FK: ".$e->getMessage()."\n"; }
         } else { echo "– cases.lawyer_id มีอยู่แล้ว ข้าม\n"; }
 
-        echo '<span class="ok">✓ finish</span>';
+        echo '<span class="ok">✓ เสร็จสิ้น</span>';
     } catch (Throwable $e) {
         echo '<span class="err">✗ '.$e->getMessage().'</span>';
     }
@@ -1141,7 +1141,7 @@ if ($confirm === 'assigned_group') {
             echo "✓ ALTER case_task_proposals ADD final_group\n";
         } else { echo "– case_task_proposals.final_group มีอยู่แล้ว ข้าม\n"; }
 
-        echo '<span class="ok">✓ finish</span>';
+        echo '<span class="ok">✓ เสร็จสิ้น</span>';
     } catch (Throwable $e) {
         echo '<span class="err">✗ '.$e->getMessage().'</span>';
     }
@@ -1171,7 +1171,7 @@ if ($confirm === 'event_datetime') {
         } else {
             echo "– case_events.completed_at เป็น DATETIME แล้ว ข้าม\n";
         }
-        echo '<span class="ok">✓ finish</span>';
+        echo '<span class="ok">✓ เสร็จสิ้น</span>';
     } catch (Throwable $e) {
         echo '<span class="err">✗ '.$e->getMessage().'</span>';
     }
@@ -1186,14 +1186,14 @@ if ($confirm !== 'run') {
     echo '<h2>Migration</h2>';
     echo '<p style="background:#fff3cd;padding:12px 16px;border-radius:6px"><b>[ทางลัด] รันที่ค้างทั้งหมดทีเดียว (idempotent):</b><br><code><a href="?confirm=all">migrate.php?confirm=all</a></code></p>';
     echo '<ul>';
-    echo '<li><b>[1] Personnel + password</b><br><code><a href="?confirm=run&pass=password">migrate.php?confirm=run&pass=password</a></code></li>';
+    echo '<li><b>[1] Personnel + รหัสผ่าน</b><br><code><a href="?confirm=run&pass=password">migrate.php?confirm=run&pass=password</a></code></li>';
     echo '<li><b>[2] SLA Steps</b> — เพิ่มตาราง sla_steps และคอลัมน์ case_events<br><code><a href="?confirm=sla">migrate.php?confirm=sla</a></code></li>';
     echo '<li><b>[3] Event Attachment</b> — เพิ่มคอลัมน์ attachment_name/path/size ใน case_events<br><code><a href="?confirm=event_attach">migrate.php?confirm=event_attach</a></code></li>';
     echo '<li><b>[4] ระบบแจ้งเตือน</b> — notifications, notification_log, users.email<br><code><a href="?confirm=notifications">migrate.php?confirm=notifications</a></code></li>';
     echo '<li><b>[5] หัวหน้าธุรการ</b> — เพิ่ม head_secretary ใน users.role ENUM<br><code><a href="?confirm=head_secretary">migrate.php?confirm=head_secretary</a></code></li>';
     echo '<li><b>[8] ตาราง case_task_proposals</b> — สร้างตาราง (รวม proposed_groups + proposed_personnel)<br><code><a href="?confirm=proposals_table">migrate.php?confirm=proposals_table</a></code></li>';
     echo '<li><b>[9] สายงานบริหารงานทั่วไป</b> — เพิ่ม general ใน track ENUM ของ cases + sla_settings<br><code><a href="?confirm=track_general">migrate.php?confirm=track_general</a></code></li>';
-    echo '<li><b>[10] ช่องทางรับsubject</b> — เพิ่ม sub_category ใน lookup_items + seed ประเภทหน่วยงาน 4 ประเภท<br><code><a href="?confirm=channel_lookup">migrate.php?confirm=channel_lookup</a></code></li>';
+    echo '<li><b>[10] ช่องทางรับเรื่อง</b> — เพิ่ม sub_category ใน lookup_items + seed ประเภทหน่วยงาน 4 ประเภท<br><code><a href="?confirm=channel_lookup">migrate.php?confirm=channel_lookup</a></code></li>';
     echo '<li><b>[11] ชั้นความลับ</b> — เปลี่ยน cls ENUM: public/secret/topsecret/classified<br><code><a href="?confirm=cls_enum">migrate.php?confirm=cls_enum</a></code></li>';
     echo '<li><b>[12] บทบาทธุรการ</b> — เพิ่ม clerk ใน users.role ENUM<br><code><a href="?confirm=clerk_role">migrate.php?confirm=clerk_role</a></code></li>';
     echo '<li><b>[13] ตารางกลุ่ม</b> — สร้าง groups table + seed จาก users.group_name<br><code><a href="?confirm=groups_table">migrate.php?confirm=groups_table</a></code></li>';
@@ -1201,15 +1201,15 @@ if ($confirm !== 'run') {
     echo '<li><b>[15] ไม่กำหนดบทบาท</b> — ให้ users.role เป็น NULL ได้ (ยึดบทบาทจากกลุ่ม)<br><code><a href="?confirm=nullable_role">migrate.php?confirm=nullable_role</a></code></li>';
     echo '<li><b>[16] บทบาทหัวหน้ากลุ่ม</b> — เพิ่ม groups.leader_role สำหรับบทบาทเฉพาะหัวหน้า<br><code><a href="?confirm=leader_role">migrate.php?confirm=leader_role</a></code></li>';
     echo '<li><b>[17] กลุ่มงาน (สายงาน)</b> — เพิ่ม groups.dept_name แทนการกำหนดรายบุคคลใน officers<br><code><a href="?confirm=dept_name">migrate.php?confirm=dept_name</a></code></li>';
-    echo '<li><b>[18] Backfill SLA</b> — เติม started_at ให้subjectเก่า (receive / propose_dir / assign)<br><code><a href="?confirm=backfill_sla">migrate.php?confirm=backfill_sla</a></code></li>';
-    echo '<li><b>[19] App Settings</b> — สร้างตาราง app_settings สำหรับการตั้งค่าระบบ (prefix รหัสsubject ฯลฯ)<br><code><a href="?confirm=app_settings">migrate.php?confirm=app_settings</a></code></li>';
-    echo '<li><b>[20] Track Token</b> — เพิ่ม track_token (รหัสสุ่ม 10 หลัก) สำหรับการติดตามsubjectสาธารณะ<br><code><a href="?confirm=track_token">migrate.php?confirm=track_token</a></code></li>';
+    echo '<li><b>[18] Backfill SLA</b> — เติม started_at ให้เรื่องเก่า (receive / propose_dir / assign)<br><code><a href="?confirm=backfill_sla">migrate.php?confirm=backfill_sla</a></code></li>';
+    echo '<li><b>[19] App Settings</b> — สร้างตาราง app_settings สำหรับการตั้งค่าระบบ (prefix รหัสเรื่อง ฯลฯ)<br><code><a href="?confirm=app_settings">migrate.php?confirm=app_settings</a></code></li>';
+    echo '<li><b>[20] Track Token</b> — เพิ่ม track_token (รหัสสุ่ม 10 หลัก) สำหรับการติดตามเรื่องสาธารณะ<br><code><a href="?confirm=track_token">migrate.php?confirm=track_token</a></code></li>';
     echo '<li><b>[32] ประวัติการสำรองข้อมูล</b> — ตาราง backup_log (ใคร/เมื่อ/ขอบเขต/ช่วง)<br><code><a href="?confirm=backup_log">migrate.php?confirm=backup_log</a></code></li>';
-    echo '<li><b>[31] สาย SLA บริหารงานทั่วไป</b> — sla_steps.track + ขั้น ga_* (subjectมอบหมายกลุ่มธุรการ)<br><code><a href="?confirm=general_track">migrate.php?confirm=general_track</a></code></li>';
+    echo '<li><b>[31] สาย SLA บริหารงานทั่วไป</b> — sla_steps.track + ขั้น ga_* (เรื่องมอบหมายกลุ่มธุรการ)<br><code><a href="?confirm=general_track">migrate.php?confirm=general_track</a></code></li>';
     echo '<li><b>[30] สมาชิกหลายกลุ่ม</b> — ตาราง group_members (ผู้ใช้อยู่ได้หลายกลุ่ม)<br><code><a href="?confirm=group_members">migrate.php?confirm=group_members</a></code></li>';
-    echo '<li><b>[29] subjectสืบเนื่อง</b> — cases.origin_case_id (อ้างเลขsubjectเดิมที่ดำเนินการเสร็จ)<br><code><a href="?confirm=origin_case">migrate.php?confirm=origin_case</a></code></li>';
+    echo '<li><b>[29] เรื่องสืบเนื่อง</b> — cases.origin_case_id (อ้างเลขเรื่องเดิมที่ดำเนินการเสร็จ)<br><code><a href="?confirm=origin_case">migrate.php?confirm=origin_case</a></code></li>';
     echo '<li><b>[28] รายงานผลนิติกร (ร่าง)</b> — cases.report_note + report_sent_at (แก้ได้จนกว่าจะส่งให้ ผอ.กลุ่ม)<br><code><a href="?confirm=report_draft">migrate.php?confirm=report_draft</a></code></li>';
-    echo '<li><b>[27] ข้อสั่งการ + ส่งsubjectให้นิติกร</b> — cases.lawyer_note/by/at + lawyer_sent_at (ล็อกการเปลี่ยนนิติกร)<br><code><a href="?confirm=lawyer_dispatch">migrate.php?confirm=lawyer_dispatch</a></code></li>';
+    echo '<li><b>[27] ข้อสั่งการ + ส่งเรื่องให้นิติกร</b> — cases.lawyer_note/by/at + lawyer_sent_at (ล็อกการเปลี่ยนนิติกร)<br><code><a href="?confirm=lawyer_dispatch">migrate.php?confirm=lawyer_dispatch</a></code></li>';
     echo '<li><b>[26] ขั้น SLA เสนอ ผอ.กลุ่ม</b> — เพิ่มขั้นตอน propose_group (auto เมื่อมอบหมาย clerk / เกษียน)<br><code><a href="?confirm=propose_group_step">migrate.php?confirm=propose_group_step</a></code></li>';
     echo '<li><b>[25] เลขรับภายในกลุ่ม</b> — groups.recv_prefix + cases.group_recv_no + ตาราง group_receipts<br><code><a href="?confirm=group_receipt">migrate.php?confirm=group_receipt</a></code></li>';
     echo '<li><b>[24] รูปแบบการออกคำสั่ง</b> — เพิ่ม case_events.order_items + seed เทมเพลตคำสั่ง 7 รายการ<br><code><a href="?confirm=order_template">migrate.php?confirm=order_template</a></code></li>';
@@ -1224,7 +1224,7 @@ if ($confirm !== 'run') {
 
 $newPass = $_GET['pass'] ?? '';
 if ($newPass === '') {
-    die('ต้องระบุ ?pass=password');
+    die('ต้องระบุ ?pass=รหัสผ่าน');
 }
 
 try {
@@ -1244,7 +1244,7 @@ try {
         $ran++;
     }
 
-    // ตั้งpasswordทุก account
+    // ตั้งรหัสผ่านทุก account
     $hash = password_hash($newPass, PASSWORD_BCRYPT, ['cost' => 12]);
     $affected = $db->prepare('UPDATE users SET password_hash = ?')->execute([$hash]);
 
@@ -1254,7 +1254,7 @@ try {
     echo '<style>body{font-family:sans-serif;padding:24px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:8px 12px;text-align:left}th{background:#f5f5f5}.ok{color:green}.err{color:red}</style>';
     echo '<h2 class="ok">✓ Migration สำเร็จ</h2>';
     echo "<p>รัน {$ran} statements จาก personnel.sql</p>";
-    echo "<p>ตั้งpassword <b>" . htmlspecialchars($newPass) . "</b> ให้ทุกบัญชีแล้ว</p>";
+    echo "<p>ตั้งรหัสผ่าน <b>" . htmlspecialchars($newPass) . "</b> ให้ทุกบัญชีแล้ว</p>";
     echo '<table><tr><th>username</th><th>display_name</th><th>role</th><th>active</th></tr>';
     foreach ($users as $u) {
         echo "<tr><td><code>{$u['username']}</code></td><td>{$u['display_name']}</td><td>{$u['role']}</td><td>" . ($u['active'] ? '✓' : '✗') . "</td></tr>";

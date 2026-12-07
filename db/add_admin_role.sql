@@ -11,7 +11,7 @@ ALTER TABLE users
   ADD COLUMN IF NOT EXISTS can_manage_users TINYINT(1) NOT NULL DEFAULT 0;
 
 -- เพิ่มบัญชี admin (ถ้ายังไม่มี)
--- passwordเดิมจะถูก UPDATE ทับโดย install.php หรือ migrate.php
+-- รหัสผ่านเดิมจะถูก UPDATE ทับโดย install.php หรือ migrate.php
 INSERT INTO users (username, password_hash, display_name, role, init, can_manage_users)
 VALUES ('admin', '$2y$12$K9qBp8lqXtbr6ek2PcCRSOoCQ3f9MFXqWqeGnxJLa7sVmNyqFwYxy', 'ผู้ดูแลระบบ', 'admin', 'AD', 1)
 ON DUPLICATE KEY UPDATE role='admin', can_manage_users=1;

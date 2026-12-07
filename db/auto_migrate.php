@@ -125,7 +125,7 @@ function cgts_schema_apply(PDO $db): array
         if (!$t['missing_columns']) continue;
         $order = array_keys($schema[$name]['columns']);
         foreach ($t['missing_columns'] as $col) {
-            // วางto จากคอลัมน์ก่อนหน้าใน schema.sql ที่มีอยู่จริง
+            // วางต่อจากคอลัมน์ก่อนหน้าใน schema.sql ที่มีอยู่จริง
             $after = '';
             $idx = array_search($col, $order, true);
             $existing = array_flip(array_map('strtolower', array_column($db->query("SHOW COLUMNS FROM `{$name}`")->fetchAll(), 'Field')));
