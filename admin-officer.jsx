@@ -3,7 +3,7 @@
    แดชบอร์ด · จัดการเรื่อง · รายละเอียดสำนวน · นำเข้าเอกสาร · แต่งตั้งผู้สอบสวน
    ============================================================ */
 
-/* info — ข้อมูลเพิ่มเติมของหน้า แสดงเป็นไอคอน (i) ต่อท้ายคำอธิบาย (ชี้เมาส์/คลิกเพื่ออ่าน) แทนกล่อง notice ใต้หัวหน้า */
+/* info — ข้อมูลเพิ่มเติมของหน้า แสดงเป็นไอคอน (i) to ท้ายคำอธิบาย (ชี้เมาส์/คลิกเพื่ออ่าน) แทนกล่อง notice ใต้หัวหน้า */
 function PageHead({ title, sub, info, children }) {
   const tip = info ? <InfoTip>{info}</InfoTip> : null;
   return (
@@ -667,7 +667,7 @@ function ApproveProposalModal({ proposal, officers, onClose, onApproved }) {
               const cur = activeOfficers.find(o => String(o.id) === String(staffId));
               if (cur && filterGroup && offGroupOf(cur) !== filterGroup) setStaffId('');
             }}/>
-            <span>ส่งกลับไปหาหัวหน้าธุรการ <span className="faint">(ขั้นตอนเดิม — เจ้าหน้าที่ที่มอบหมายเกษียนเรื่องเสนอ ผอ.กลุ่มต่อ)</span></span>
+            <span>ส่งกลับไปหาหัวหน้าธุรการ <span className="faint">(ขั้นตอนเดิม — เจ้าหน้าที่ที่มอบหมายเกษียนเรื่องเสนอ ผอ.กลุ่มto )</span></span>
           </label>
 
           {err && <div className="notice notice-err"><Icon name="alert"/><div>{err}</div></div>}
@@ -837,11 +837,11 @@ function MyCaseHistoryPage({ openCase }) {
   const fmtAt = (s) => s ? thDate(String(s).slice(0, 10)) + ' ' + String(s).slice(11, 16) : '—';
   return (
     <div className="fade-in">
-      <PageHead title="เรื่องที่ผ่านมือฉัน" sub="ติดตามทุกเรื่องที่เคยส่งถึงหรือผ่านการดำเนินการของท่าน — รวมเรื่องที่ถูกตีกลับ ยกเลิก หรือส่งต่อให้ผู้อื่นแล้ว"/>
+      <PageHead title="เรื่องที่ผ่านมือฉัน" sub="ติดตามทุกเรื่องที่เคยส่งถึงหรือผ่านการดำเนินการของท่าน — รวมเรื่องที่ถูกตีกลับ ยกเลิก หรือส่งto ให้ผู้อื่นแล้ว"/>
       <div className="card">
         <div className="card-pad vcenter" style={{gap:10,flexWrap:'wrap',borderBottom:'1px solid var(--line)'}}>
           <div className="seg">
-            {[['all','ทั้งหมด'],['mine','ยังรับผิดชอบอยู่'],['passed','ส่งต่อ/ตีกลับแล้ว'],['ended','ปิด/ยกเลิกแล้ว']].map(([k, l]) => (
+            {[['all','ทั้งหมด'],['mine','ยังรับผิดชอบอยู่'],['passed','ส่งto /ตีกลับแล้ว'],['ended','ปิด/ยกเลิกแล้ว']].map(([k, l]) => (
               <button key={k} className={mode === k ? 'active' : ''} onClick={() => setMode(k)}>{l} <span className="faint tnum">({cnt(k)})</span></button>
             ))}
           </div>
@@ -870,7 +870,7 @@ function MyCaseHistoryPage({ openCase }) {
                           ? <IconTip ic="user" tone="ok" label="ท่านรับผิดชอบอยู่" desc="เรื่องนี้อยู่ในความรับผิดชอบของท่านขณะนี้"/>
                           : ended(c)
                             ? <IconTip ic="check" tone="neutral" label="สิ้นสุดแล้ว" desc="เรื่องนี้ดำเนินการสิ้นสุดแล้ว"/>
-                            : <IconTip ic="forward" tone="neutral" label="อยู่ที่ผู้อื่น" desc="ส่งต่อไปยังผู้อื่นแล้ว ท่านไม่ได้รับผิดชอบอยู่"/>}
+                            : <IconTip ic="forward" tone="neutral" label="อยู่ที่ผู้อื่น" desc="ส่งto ไปยังผู้อื่นแล้ว ท่านไม่ได้รับผิดชอบอยู่"/>}
                       </span>
                     </td>
                     <td className="tiny">{(c.involved_kinds || []).filter(k => k !== 'current').map(k => INVOLVE_LABEL[k] || k).join(' · ') || '—'}</td>
@@ -906,7 +906,7 @@ function PdfModal({ url, filename, onClose }) {
         position:'fixed', inset:0, background:'#1a0a0e',
         zIndex:10050, display:'flex', flexDirection:'column',
       }}>
-        {/* toolbar — fixed ที่ระดับเดียวกับ modal แต่อยู่บนสุด */}
+        {/* toolbar — fixed ที่ระดับเดียวกับ modal แto ยู่บนสุด */}
         <div style={{
           display:'flex', alignItems:'center', gap:12, flexShrink:0,
           padding:'10px 16px', background:'#2d1217',
@@ -1012,7 +1012,7 @@ function StepDoneModal({ step, onConfirm, onClose }) {
             <textarea
               className="input"
               rows={4}
-              placeholder="พิมพ์สรุปผลการดำเนินการ เช่น รับเรื่องแล้ว ส่งต่อให้ผู้รับผิดชอบ ..."
+              placeholder="พิมพ์สรุปผลการดำเนินการ เช่น รับเรื่องแล้ว ส่งto ให้ผู้รับผิดชอบ ..."
               value={note}
               onChange={e=>{ setNote(e.target.value); setErr(''); }}
               style={{width:'100%',resize:'vertical',fontSize:13}}
@@ -1206,7 +1206,7 @@ function stepPersonName(label, pp) {
 }
 
 function CaseTimeline({ steps = [], onRefresh, canEdit, canEditStep, role, people }) {
-  // canEditStep(step_key) → bool ต่อขั้น; ถ้าไม่ส่งมา ใช้ canEdit รวม
+  // canEditStep(step_key) → bool to ขั้น; ถ้าไม่ส่งมา ใช้ canEdit รวม
   const canDo = (stepKey) => canEditStep ? canEditStep(stepKey) : !!canEdit;
   const isDirAdmin = role === 'dir_admin' || role === 'admin';
   const [busy,      setBusy]      = React.useState(null);
@@ -1455,7 +1455,7 @@ function CaseTimeline({ steps = [], onRefresh, canEdit, canEditStep, role, peopl
                 </div>
               )}
 
-              {/* ปุ่ม + inline date (สิทธิ์ต่อขั้นตอน) */}
+              {/* ปุ่ม + inline date (สิทธิ์to ขั้นตอน) */}
               {canDo(s.step_key) && (() => {
                 // ขั้นก่อนหน้าต้องเสร็จก่อนจึงเริ่มได้ — ยกเว้น dir_admin ออกคำสั่ง (order) ข้ามได้
                 const prevDone = i === 0 || steps[i-1].ev_status === 'done';
@@ -1666,7 +1666,7 @@ function CirculateCaseModal({ c, onClose, onDone }) {
           {result ? (
             <div className="notice notice-ok"><Icon name="checkCircle"/><div>แจ้งเตือนผู้ใช้ {result.notified} คนแล้ว · ทุกคนเปิดดูเรื่องนี้ได้ที่เมนู "หนังสือเวียน"</div></div>
           ) : <>
-            <div className="notice notice-warn"><Icon name="send"/><div>ระบบจะส่งแจ้งเตือนถึง<b>ผู้ใช้ทุกคน</b> และทุกคนเปิดดูรายละเอียดและไฟล์แนบของเรื่องนี้ได้ · เวียนได้ครั้งเดียวต่อเรื่อง</div></div>
+            <div className="notice notice-warn"><Icon name="send"/><div>ระบบจะส่งแจ้งเตือนถึง<b>ผู้ใช้ทุกคน</b> และทุกคนเปิดดูรายละเอียดและไฟล์แนบของเรื่องนี้ได้ · เวียนได้ครั้งเดียวto เรื่อง</div></div>
             {secret && <div className="notice notice-err"><Icon name="lock"/><div>เรื่องนี้เป็นชั้น<b>{(CLASS[c.cls] || CLASS.public).l}</b> — การเวียนจะเปิดเผยให้ผู้ใช้ทุกคนเห็น กรุณาตรวจสอบก่อนยืนยัน</div></div>}
             <table className="table" style={{fontSize:14}}><tbody>
               {rows.map(([k, v]) => <tr key={k}><td className="muted" style={{width:'36%',verticalAlign:'top'}}>{k}</td><td style={{wordBreak:'break-word'}}>{v}</td></tr>)}
@@ -1721,7 +1721,7 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
   const [caseProposal, setCaseProposal] = useState(null); // ข้อเสนอรอพิจารณาของเรื่องนี้ (dir_admin)
   const [pdfModal, setPdfModal] = useState(null); // {url, filename}
   const [signFile, setSignFile] = useState(null);  // ลงนามในไฟล์ (ทดลอง) — {...file, _step} เมื่อลงนามตามคำขอ
-  const [signReq, setSignReq] = useState(null);    // ขอให้ลงนามต่อกันหลายคน (ทดลอง — ระยะ 2)
+  const [signReq, setSignReq] = useState(null);    // ขอให้ลงนามto กันหลายคน (ทดลอง — ระยะ 2)
   const [signReqKey, setSignReqKey] = useState(0);
   const [splitBusy, setSplitBusy] = useState(false); // แยกเรื่องย่อยของกลุ่มร่วมดำเนินการ
   const [bossMode, setBossMode] = useState(null);   // ผอ.สำนัก: 'external' | 'return'
@@ -1800,7 +1800,7 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
   const _doneSteps  = (c.steps||[]).filter(s=>s.ev_status==='done').length;
   const slaProgress = c.status==='closed' ? 100 : (_totalSteps ? Math.round(_doneSteps/_totalSteps*100) : (c.progress||0));
 
-  // สิทธิ์กดปุ่ม เริ่ม/เสร็จแล้ว ต่อขั้นตอน SLA
+  // สิทธิ์กดปุ่ม เริ่ม/เสร็จแล้ว to ขั้นตอน SLA
   const canEditStep = (stepKey) => {
     if (role === 'admin') return true; // admin จัดการได้ทุกขั้น
     // เรื่องปิดแล้ว (dir_admin ออกคำสั่งเสร็จสิ้น) → ล็อกการแก้ไข
@@ -1955,12 +1955,12 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
                       </a>
                     )}
                     {fileUrl && f.id && signCanSign(f) && (
-                      <button className="icon-btn" style={{width:30,height:30}} title={signed ? 'ลงนามต่อจากฉบับนี้ (ทดลอง)' : 'ลงนามพร้อมข้อสั่งการ (ทดลอง)'} onClick={()=>setSignFile(f)}>
+                      <button className="icon-btn" style={{width:30,height:30}} title={signed ? 'ลงนามto จากฉบับนี้ (ทดลอง)' : 'ลงนามพร้อมข้อสั่งการ (ทดลอง)'} onClick={()=>setSignFile(f)}>
                         <Icon name="stamp" style={{width:15,height:15,color:'var(--accent)'}}/>
                       </button>
                     )}
                     {fileUrl && f.id && signCanSign(f) && (
-                      <button className="icon-btn" style={{width:30,height:30}} title="ขอให้ลงนามต่อกันหลายคนตามลำดับ (ทดลอง)" onClick={()=>setSignReq(f)}>
+                      <button className="icon-btn" style={{width:30,height:30}} title="ขอให้ลงนามto กันหลายคนตามลำดับ (ทดลอง)" onClick={()=>setSignReq(f)}>
                         <Icon name="send" style={{width:15,height:15,color:'var(--accent)'}}/>
                       </button>
                     )}
@@ -1987,7 +1987,7 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
               onRefresh={()=>{ api.getCase(c.id).then(full=>setC(full)); }}
               canEditStep={canEditStep} role={role} people={c.position_people}/>}
             {tab==="timeline" && (c.children||[]).length > 0 && (() => {
-              // มอบหลายกลุ่ม: ขั้นก่อนแยกกลุ่มแสดงร่วมกัน แล้วแยกเส้นเวลาเป็น 1 เส้นต่อกลุ่ม
+              // มอบหลายกลุ่ม: ขั้นก่อนแยกกลุ่มแสดงร่วมกัน แล้วแยกเส้นเวลาเป็น 1 เส้นto กลุ่ม
               const all = c.steps || [];
               const sp  = all.find(s => s.step_key === 'propose_group' || s.step_key === 'ga_assign');
               const cut = sp ? sp.sort_order : -Infinity;
@@ -2069,7 +2069,7 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
               <div className="code" style={{fontSize:15,color:'var(--maroon)',fontWeight:700}}>{c.group_recv_no}</div>
             </div>}
 
-            {/* ผู้ดำเนินการ (เจ้าหน้าที่ส่งต่อให้) */}
+            {/* ผู้ดำเนินการ (เจ้าหน้าที่ส่งto ให้) */}
             {c.lawyer_name && <div style={{marginTop:14,paddingTop:14,borderTop:'1px solid var(--line)'}}>
               <div className="faint tiny" style={{marginBottom:8,textTransform:'uppercase',letterSpacing:'.04em'}}>{workerTitle}ผู้ดำเนินการ</div>
               <div className="vcenter" style={{gap:12}}>
@@ -2134,7 +2134,7 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
             {viewerIsLawyer && c.report_sent_at &&
               <div className="notice notice-ok" style={{marginTop:14}}><Icon name="checkCircle"/><div>ส่งรายงานผลให้ {leadTitle}แล้ว</div></div>}
 
-            {/* สายนิติการ: ผอ.กลุ่ม ส่งรายงานผลกลับให้ธุรการ เพื่อเกษียนต่อ ผอ.สำนัก */}
+            {/* สายนิติการ: ผอ.กลุ่ม ส่งรายงานผลกลับให้ธุรการ เพื่อเกษียนto  ผอ.สำนัก */}
             {!isGeneral && isGroupLead && c.status!=="closed" && c.has_report && !investigateDone && <>
               <button className="btn btn-primary btn-block" style={{marginTop:14}} onClick={()=>setForwardUpOpen(true)}><Icon name="send" style={{width:16,height:16}}/> รายงานผู้อำนวยการสำนักนิติการ</button>
               {c.report_sent_at && <button className="btn btn-outline btn-block" style={{marginTop:10,borderColor:'var(--sla-a)',color:'var(--sla-a)'}} onClick={()=>setReviseOpen(true)}><Icon name="flag" style={{width:16,height:16}}/> ส่งกลับให้{workerTitle}แก้ไขรายงาน</button>}
@@ -2151,13 +2151,13 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
             {!isGeneral && isGroupLead && c.revise_note && !c.report_sent_at &&
               <div className="notice notice-warn" style={{marginTop:14}}><Icon name="flag"/><div>ส่งรายงานกลับให้ {c.lawyer_name || workerTitle} แก้ไขแล้ว — รอรายงานฉบับแก้ไข</div></div>}
 
-            {/* ธุรการ: เกษียนรายงานผลต่อ ผอ.สำนัก (เฉพาะสายนิติการ — หลัง ผอ.กลุ่มส่งกลับ) */}
+            {/* ธุรการ: เกษียนรายงานผลto  ผอ.สำนัก (เฉพาะสายนิติการ — หลัง ผอ.กลุ่มส่งกลับ) */}
             {!isGeneral && viewerIsClerk && c.status!=="closed" && investigateDone && !proposeBossStarted &&
               <button className="btn btn-primary btn-block" style={{marginTop:14}} onClick={()=>setClerkForwardOpen(true)}><Icon name="send" style={{width:16,height:16}}/> เกษียนรายงานถึง ผอ.สำนัก</button>}
 
-            {/* ธุรการ: เสนอรายงานต่อ ผอ.สำนัก เรียบร้อยแล้ว */}
+            {/* ธุรการ: เสนอรายงานto  ผอ.สำนัก เรียบร้อยแล้ว */}
             {!isGeneral && viewerIsClerk && investigateDone && proposeBossStarted &&
-              <div className="notice notice-ok" style={{marginTop:14}}><Icon name="checkCircle"/><div>ได้เสนอรายงานต่อผู้อำนวยการสำนักเรียบร้อยแล้ว</div></div>}
+              <div className="notice notice-ok" style={{marginTop:14}}><Icon name="checkCircle"/><div>ได้เสนอรายงานto ผู้อำนวยการสำนักเรียบร้อยแล้ว</div></div>}
 
             {/* ผอ.สำนัก: ได้รับรายงานผลคืนจากธุรการ → ดูรายงาน (เริ่มขั้นออกคำสั่งอัตโนมัติ) + สั่งการ */}
             {(role==="dir_admin" || role==="admin") && proposeBossStarted && c.status!=="closed" && !c.ext_sent_at && <>
@@ -2226,9 +2226,9 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
             <h3 style={{fontSize:15,marginBottom:12}}>ผู้ร้อง</h3>
             <dl className="kv" style={{gridTemplateColumns:"90px 1fr"}}>
               <dt>ชื่อ</dt><dd>{c.anon? <span className="badge badge-warn"><span className="dot"></span>ไม่ประสงค์ออกนาม</span> : c.complainant}</dd>
-              <dt>ติดต่อ</dt><dd className="sm">{c.contact}</dd>
+              <dt>ติดto </dt><dd className="sm">{c.contact}</dd>
             </dl>
-            {c.anon && <div className="notice notice-warn tiny" style={{marginTop:12,padding:"10px 12px"}}><Icon name="lock" style={{width:15,height:15}}/><div>ข้อมูลติดต่อถูกปกปิดจากผู้ถูกร้อง เปิดเผยเฉพาะผู้รับผิดชอบ</div></div>}
+            {c.anon && <div className="notice notice-warn tiny" style={{marginTop:12,padding:"10px 12px"}}><Icon name="lock" style={{width:15,height:15}}/><div>ข้อมูลติดto ถูกปกปิดจากผู้ถูกร้อง เปิดเผยเฉพาะผู้รับผิดชอบ</div></div>}
           </div>
         </div>
       </div>
@@ -2410,7 +2410,7 @@ function CaseDetail({ cid, cases, officers, back, updateCase, role, currentUser,
         }}/>}
       {clerkForwardOpen && <ForwardUpModal c={c} close={()=>setClerkForwardOpen(false)}
         action="clerk_forward" title="เกษียนรายงานถึง ผอ.สำนัก"
-        info="เกษียนรายงานผลจากกลุ่มต่อ ผอ.สำนัก (เริ่มขั้นเสนอผู้บังคับบัญชา)"
+        info="เกษียนรายงานผลจากกลุ่มto  ผอ.สำนัก (เริ่มขั้นเสนอผู้บังคับบัญชา)"
         prefill={'เรียน ผู้อำนวยการสำนักนิติการ\n'}
         onDone={async ()=>{
           setClerkForwardOpen(false);
@@ -2502,7 +2502,7 @@ function OfficerPicker({ items, value, onChange, placeholder = "พิมพ์�
   );
 }
 
-/* ---------------- Modal มอบหมายนิติกร (clerk ส่งต่อให้นิติกรในกลุ่ม) ---------------- */
+/* ---------------- Modal มอบหมายนิติกร (clerk ส่งto ให้นิติกรในกลุ่ม) ---------------- */
 function AssignLawyerModal({ c, officers, close, onAssign }) {
   const wt = c.work_track === 'general' ? 'เจ้าหน้าที่ธุรการ' : 'นิติกร';
   const grp = c.assigned_group || null;
@@ -2548,7 +2548,7 @@ function AssignLawyerModal({ c, officers, close, onAssign }) {
         <div className="modal-b">
           <div className="notice notice-info" style={{marginBottom:16}}><Icon name="info"/><div>
             {grp
-              ? (fallback ? <>กลุ่มที่ได้รับมอบหมาย <b>{grp}</b> — ไม่พบ{wt}ในกลุ่ม จึงแสดงทั้งหมด</> : <>เลือก{wt}ในกลุ่ม <b>{grp}</b> เพื่อส่งเรื่องต่อให้ดำเนินการ</>)
+              ? (fallback ? <>กลุ่มที่ได้รับมอบหมาย <b>{grp}</b> — ไม่พบ{wt}ในกลุ่ม จึงแสดงทั้งหมด</> : <>เลือก{wt}ในกลุ่ม <b>{grp}</b> เพื่อส่งเรื่องto ให้ดำเนินการ</>)
               : <>ยังไม่ได้ระบุกลุ่มที่ได้รับมอบหมาย — แสดง{wt}ทั้งหมด</>}
           </div></div>
           {pool.length === 0
@@ -2578,7 +2578,7 @@ function AssignLawyerModal({ c, officers, close, onAssign }) {
   );
 }
 
-/* ---------------- ผอ.กลุ่ม ส่งรายงานกลับให้แก้ไข — ค่าเริ่มต้นนิติกรคนเดิม เลือกคนอื่นดำเนินการต่อได้ ---------------- */
+/* ---------------- ผอ.กลุ่ม ส่งรายงานกลับให้แก้ไข — ค่าเริ่มต้นนิติกรคนเดิม เลือกคนอื่นดำเนินการto ได้ ---------------- */
 /* ---------------- ช่องแนบไฟล์หลายไฟล์ (อัปโหลดเข้าคลังสำนวนตอนกดส่ง) ---------------- */
 const ATTACH_EXT = ['pdf','jpg','jpeg','png','gif','webp','bmp','zip','docx','xlsx'];
 function AttachFilesField({ files, setFiles, disabled, onError, label = 'ไฟล์แนบ', hint }) {
@@ -2669,7 +2669,7 @@ function BossDecisionModal({ c, mode, close, onDone }) {
         <div className="modal-b">
           <div className="notice notice-info" style={{marginBottom:16}}><Icon name="info"/><div>
             {isExt
-              ? <>เรื่องจะส่งต่อให้<b>หัวหน้าธุรการ</b>นำเอกสารส่งออกจากสำนัก เพื่อรอเลขาธิการคณะกรรมการการอาชีวศึกษาหรือผู้ทำหน้าที่แทนลงนาม — เมื่อบันทึกการลงนามแล้วเรื่องจะเสร็จสิ้น</>
+              ? <>เรื่องจะส่งto ให้<b>หัวหน้าธุรการ</b>นำเอกสารส่งออกจากสำนัก เพื่อรอเลขาธิการคณะกรรมการการอาชีวศึกษาหรือผู้ทำหน้าที่แทนลงนาม — เมื่อบันทึกการลงนามแล้วเรื่องจะเสร็จสิ้น</>
               : <>ส่งรายงานกลับให้นิติกรผู้ดำเนินการ{c.lawyer_name ? <> (<b>{c.lawyer_name}</b>)</> : ''} แก้ไข<b>โดยตรง</b> ไม่ต้องผ่าน ผอ.กลุ่ม — รายงานฉบับแก้ไขจะเสนอตามขั้นตอนเดิม (ผอ.กลุ่ม → ผอ.สำนัก)</>}
           </div></div>
           {isExt && <div style={{display:'grid',gap:10,marginBottom:14}}>
@@ -2701,7 +2701,7 @@ function BossDecisionModal({ c, mode, close, onDone }) {
         <div className="modal-f">
           <button className="btn btn-outline" onClick={close} disabled={saving}>ยกเลิก</button>
           <button className="btn btn-primary" disabled={saving} onClick={submit}>
-            <Icon name="send" style={{width:16,height:16}}/> {saving ? 'กำลังส่ง…' : (isExt ? 'ส่งต่อหัวหน้าธุรการ' : 'ส่งกลับให้นิติกรแก้ไข')}</button>
+            <Icon name="send" style={{width:16,height:16}}/> {saving ? 'กำลังส่ง…' : (isExt ? 'ส่งto หัวหน้าธุรการ' : 'ส่งกลับให้นิติกรแก้ไข')}</button>
         </div>
       </div>
     </div>
@@ -2880,12 +2880,12 @@ function ReviseReportModal({ c, officers, close, onDone, action='revise', title=
         </div>
         <div className="modal-b">
           <div className="notice notice-info" style={{marginBottom:16}}><Icon name="info"/><div>
-            {intro || 'ส่งรายงานกลับเพื่อแก้ไข'} — ร่างรายงานเดิมยังอยู่ให้แก้ต่อได้ · ค่าเริ่มต้นคือ{wt}คนเดิม{c.lawyer_name ? <> (<b>{c.lawyer_name}</b>)</> : ''} หรือเลือก{wt}คนอื่นให้ดำเนินการต่อ
+            {intro || 'ส่งรายงานกลับเพื่อแก้ไข'} — ร่างรายงานเดิมยังอยู่ให้แก้to ได้ · ค่าเริ่มต้นคือ{wt}คนเดิม{c.lawyer_name ? <> (<b>{c.lawyer_name}</b>)</> : ''} หรือเลือก{wt}คนอื่นให้ดำเนินการto 
           </div></div>
           <label style={{fontSize:13,fontWeight:600,display:'block',marginBottom:6}}>{wt}ผู้ดำเนินการ <span style={{color:'var(--danger)'}}>*</span></label>
           <OfficerPicker value={sel} onChange={setSel} placeholder={"พิมพ์ชื่อ" + wt + "เพื่อค้นหา…"}
             items={pool.map(o => ({ id: o.id, name: o.name + (String(o.id) === String(c.lawyer) ? ' (คนเดิม)' : ''), init: o.init, sub: o.duty || o.role, load: o.load || 0 }))}/>
-          {changed && <div className="tiny" style={{marginTop:6,color:'var(--sla-a)'}}>จะเปลี่ยนผู้ดำเนินการเป็นคนใหม่ — {c.lawyer_name || wt + 'คนเดิม'} จะได้รับแจ้งว่ามอบหมายให้ผู้อื่นดำเนินการต่อ</div>}
+          {changed && <div className="tiny" style={{marginTop:6,color:'var(--sla-a)'}}>จะเปลี่ยนผู้ดำเนินการเป็นคนใหม่ — {c.lawyer_name || wt + 'คนเดิม'} จะได้รับแจ้งว่ามอบหมายให้ผู้อื่นดำเนินการto </div>}
           <div style={{marginTop:16}}>
             <label style={{fontSize:13,fontWeight:600,display:'block',marginBottom:6}}>ประเด็นที่ต้องแก้ไข / ข้อสั่งการ <span style={{color:'var(--danger)'}}>*</span></label>
             <textarea className="input" rows={5} value={note} onChange={e=>setNote(e.target.value)}
@@ -3196,7 +3196,7 @@ function ReturnToDirModal({ c, close, onDone }) {
 }
 
 /* ---------------- Modal เกษียนรายงานผลตามสายบังคับบัญชา ---------------- */
-function ForwardUpModal({ c, close, onDone, action='forward_up', title='รายงานผู้อำนวยการสำนักนิติการ', info='ส่งรายงานผลจากนิติกรกลับให้เจ้าหน้าที่ธุรการเจ้าของเรื่อง เพื่อเกษียนต่อ ผอ.สำนัก', prefill='เรียน ผู้อำนวยการสำนักนิติการ\n', noteLabel='ความเห็น', requireExtra=false }) {
+function ForwardUpModal({ c, close, onDone, action='forward_up', title='รายงานผู้อำนวยการสำนักนิติการ', info='ส่งรายงานผลจากนิติกรกลับให้เจ้าหน้าที่ธุรการเจ้าของเรื่อง เพื่อเกษียนto  ผอ.สำนัก', prefill='เรียน ผู้อำนวยการสำนักนิติการ\n', noteLabel='ความเห็น', requireExtra=false }) {
   const [note, setNote] = useState(prefill);
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState('');
@@ -3222,7 +3222,7 @@ function ForwardUpModal({ c, close, onDone, action='forward_up', title='รา�
           <label style={{fontSize:13,fontWeight:600,display:'block',marginBottom:6}}>{noteLabel} <span style={{color:'var(--danger)'}}>*</span></label>
           <textarea className="input" rows={6} value={note} onChange={e=>setNote(e.target.value)}
             style={{width:'100%',resize:'vertical',fontFamily:'inherit',lineHeight:1.7,fontSize:13}}/>
-          {!noteOk && <div className="tiny" style={{color:'var(--danger)',marginTop:4}}>{requireExtra ? 'กรุณาพิมพ์' + noteLabel + 'ต่อจากคำขึ้นต้น อย่างน้อย 3 ตัวอักษร' : 'กรุณาระบุข้อความอย่างน้อย 3 ตัวอักษร'}</div>}
+          {!noteOk && <div className="tiny" style={{color:'var(--danger)',marginTop:4}}>{requireExtra ? 'กรุณาพิมพ์' + noteLabel + 'to จากคำขึ้นต้น อย่างน้อย 3 ตัวอักษร' : 'กรุณาระบุข้อความอย่างน้อย 3 ตัวอักษร'}</div>}
           {err && <div className="notice notice-danger" style={{marginTop:12}}><Icon name="alert"/><div>{err}</div></div>}
         </div>
         <div className="modal-f">
@@ -3279,7 +3279,7 @@ function SendLetterModal({ c, close, onDone }) {
           <button className="icon-btn" onClick={close} disabled={saving}><Icon name="x"/></button>
         </div>
         <div className="modal-b">
-          <div className="notice notice-info" style={{marginBottom:14}}><Icon name="info"/><div>ส่งหนังสือถึงผู้บริหารระดับสูง (เลขาธิการ / รองเลขาธิการ สอศ.) หรือหน่วยงานภายนอก — พิมพ์ชื่อหน่วยงานใหม่ได้ ระบบจะบันทึกไว้ใช้ครั้งต่อไป</div></div>
+          <div className="notice notice-info" style={{marginBottom:14}}><Icon name="info"/><div>ส่งหนังสือถึงผู้บริหารระดับสูง (เลขาธิการ / รองเลขาธิการ สอศ.) หรือหน่วยงานภายนอก — พิมพ์ชื่อหน่วยงานใหม่ได้ ระบบจะบันทึกไว้ใช้ครั้งto ไป</div></div>
           <div style={{marginBottom:14}}>
             <label style={{fontSize:13,fontWeight:600,display:'block',marginBottom:6}}>ส่งถึง <span style={{color:'var(--danger)'}}>*</span></label>
             <input className="input" list="send-letter-recipients" value={recipient}
@@ -3992,7 +3992,7 @@ function ImportDocument({ back }) {
           <div className="dropzone" onClick={()=>fileRef.current.click()} style={{cursor:"pointer"}}>
             <Icon name="paperclip" style={{width:22,height:22,color:"var(--maroon)",margin:"0 auto 6px"}}/>
             <div style={{fontWeight:600,fontSize:14}}>{uploading ? "กำลังอัปโหลด…" : "คลิกเพื่อแนบไฟล์หนังสือ / รูปภาพเอกสาร"}</div>
-            <div className="tiny muted" style={{marginTop:4}}>PDF, รูปภาพ (JPG, PNG, GIF, WEBP), DOCX, XLSX — ไม่เกิน {maxUploadLabel()} ต่อไฟล์ · แนบแล้วกด "AI ช่วยกรอก" ให้ AI อ่านไฟล์และเสนอข้อมูลได้</div>
+            <div className="tiny muted" style={{marginTop:4}}>PDF, รูปภาพ (JPG, PNG, GIF, WEBP), DOCX, XLSX — ไม่เกิน {maxUploadLabel()} to ไฟล์ · แนบแล้วกด "AI ช่วยกรอก" ให้ AI อ่านไฟล์และเสนอข้อมูลได้</div>
           </div>
           {uploadErr && <div className="notice notice-warn" style={{margin:0}}><Icon name="alert"/><div>{uploadErr}</div></div>}
           {d.files.map((f,i)=>(
@@ -4140,7 +4140,7 @@ function ImportDocument({ back }) {
             : '—'],
           ['ชั้นความลับ', (CLASS[d.cls] && CLASS[d.cls].l) || d.cls],
           ['ผู้ร้อง/ต้นเรื่อง', d.complainant || <span className="faint">ไม่ระบุ (นิรนาม)</span>],
-          ['ที่อยู่ / ติดต่อ', [d.address, d.contact].filter(Boolean).join(' · ') || '—'],
+          ['ที่อยู่ / ติดto ', [d.address, d.contact].filter(Boolean).join(' · ') || '—'],
         ];
         return (
           <div className="overlay">
