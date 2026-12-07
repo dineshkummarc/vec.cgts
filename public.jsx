@@ -230,7 +230,7 @@ function PublicHome({ go }) {
           <p>A centralized channel for the public and personnel to submit complaints, grievances, or tips—ensuring transparency, accountability, and legal protection for the identity of the person filing the report.</p>
           <div className="hero-cta">
             <button className="btn btn-primary btn-lg" onClick={()=>go("form")}>
-              <Icon name="filePlus"/> ยื่นsubjectร้องเรียน–ร้องทุกข์
+              <Icon name="filePlus"/> Submit a complaint or grievance
             </button>
             <button className="btn btn-outline btn-lg" onClick={()=>go("track")}>
               <Icon name="search"/> Track statusด้วยรหัส
@@ -364,11 +364,11 @@ function ComplaintForm({ go }) {
 
   return (
     <div className="container fade-in" style={{maxWidth:780,padding:"34px 28px 80px"}}>
-      <button className="btn btn-ghost btn-sm" onClick={()=>go("home")} style={{marginBottom:14}}><Icon name="chevL" style={{width:16,height:16}}/> กลับHome</button>
+      <button className="btn btn-ghost btn-sm" onClick={()=>go("home")} style={{marginBottom:14}}><Icon name="chevL" style={{width:16,height:16}}/> Return Home</button>
       <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}>
         <div>
-          <h1 style={{fontSize:26,margin:0}}>ยื่นsubjectร้องเรียน–ร้องทุกข์</h1>
-          <p className="muted" style={{marginTop:6,marginBottom:0}}>กรอกข้อมูลให้ครบถ้วนเพื่อให้เจ้าหน้าที่พิจารณาได้รวดเร็ว · ใช้เวลาประมาณ 5 นาที</p>
+          <h1 style={{fontSize:26,margin:0}}>Submit a complaint or grievance</h1>
+          <p className="muted" style={{marginTop:6,marginBottom:0}}>Please provide complete information to ensure a prompt review by our staff · It takes about 5 minutes.</p>
         </div>
         <ShareFormButton/>
       </div>
@@ -616,7 +616,7 @@ function SubmitSuccess({ ticket, data, go }) {
         <div className="notice notice-warn"><Icon name="info"/><div>โปรดบันทึกรหัสนี้ไว้ ท่านสามารถใช้รหัสร่วมกับอีเมลเพื่อTrack statusได้ตลอดเวลา โดยจะเห็นเฉพาะสถานะย่อเพื่อความปลอดภัย</div></div>
       </div>
       <div className="row" style={{justifyContent:"center",marginTop:24}}>
-        <button className="btn btn-outline" onClick={()=>go("home")}>กลับHome</button>
+        <button className="btn btn-outline" onClick={()=>go("home")}>Return Home</button>
         <button className="btn btn-primary" onClick={()=>go("track",{ticket})}><Icon name="search" style={{width:16,height:16}}/> Track status</button>
       </div>
     </div>
@@ -685,7 +685,7 @@ function TrackStatus({ go, preset }) {
 
   return (
     <div className="container fade-in" style={{maxWidth:760,padding:"40px 28px 80px"}}>
-      <button className="btn btn-ghost btn-sm" onClick={()=>go("home")} style={{marginBottom:14}}><Icon name="chevL" style={{width:16,height:16}}/> กลับHome</button>
+      <button className="btn btn-ghost btn-sm" onClick={()=>go("home")} style={{marginBottom:14}}><Icon name="chevL" style={{width:16,height:16}}/> Return Home</button>
       <h1 style={{fontSize:26}}>Track status</h1>
       <p className="muted" style={{marginTop:6,marginBottom:24}}>Enter your tracking code and the email address used for your submission to view the status. (For security reasons, the system will display only a summary status and will not reveal any personal information.)</p>
 
