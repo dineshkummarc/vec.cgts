@@ -5,7 +5,7 @@
 function ThemeToggle({ theme, setTheme }) {
   const opts = [["light","sun"],["dark","moon"],["system","monitor"]];
   return (
-    <div className="seg" role="group" aria-label="โหมดแสดงผล">
+    <div className="seg" role="group" aria-label="Display mode">
       {opts.map(([v,ic]) => (
         <button key={v} className={theme===v?"active":""} onClick={()=>setTheme(v)} title={{light:"สว่าง",dark:"มืด",system:"ตามระบบ"}[v]}>
           <Icon name={ic} style={{width:15,height:15}} />
@@ -23,7 +23,7 @@ function PubHeader({ go, active, theme, setTheme }) {
           <img src="assets/ovec-logo.svg" alt="ตราOffice of the Vocational Education Commission" />
           <div>
             <div className="t1">ระบบบริหารงานนิติการ</div>
-            <div className="t2">Office of the Vocational Education Commission · กลุ่มนิติการ</div>
+            <div className="t2">Office of the Vocational Education Commission · Legal Affairs Group</div>
           </div>
         </div>
         <nav className="pub-nav">
@@ -215,7 +215,7 @@ function PublicHome({ go }) {
   ];
   const process = [
     { t:"ยื่นเรื่อง", d:"กรอกแบบฟอร์มและแนบหลักฐาน ยืนยันความยินยอม PDPA" },
-    { t:"รับเรื่อง & คัดกรอง", d:"กลุ่มนิติการตรวจสอบและลงทะเบียนเลขรับเรื่อง" },
+    { t:"รับเรื่อง & คัดกรอง", d:"Legal Affairs Groupตรวจสอบและลงทะเบียนเลขรับเรื่อง" },
     { t:"แปลงเป็นสำนวน", d:"มอบหมายนิติกรเจ้าของเรื่องตามสายงานวินัย/กฎหมาย" },
     { t:"พิจารณา & แจ้งผล", d:"ดำเนินการตามระเบียบ ติดตามกำหนดเวลา และแจ้งผลกลับ" },
   ];
@@ -259,7 +259,7 @@ function PublicHome({ go }) {
           <div style={{textAlign:"center",marginBottom:34}}>
             <span className="badge badge-maroon">ขั้นตอนการดำเนินงาน</span>
             <h2 style={{fontSize:26,marginTop:14}}>เรื่องของท่านดำเนินไปอย่างไร</h2>
-            <p className="muted" style={{marginTop:8}}>ทุกเรื่องผ่านกระบวนการที่ได้มาตรฐานของกลุ่มนิติการ สอศ.</p>
+            <p className="muted" style={{marginTop:8}}>ทุกเรื่องผ่านกระบวนการที่ได้มาตรฐานของLegal Affairs Group สอศ.</p>
           </div>
           <div className="grid" style={{gridTemplateColumns:"repeat(4,1fr)"}}>
             {process.map((s,i)=>(
@@ -779,7 +779,7 @@ function TrackStatus({ go, preset }) {
               })}
             </div>
           )}
-          <div className="notice notice-info" style={{marginTop:18}}><Icon name="info"/><div>เรื่องของท่านอยู่ระหว่างการดำเนินการของกลุ่มนิติการ หากต้องการข้อมูลเพิ่มเติม เจ้าหน้าที่จะติดต่อกลับผ่านช่องทางที่ท่านให้ไว้</div></div>
+          <div className="notice notice-info" style={{marginTop:18}}><Icon name="info"/><div>เรื่องของท่านอยู่ระหว่างการดำเนินการของLegal Affairs Group หากต้องการข้อมูลเพิ่มเติม เจ้าหน้าที่จะติดต่อกลับผ่านช่องทางที่ท่านให้ไว้</div></div>
           <div className="muted tiny" style={{marginTop:14}}>อัปเดตล่าสุด: {thDate(result.received)} · ช่องทางยื่น: {result.channel}</div>
         </div>}
       {searched && notFound && (
