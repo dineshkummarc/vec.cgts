@@ -123,7 +123,7 @@ if (!empty($_SESSION['user_id'])) {
             $initialUser['must_change_password'] = $mcp;
             $_SESSION['must_change_password'] = $initialUser['must_change_password'];
             $initialUser['leader_of_group']   = $leaderGroup ? ['id' => $leaderGroup['id'], 'name' => $leaderGroup['name']] : null;
-            // กลุ่มทั้งหมดที่เป็นหัวหน้า + leader_role (ใช้แสดงชื่อกลุ่มto ท้ายบทบาทในตัวสลับ)
+            // กลุ่มทั้งหมดที่เป็นหัวหน้า + leader_role (ใช้แสดงชื่อกลุ่มต่อท้ายบทบาทในตัวสลับ)
             try {
                 $lgs = $db->prepare('SELECT name, leader_role FROM `groups` WHERE leader_id = ?');
                 $lgs->execute([$_SESSION['user_id']]);
@@ -166,9 +166,9 @@ if ($initialUser) {
         @file_put_contents($lockFile, $today);
         // ลงทะเบียน shutdown function — รันหลัง response flush แล้ว
         register_shutdown_function(function () {
-            // ปล่อย session lock ก่อนเพื่อไม่บล็อก request Next
+            // ปล่อย session lock ก่อนเพื่อไม่บล็อก request ถัดไป
             if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
-            // ignore abort เพื่อให้ทำงานto แม้ browser ปิด
+            // ignore abort เพื่อให้ทำงานต่อแม้ browser ปิด
             ignore_user_abort(true);
             // flush HTML ไปยัง client ก่อน
             if (function_exists('fastcgi_finish_request')) {
@@ -190,7 +190,7 @@ if ($initialUser) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Legal Affairs Management System · Vocational Education Commission</title>
+<title>ระบบบริหารงานนิติการ · สอศ.</title>
 <link rel="icon" type="image/svg+xml" href="assets/ovec-logo.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -270,7 +270,7 @@ $jsxList  = array_map(fn($f) => ['n' => $f, 'v' => (string)@filemtime(__DIR__ . 
 ?>
 <!--
   ตัวโหลด JSX: แปลงด้วย Babel ครั้งเดียวแล้วเก็บผลไว้ใน IndexedDB (key = ชื่อไฟล์, ตรวจด้วย filemtime)
-  รีเฟรชครั้งNextไม่ต้องโหลด/รัน Babel เลย — Babel จะถูกโหลดเฉพาะเมื่อมีไฟล์ที่เปลี่ยน
+  รีเฟรชครั้งถัดไปไม่ต้องโหลด/รัน Babel เลย — Babel จะถูกโหลดเฉพาะเมื่อมีไฟล์ที่เปลี่ยน
   ใช้ preset 'react' อย่างเดียว (เบราว์เซอร์ปัจจุบันรองรับ ES2020 อยู่แล้ว) → top-level const ห้ามประกาศซ้ำข้ามไฟล์
 -->
 <script>
