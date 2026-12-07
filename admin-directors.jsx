@@ -273,7 +273,7 @@ function DirLegalDashboard({ cases, officers, openCase, setView }) {
                 <div key={o.id}>
                   <div className="between" style={{marginBottom:6}}>
                     <div className="vcenter" style={{gap:9}}><span className="avatar avatar-sm">{o.init}</span><div><div className="sm" style={{fontWeight:600}}>{o.name}</div><div className="faint tiny">{o.group.replace("กลุ่มงาน","")}</div></div></div>
-                    <span className="badge badge-maroon">{o.cases.length} เรื่อง</span>
+                    <span className="badge badge-maroon">{o.cases.length} subject</span>
                   </div>
                   <div className="progress" style={{height:6}}><i style={{width:Math.min(o.cases.length/6*100,100)+"%"}}></i></div>
                 </div>
@@ -301,7 +301,7 @@ function DirAdminDashboard({ cases, officers, setView }) {
   const overdue = cases.filter(c=>c.sla==="r"&&c.status!=="closed").length;
   const pending = cases.filter(c=>c.status!=="closed").length;
   const compliance = total ? Math.round(onTime/total*100) : 0;
-  // กราฟรายเดือนจากข้อมูลจริง: รับเข้า (ตามวันรับเรื่อง) และเสร็จสิ้น (ตามวันปิดเรื่อง) 6 เดือนล่าสุด
+  // กราฟรายเดือนจากข้อมูลจริง: รับเข้า (ตามวันรับsubject) และเสร็จสิ้น (ตามวันปิดsubject) 6 เดือนล่าสุด
   const monthly = React.useMemo(() => {
     const THMON = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
     const ym = (d) => d ? String(d).slice(0,7) : null; // YYYY-MM
@@ -338,16 +338,16 @@ function DirAdminDashboard({ cases, officers, setView }) {
       </PageHead>
 
       <div className="grid" style={{gridTemplateColumns:"repeat(4,1fr)",marginBottom:22}}>
-        <StatCard ic="layers" lbl="เรื่องรับเข้าทั้งหมด" num={total} sub="ปีงบประมาณ 2568" tone="maroon"/>
-        <StatCard ic="shieldCheck" lbl="ดำเนินการตามกำหนด" num={compliance+"%"} sub={`${onTime} จาก ${total} เรื่อง`} tone="ok"/>
-        <StatCard ic="clock" lbl="เรื่องคงค้าง" num={pending} sub="อยู่ระหว่างดำเนินการ" tone="info"/>
+        <StatCard ic="layers" lbl="subjectรับเข้าทั้งหมด" num={total} sub="ปีงบประมาณ 2568" tone="maroon"/>
+        <StatCard ic="shieldCheck" lbl="ดำเนินการตามกำหนด" num={compliance+"%"} sub={`${onTime} จาก ${total} subject`} tone="ok"/>
+        <StatCard ic="clock" lbl="subjectคงค้าง" num={pending} sub="อยู่ระหว่างดำเนินการ" tone="info"/>
         <StatCard ic="alert" lbl="เกินกำหนด" num={overdue} sub="ต้องกำกับติดตาม" tone="danger"/>
       </div>
 
       <div className="grid dash-row" style={{gridTemplateColumns:"1.75fr 1fr",marginBottom:18}}>
         <div className="card card-pad dash-col">
           <div className="between" style={{marginBottom:18}}>
-            <h3 style={{fontSize:16}}>เรื่องรับเข้าและเสร็จสิ้นรายเดือน</h3>
+            <h3 style={{fontSize:16}}>subjectรับเข้าและเสร็จสิ้นรายเดือน</h3>
             <div className="vcenter" style={{gap:14}}>
               <span className="vcenter tiny"><span className="sw" style={{width:11,height:11,borderRadius:3,background:"var(--maroon)",display:"inline-block"}}></span> รับเข้า</span>
               <span className="vcenter tiny"><span className="sw" style={{width:11,height:11,borderRadius:3,background:"var(--gold)",display:"inline-block"}}></span> เสร็จสิ้น</span>
@@ -358,7 +358,7 @@ function DirAdminDashboard({ cases, officers, setView }) {
         <div className="card card-pad dash-col">
           <h3 style={{fontSize:16,marginBottom:18}}>สัดส่วนตามสายงาน</h3>
           <div style={{flex:1,display:"flex",alignItems:"center",justifyContent:"center"}}>
-            <Donut total={total} label="เรื่อง" segments={[
+            <Donut total={total} label="subject" segments={[
               {l:"ด้านวินัย",v:cases.filter(c=>c.track==="discipline").length,c:"var(--maroon)"},
               {l:"ด้านกฎหมาย",v:cases.filter(c=>c.track==="legal").length,c:"var(--gold)"},
             ]}/>
@@ -372,7 +372,7 @@ function DirAdminDashboard({ cases, officers, setView }) {
           <div style={{display:"flex",flexDirection:"column",gap:14}}>
             {[["ตามกำหนด",slaG,"var(--sla-g)"],["ใกล้ครบกำหนด",slaA,"var(--sla-a)"],["เกินกำหนด",slaR,"var(--sla-r)"]].map(([l,v,c])=>(
               <div key={l}>
-                <div className="between" style={{marginBottom:6}}><span className="sla" style={{color:c}}>{l}</span><b className="tnum">{v} เรื่อง</b></div>
+                <div className="between" style={{marginBottom:6}}><span className="sla" style={{color:c}}>{l}</span><b className="tnum">{v} subject</b></div>
                 <div className="progress" style={{height:9}}><i style={{width:(v/total*100)+"%",background:c}}></i></div>
               </div>
             ))}
