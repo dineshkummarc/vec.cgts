@@ -39,7 +39,7 @@ function RoleLabelsPage({ roleLabels, onUpdate }) {
 
   const ROLE_DESC = {
     officer:          'เจ้าหน้าที่ปฏิบัติงาน รับเรื่อง และดำเนินการสำนวน',
-    dir_legal:        'ผู้อำนวยการกลุ่มนิติการ กำกับดูแลงานสอบสวน',
+    dir_legal:        'ผู้อำนวยการLegal Affairs Group กำกับดูแลงานสอบสวน',
     dir_legal2:       'ผู้อำนวยการกลุ่ม (สิทธิ์เท่า dir_legal) — กลุ่มที่ดูแลกำหนดจากหัวหน้ากลุ่ม',
     dir_legal3:       'ผู้อำนวยการกลุ่ม (สิทธิ์เท่า dir_legal) — กลุ่มที่ดูแลกำหนดจากหัวหน้ากลุ่ม',
     dir_admin:        'ผู้อำนวยการ' + officeName() + ' ติดตามภาพรวมสำนัก',
