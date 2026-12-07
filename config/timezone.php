@@ -4,7 +4,7 @@
  *
  * - PHP: date(), DateTime ใช้ Asia/Bangkok
  * - MariaDB: ตั้ง time_zone ของ session เป็น +07:00 → NOW(), CURDATE(), CURRENT_TIMESTAMP
- *   และการแสดงผลคอลัมน์ TIMESTAMP เป็นเวลาไทย ไม่ขึ้นกับเขตเวลาของDatabase server
+ *   และการแสดงผลคอลัมน์ TIMESTAMP เป็นเวลาไทย ไม่ขึ้นกับเขตเวลาของเซิร์ฟเวอร์ฐานข้อมูล
  *   (ใช้ offset แทนชื่อโซน เพราะเซิร์ฟเวอร์อาจไม่ได้โหลดตาราง time zone — ประเทศไทยไม่มี DST)
  *
  * เรียก cgts_db_tz() หลัง require config/db.php ทุกจุดเข้า (index.php, api/_common.php, cron ฯลฯ)
