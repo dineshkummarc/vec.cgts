@@ -89,7 +89,7 @@ function testConnection(string $host, string $port, string $user, string $pass, 
             [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 5]
         );
         $ver = $pdo->query('SELECT VERSION()')->fetchColumn();
-        return ['ok' => true, 'version' => $ver, 'msg' => "เชื่อมto สำเร็จ — MySQL/MariaDB {$ver}"];
+        return ['ok' => true, 'version' => $ver, 'msg' => "Successfully connected — MySQL/MariaDB {$ver}"];
     } catch (PDOException $e) {
         return ['ok' => false, 'msg' => $e->getMessage()];
     }
@@ -434,7 +434,7 @@ function headStyles(): void { ?>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Install the system — Vocational Education Commission ระบบรับsubjectร้องเรียน</title>
+<title>Install the system — Vocational Education Commission Complaint Submission System</title>
 <?php headStyles() ?>
 </head>
 <body>
@@ -488,7 +488,7 @@ function headStyles(): void { ?>
       </div>
       <div class="field">
         <label>database password</label>
-        <input type="password" name="dbpass" id="dbpass" placeholder="<?= $cfg['pass'] !== '' ? '(มีpasswordอยู่แล้ว — เว้นว่างเพื่อใช้ค่าเดิม)' : '(เว้นว่างหากไม่มี)' ?>" autocomplete="new-password" data-saved="<?= $cfg['pass'] !== '' ? '1' : '0' ?>">
+        <input type="password" name="dbpass" id="dbpass" placeholder="<?= $cfg['pass'] !== '' ? '(มีpasswordอยู่แล้ว — เว้นว่างเพื่อใช้ค่าเดิม)' : '(Leave blank if none)' ?>" autocomplete="new-password" data-saved="<?= $cfg['pass'] !== '' ? '1' : '0' ?>">
       </div>
 
       <div class="field form-full">
@@ -506,39 +506,39 @@ function headStyles(): void { ?>
 
     <div class="conn-test">
       <button class="btn btn-outline btn-sm" id="btnTest" onclick="testConn()">
-        <span id="testTxt">🔌 ทดสอบการเชื่อมto </span>
+        <span id="testTxt">🔌 Test connection </span>
       </button>
       <div id="testResult"></div>
     </div>
 
     <div class="btn-row">
       <button class="btn btn-primary ml-auto" id="btnNext1" onclick="goStep2()" disabled>
-        ถัดไป →
+        Next →
       </button>
     </div>
   </div>
 
   <!-- Step 2: App Config + Install -->
   <div id="page2" class="card" style="display:none">
-    <div class="section-title">⚙️ ตั้งค่าระบบและบัญชีผู้ใช้</div>
+    <div class="section-title">⚙️ Configure system and user accounts</div>
 
     <div class="form-grid">
       <div class="field form-full">
-        <label>passwordบัญชีทดสอบ <span class="req">*</span></label>
+        <label>Test account password <span class="req">*</span></label>
         <input type="password" id="appPass" value="password" autocomplete="new-password">
-        <span class="hint">บัญชีทดสอบทั้ง 3 บัญชีจะใช้passwordเดียวกัน</span>
+        <span class="hint">All 3 test accounts will use the same password.</span>
       </div>
     </div>
 
     <div class="notice warn">
-      ⚠️ <b>คำเตือน:</b> การติดตั้งจะ <b>สร้างฐานข้อมูลใหม่</b> และเพิ่มข้อมูลตัวอย่าง
-      หากมีฐานข้อมูลเดิมอยู่แล้ว ข้อมูลจะถูกแทนที่
+      ⚠️ <b>Warning:</b> The installation will <b>create a new database</b> and add sample data.
+      If a database already exists, the data will be replaced.
     </div>
 
     <div id="logBox"></div>
 
     <div class="btn-row">
-      <button class="btn btn-ghost" onclick="backStep1()">← ย้อนกลับ</button>
+      <button class="btn btn-ghost" onclick="backStep1()">← Back</button>
       <button class="btn btn-primary ml-auto" id="btnInstall" onclick="runInstall()">
         <span id="installTxt">🚀 Install the system</span>
       </button>
@@ -548,26 +548,26 @@ function headStyles(): void { ?>
   <!-- Step 3: Success -->
   <div id="page3" class="card" style="display:none">
     <div class="success-icon">✅</div>
-    <div class="success-title">ติดตั้งสำเร็จ!</div>
-    <div class="success-sub">ระบบรับsubjectร้องเรียน–ร้องทุกข์ พร้อมใช้งาน</div>
+    <div class="success-title">Installation successful!</div>
+    <div class="success-sub">Complaint Submission System – Ready for Use</div>
 
-    <div class="section-title" style="margin-top:8px">👤 บัญชีผู้ใช้งานระบบ</div>
+    <div class="section-title" style="margin-top:8px">👤 System User Account</div>
     <table class="accounts">
       <thead>
-        <tr><th>Username</th><th>password</th><th>ชื่อ-นามสกุล</th><th>บทบาท / กลุ่มงาน</th></tr>
+        <tr><th>Username</th><th>password</th><th>Full Name</th><th>Role / Department</th></tr>
       </thead>
       <tbody>
         <tr>
           <td><code>dir_admin</code></td>
           <td><code id="passShow1">—</code></td>
-          <td>ผู้อำนวยการสำนักนิติการ</td>
-          <td><span class="badge badge-admin">ผอ.สำนักนิติการ</span></td>
+          <td>Director of the Legal Affairs Bureau</td>
+          <td><span class="badge badge-admin">Director of the Legal Affairs Office</span></td>
         </tr>
         <tr>
           <td><code>wornwut</code></td>
           <td><code id="passShow2">—</code></td>
-          <td>นายวรวุฒิ ดำขา</td>
-          <td><span class="badge badge-director">ผอ.Legal Affairs Group</span></td>
+          <td>Mr. Worawut Damkha</td>
+          <td><span class="badge badge-director">Director, Legal Affairs Group</span></td>
         </tr>
         <tr>
           <td><code>yawrata</code></td>
@@ -680,7 +680,7 @@ async function testConn() {
     connOk = false;
   }
   btn.disabled = false;
-  txt.innerHTML = '🔌 ทดสอบการเชื่อมto ';
+  txt.innerHTML = '🔌 Test connection ';
 }
 
 /* ---------- Run install ---------- */
