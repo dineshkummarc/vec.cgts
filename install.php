@@ -1,6 +1,6 @@
 <?php
 /**
- * install.php — ตัวช่วยติดตั้งระบบรับsubjectร้องเรียน–ร้องทุกข์ Vocational Education Commission
+ * install.php — ตัวช่วยImplement a system for receiving complaints and grievances. Vocational Education Commission
  * เรียกใช้ครั้งเดียว แล้วลบหรือ block ไฟล์นี้
  */
 
@@ -434,7 +434,7 @@ function headStyles(): void { ?>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ติดตั้งระบบ — Vocational Education Commission ระบบรับsubjectร้องเรียน</title>
+<title>Install the system — Vocational Education Commission ระบบรับsubjectร้องเรียน</title>
 <?php headStyles() ?>
 </head>
 <body>
@@ -448,7 +448,7 @@ function headStyles(): void { ?>
       <circle cx="32" cy="32" r="22" fill="#7A1E2A" opacity=".18"/>
       <path d="M32 10 L38 26 L54 26 L41 36 L46 52 L32 43 L18 52 L23 36 L10 26 L26 26 Z" fill="#7A1E2A" opacity=".7"/>
     </svg>
-    <h1>ติดตั้งระบบรับsubjectร้องเรียน–ร้องทุกข์</h1>
+    <h1>Implement a system for receiving complaints and grievances.</h1>
     <p>Office of the Vocational Education Commission (Vocational Education Commission)</p>
   </div>
 
@@ -456,25 +456,25 @@ function headStyles(): void { ?>
   <div class="stepper" id="stepper">
     <div class="step active" id="st1">
       <div class="step-circle">1</div>
-      <div class="step-label">ตั้งค่าฐานข้อมูล</div>
+      <div class="step-label">Database settings</div>
     </div>
     <div class="step" id="st2">
       <div class="step-circle">2</div>
-      <div class="step-label">ติดตั้งระบบ</div>
+      <div class="step-label">Install the system</div>
     </div>
     <div class="step" id="st3">
       <div class="step-circle">3</div>
-      <div class="step-label">เสร็จสิ้น</div>
+      <div class="step-label">finish</div>
     </div>
   </div>
 
   <!-- Step 1: Database Config -->
   <div id="page1" class="card">
-    <div class="section-title">🗄️ ตั้งค่าการเชื่อมto ฐานข้อมูล</div>
+    <div class="section-title">🗄️ Configure database connection</div>
 
     <div class="form-grid">
       <div class="field form-full">
-        <label>เซิร์ฟเวอร์ฐานข้อมูล <span class="req">*</span></label>
+        <label>Database server <span class="req">*</span></label>
         <div class="input-row">
           <input type="text" name="host" id="host" value="<?= htmlspecialchars($cfg['host']) ?>" placeholder="localhost หรือ IP" autocomplete="off">
           <input type="number" name="port" id="port" value="<?= htmlspecialchars($cfg['port']) ?>" placeholder="พอร์ต" min="1" max="65535">
@@ -540,7 +540,7 @@ function headStyles(): void { ?>
     <div class="btn-row">
       <button class="btn btn-ghost" onclick="backStep1()">← ย้อนกลับ</button>
       <button class="btn btn-primary ml-auto" id="btnInstall" onclick="runInstall()">
-        <span id="installTxt">🚀 ติดตั้งระบบ</span>
+        <span id="installTxt">🚀 Install the system</span>
       </button>
     </div>
   </div>
@@ -616,7 +616,7 @@ function headStyles(): void { ?>
 
     <div class="notice warn" style="margin-top:20px">
       🔒 <b>เพื่อความปลอดภัย:</b> โปรดลบหรือ block ไฟล์ <code>install.php</code>
-      หลังจากติดตั้งเสร็จสิ้น
+      หลังจากติดตั้งfinish
     </div>
 
     <div class="btn-row">
