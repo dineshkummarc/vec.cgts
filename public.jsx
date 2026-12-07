@@ -20,10 +20,10 @@ function PubHeader({ go, active, theme, setTheme }) {
     <header className="pub-header">
       <div className="container inner">
         <div className="pub-logo" style={{cursor:"pointer"}} onClick={()=>go("home")}>
-          <img src="assets/ovec-logo.svg" alt="ตราสำนักงานคณะกรรมการการอาชีวศึกษา" />
+          <img src="assets/ovec-logo.svg" alt="ตราOffice of the Vocational Education Commission" />
           <div>
             <div className="t1">ระบบบริหารงานนิติการ</div>
-            <div className="t2">สำนักงานคณะกรรมการการอาชีวศึกษา · กลุ่มนิติการ</div>
+            <div className="t2">Office of the Vocational Education Commission · กลุ่มนิติการ</div>
           </div>
         </div>
         <nav className="pub-nav">
@@ -49,7 +49,7 @@ function PubFooter() {
         <div className="pub-logo">
           <img src="assets/ovec-logo.svg" style={{width:42,height:42}} alt=""/>
           <div>
-            <div className="t1" style={{fontSize:14}}>สำนักงานคณะกรรมการการอาชีวศึกษา</div>
+            <div className="t1" style={{fontSize:14}}>Office of the Vocational Education Commission</div>
             <div className="t2">ถนนราชดำเนินนอก เขตดุสิต กรุงเทพมหานคร 10300</div>
           </div>
         </div>
@@ -59,7 +59,7 @@ function PubFooter() {
         </div>
       </div>
       <div className="container" style={{marginTop:24,paddingTop:18,borderTop:"1px solid var(--line)",fontSize:12.5}} >
-        © {new Date().getFullYear() + 543} สำนักงานคณะกรรมการการอาชีวศึกษา · ระบบบริหารจัดการงานนิติการ
+        © {new Date().getFullYear() + 543} Office of the Vocational Education Commission · ระบบบริหารจัดการงานนิติการ
       </div>
     </footer>
   );
@@ -226,7 +226,7 @@ function PublicHome({ go }) {
         <img className="crest" src="assets/ovec-logo.svg" alt=""/>
         <div className="container hero-in">
           <span className="eyebrow"><Icon name="shield" style={{width:15,height:15}}/> ช่องทางราชการอย่างเป็นทางการ</span>
-          <h1>แจ้งเรื่องร้องเรียน และร้องทุกข์<br/>ต่อสำนักงานคณะกรรมการการอาชีวศึกษา</h1>
+          <h1>แจ้งเรื่องร้องเรียน และร้องทุกข์<br/>ต่อOffice of the Vocational Education Commission</h1>
           <p>ช่องทางกลางสำหรับประชาชนและบุคลากร ในการแจ้งเรื่องร้องเรียน ร้องทุกข์ และแจ้งเบาะแส โปร่งใส ตรวจสอบได้ และคุ้มครองข้อมูลผู้ร้องตามกฎหมาย</p>
           <div className="hero-cta">
             <button className="btn btn-primary btn-lg" onClick={()=>go("form")}>
@@ -572,7 +572,7 @@ function Step3({ data, set }) {
       <div className="notice notice-info"><Icon name="shieldCheck"/><div>โปรดอ่านและยินยอมการเก็บรวบรวมข้อมูลส่วนบุคคลก่อนดำเนินการต่อ</div></div>
       <div className={"check "+(data.pdpa?"on":"")} onClick={()=>set("pdpa",!data.pdpa)} style={{alignItems:"flex-start"}}>
         <span className="box"><Icon name="check"/></span>
-        <span>ข้าพเจ้ายินยอมให้สำนักงานคณะกรรมการการอาชีวศึกษาเก็บรวบรวม ใช้ และเปิดเผยข้อมูลส่วนบุคคลข้างต้น เพื่อวัตถุประสงค์ในการพิจารณาและดำเนินการเรื่องร้องเรียน–ร้องทุกข์เท่านั้น ตามพระราชบัญญัติคุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 <span className="req">*</span></span>
+        <span>ข้าพเจ้ายินยอมให้Office of the Vocational Education Commissionเก็บรวบรวม ใช้ และเปิดเผยข้อมูลส่วนบุคคลข้างต้น เพื่อวัตถุประสงค์ในการพิจารณาและดำเนินการเรื่องร้องเรียน–ร้องทุกข์เท่านั้น ตามพระราชบัญญัติคุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 <span className="req">*</span></span>
       </div>
     </div>
   );
