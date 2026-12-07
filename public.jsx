@@ -101,9 +101,9 @@ function PublicStats() {
   return (
     <div>
       <div style={{textAlign:'center',marginBottom:34}}>
-        <span className="badge badge-maroon">ความโปร่งใส</span>
-        <h2 style={{fontSize:26,marginTop:14}}>สถิติการดำเนินงาน</h2>
-        <p className="muted" style={{marginTop:8}}>ข้อมูลรวม ณ {stats.updated_at} น. · ไม่มีข้อมูลส่วนบุคคล</p>
+        <span className="badge badge-maroon">Transparency</span>
+        <h2 style={{fontSize:26,marginTop:14}}>Operational Statistics</h2>
+        <p className="muted" style={{marginTop:8}}>Summary Information on {stats.updated_at} O'Clock · No personal information</p>
       </div>
 
       {/* ตัวเลขหลัก */}
