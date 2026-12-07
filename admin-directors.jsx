@@ -340,7 +340,7 @@ function DirAdminDashboard({ cases, officers, setView }) {
       <div className="grid" style={{gridTemplateColumns:"repeat(4,1fr)",marginBottom:22}}>
         <StatCard ic="layers" lbl="subjectรับเข้าทั้งหมด" num={total} sub="ปีงบประมาณ 2568" tone="maroon"/>
         <StatCard ic="shieldCheck" lbl="ดำเนินการตามกำหนด" num={compliance+"%"} sub={`${onTime} จาก ${total} subject`} tone="ok"/>
-        <StatCard ic="clock" lbl="subjectคงค้าง" num={pending} sub="อยู่ระหว่างดำเนินการ" tone="info"/>
+        <StatCard ic="clock" lbl="subjectคงค้าง" num={pending} sub="In progress" tone="info"/>
         <StatCard ic="alert" lbl="เกินกำหนด" num={overdue} sub="ต้องกำกับติดตาม" tone="danger"/>
       </div>
 
