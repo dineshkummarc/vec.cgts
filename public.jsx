@@ -108,10 +108,10 @@ function PublicStats() {
 
       {/* ตัวเลขหลัก */}
       <div className="grid" style={{gridTemplateColumns:'repeat(4,1fr)',gap:16}}>
-        <KV icon="inbox"       value={stats.total.toLocaleString()}      label="subjectทั้งหมด"       sub={`ปีนี้ ${stats.this_year} subject`} />
-        <KV icon="checkCircle" value={stats.closed.toLocaleString()}     label="ดำเนินการแล้วเสร็จ"  sub={`${closedPct}% ของทั้งหมด`} color="var(--ok)" />
-        <KV icon="clock"       value={stats.active.toLocaleString()}     label="อยู่ระหว่างดำเนินการ" sub={`ค้างพิจารณา`} color="var(--info)" />
-        <KV icon="trend"       value={`${stats.on_time_pct}%`}           label="ทันกรอบเวลา SLA"      sub="ใน active cases" color={stats.on_time_pct>=80?'var(--ok)':stats.on_time_pct>=60?'var(--warn)':'var(--danger)'} />
+        <KV icon="inbox"       value={stats.total.toLocaleString()}      label="All subjects"       sub={`ปีนี้ ${stats.this_year} subject`} />
+        <KV icon="checkCircle" value={stats.closed.toLocaleString()}     label="Completed"  sub={`${closedPct}% ของทั้งหมด`} color="var(--ok)" />
+        <KV icon="clock"       value={stats.active.toLocaleString()}     label="In progress" sub={`ค้างพิจารณา`} color="var(--info)" />
+        <KV icon="trend"       value={`${stats.on_time_pct}%`}           label="Within the SLA timeframe"      sub="ใน active cases" color={stats.on_time_pct>=80?'var(--ok)':stats.on_time_pct>=60?'var(--warn)':'var(--danger)'} />
       </div>
 
       {/* แถบสัดส่วนสายงาน + ช่องทาง */}
